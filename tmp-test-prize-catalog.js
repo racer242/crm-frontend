@@ -18,7 +18,8 @@
  *     секции; ленивая таблица с кнопкой-иконкой попапа: onRowClick заполняет
  *     и открывает попап (state.prizeDialog + visible=true; кнопка-иконка
  *     дублирует открытие); попап Dialog со всеми
- *     15 полями строки и Image из image_source_url);
+ *     15 полями строки и Image из image_url (собирается из crm_api_url
+ *     кампании + image; image_source_url — только текстом);
  *  5) исполнение 3 адаптеров через new Function с _shared.js (как
  *     DataAdapterEngine): request — 5 макросов, карта 0/1, «ничего или всё →
  *     пусто», поиск с экранированием, ORDER_MAP + price_rub → pc.price,
@@ -70,10 +71,11 @@ function resolveRoute(routes, requestPath, method) {
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
 const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
-function runAdapter(scriptPath, data) {
+// ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
+function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
-  const fn = new Function("data", `${SHARED}; ${script}; return transform(data);`);
-  return fn(data);
+  const fn = new Function("data", "ctx", `${SHARED}; ${script}; return transform(data, ctx);`);
+  return fn(data, ctx);
 }
 
 async function main() {
@@ -142,7 +144,7 @@ async function main() {
   check("catalog: попап — Dialog (visible/modal, onHide закрывает)", dialog.componentType === "Dialog" && dialog.props.visible === "@state.prizeDialogVisible" && dialog.props.modal === true && dialog.events[0].type === "onHide" && dialog.events[0].commands[0].params.value === false);
   const dlgJson = JSON.stringify(dialog);
   check("catalog: попап показывает все 15 полей строки", ["prize_id", "title", "code", "type_code", "description", "price_rub", "points_cost", "target_count", "act_required", "active", "is_removed", "image", "image_source_url", "created_at", "updated_at"].every((f) => dlgJson.includes("@state.prizeDialog." + f)));
-  check("catalog: картинка в попапе — Image из image_source_url (превью, ограничена, скрыта без URL)", dlgJson.includes('"componentType":"Image"') && dlgJson.includes('"preview":true') && dlgJson.includes('"width":"300"') && dlgJson.includes('"visible":"@state.prizeDialog.image_source_url"'));
+  check("catalog: картинка в попапе — Image из image_url (превью, ограничена, скрыта без URL), image_source_url — только текстом", dlgJson.includes('"componentType":"Image"') && dlgJson.includes('"preview":true') && dlgJson.includes('"width":"300"') && dlgJson.includes('"visible":"@state.prizeDialog.image_url"') && dlgJson.includes('"src":"@state.prizeDialog.image_url"') && dlgJson.includes('"value":"@state.prizeDialog.image_source_url"') && !dlgJson.includes('"src":"@state.prizeDialog.image_source_url"'));
   check("catalog: даты в попапе — dataType date (создания и обновления)", dialog.props.components.some((c) => c.props && c.props.components && c.props.components.some((t) => t.props && t.props.value === "@state.prizeDialog.created_at" && t.props.dataType === "date")) && dialog.props.components.some((c) => c.props && c.props.components && c.props.components.some((t) => t.props && t.props.value === "@state.prizeDialog.updated_at" && t.props.dataType === "date")));
 
   // 5) Исполнение адаптеров
@@ -204,6 +206,11 @@ async function main() {
   const currentForm = runAdapter(respPath, { items: [{ code: "C" }], pagination: { page: 3, limit: 25, total_items: 120 } });
   check("response: {items, pagination} → first (page-1)*limit", currentForm.totalRecords === 120 && currentForm.first === 50 && currentForm.rows === 25);
   check("response: *_label от бэкенда приоритетнее меток", runAdapter(respPath, { rows: [{ id: 1, values: { active: true, active_label: "Видимый" } }] }).value[0].active === "Видимый");
+  check("response: image_url собирается — crm_api_url кампании (ctx.camp) + image, image_source_url остаётся как есть", (() => {
+    const out = runAdapter(respPath, { rows: [{ id: 1, values: { code: "D", image: "/upload/img.png", image_source_url: "https://internal/x.png" } }] }, { camp: { crm_api_url: "https://promo.example.com/" } });
+    return out.value[0].image_url === "https://promo.example.com/upload/img.png" && out.value[0].image_source_url === "https://internal/x.png";
+  })());
+  check("response: image_url — готовый http(s) проходит как есть; без ctx/без crm_api_url → пусто", runAdapter(respPath, { rows: [{ id: 1, values: { image: "https://a/b.png" } }] }, { camp: { crm_api_url: "https://promo.example.com" } }).value[0].image_url === "https://a/b.png" && runAdapter(respPath, { rows: [{ id: 1, values: { image: "/u.png" } }] }).value[0].image_url === "" && runAdapter(respPath, { rows: [{ id: 1, values: { image: "/u.png" } }] }, { camp: {} }).value[0].image_url === "");
   const emptyResp = runAdapter(respPath, null);
   check("response: мусор → пустой state-объект", Array.isArray(emptyResp.value) && emptyResp.value.length === 0 && emptyResp.totalRecords === 0);
 

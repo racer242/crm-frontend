@@ -34,12 +34,17 @@ export async function executeServerDataFeeds(
   authToken?: string,
   campApiUrl?: string,
   campConfig?: any,
+  camp?: CampItem,
 ): Promise<DataFeedResult[]> {
   const dataFeeds: DataFeedConfig[] | undefined = pageConfig?.dataFeed;
 
   if (!dataFeeds || dataFeeds.length === 0) {
     return [];
   }
+
+  // Контекст JS-адаптеров: объект кампании (camps.json) — адаптеры берут из
+  // него crm_api_url и пр. (см. buildFileUrl в _shared.js)
+  const adapterCtx = camp ? { camp } : undefined;
 
   // Get API routes config (from the campaign's config)
   const apiRoutes: ApiRouteConfig[] | undefined = campConfig?.apiRoutes;
@@ -109,7 +114,7 @@ export async function executeServerDataFeeds(
         : undefined;
 
       // Apply request adapter if specified
-      data = await applyRequestAdapter(feed.adapter, data, campConfig);
+      data = await applyRequestAdapter(feed.adapter, data, campConfig, adapterCtx);
 
       // Resolve the URL macros from api-routes config, but keep the internal /api/ path
       let internalPath = url; // например, /api/ops/users
@@ -221,7 +226,7 @@ export async function executeServerDataFeeds(
               });
               continue;
             }
-            responseData = await applyAdapter(responseData, adapter);
+            responseData = await applyAdapter(responseData, adapter, adapterCtx);
           }
         } catch (adapterError) {
           results.push({
@@ -301,6 +306,7 @@ async function applyRequestAdapter(
   adapter: string | DataFeedAdapter | undefined,
   data: Record<string, any> | undefined,
   campConfig?: any,
+  adapterCtx?: Record<string, any>,
 ): Promise<Record<string, any> | undefined> {
   if (!adapter || !data) return data;
 
@@ -312,5 +318,5 @@ async function applyRequestAdapter(
   const adapterConfig = campConfig?.adapters?.[adapterName];
   if (!adapterConfig) return data;
 
-  return applyAdapter(data, adapterConfig);
+  return applyAdapter(data, adapterConfig, adapterCtx);
 }

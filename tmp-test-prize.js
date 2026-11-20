@@ -52,10 +52,11 @@ function resolveRoute(routes, requestPath, method) {
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
 const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
-function runAdapter(scriptPath, data) {
+// ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
+function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
-  const fn = new Function("data", `${SHARED}; ${script}; return transform(data);`);
-  return fn(data);
+  const fn = new Function("data", "ctx", `${SHARED}; ${script}; return transform(data, ctx);`);
+  return fn(data, ctx);
 }
 
 function main() {
@@ -134,7 +135,7 @@ function main() {
   check("adapter.request: не-UUID/пусто → пустой ключ (макрос INSTANCE_ID всегда есть, сервер 422)", reqBad.replacements.INSTANCE_ID === "" && reqNone.replacements.INSTANCE_ID === "" && Object.keys(reqNone.replacements).length === 1);
 
   // details response: полный конверт спеки
-  const detRow = { id: "inst-1", values: { instance_id: "inst-1", prize_id: "p-1", prize_code: "PC-1", type_code: "gift", prize_title: "Ноутбук", catalog_description: "Описание", price_rub: 1500, points_cost: null, status: "RECEIVED", pool_status: "active", act_required: true, catalog_active: false, catalog_is_removed: null, catalog_target_count: 10, external_id: "ext-9", issued_at: "2026-01-02T03:04:05+03:00", created_at: "2026-01-01T00:00:00+03:00", catalog_image_source_url: "http://x/y.png", user_id: "u-1", participant_code: "U-1", full_name: "Иван", email: "i@x.ru", owner_phone: "+7 900", owner_status: "blocked", owner_participant_status: "ANKET_REQUIRED", owner_balance: 100, owner_total_earned: 250, owner_registered_at: "2025-05-05T10:00:00+03:00", status_label: "Получен (API)" } };
+  const detRow = { id: "inst-1", values: { instance_id: "inst-1", prize_id: "p-1", prize_code: "PC-1", type_code: "gift", prize_title: "Ноутбук", catalog_description: "Описание", price_rub: 1500, points_cost: null, status: "RECEIVED", pool_status: "active", act_required: true, catalog_active: false, catalog_is_removed: null, catalog_target_count: 10, external_id: "ext-9", issued_at: "2026-01-02T03:04:05+03:00", created_at: "2026-01-01T00:00:00+03:00", catalog_image: "/upload/prize.png", catalog_image_source_url: "http://x/y.png", user_id: "u-1", participant_code: "U-1", full_name: "Иван", email: "i@x.ru", owner_phone: "+7 900", owner_status: "blocked", owner_participant_status: "ANKET_REQUIRED", owner_balance: 100, owner_total_earned: 250, owner_registered_at: "2025-05-05T10:00:00+03:00", status_label: "Получен (API)" } };
   const det = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [detRow] });
   check("adapter.details: строка → полная карточка (title из prize_title)", det.id === "inst-1" && det.title === "Ноутбук" && det.prize_code === "PC-1" && det.description === "Описание" && det.price_rub === 1500 && det.points_cost === "—");
   check("adapter.details: явный status_label сильнее + severity из словаря", det.status_label === "Получен (API)" && det.status === "RECEIVED" && det.status_severity === "success");
@@ -147,6 +148,8 @@ function main() {
   const detEmpty = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [] });
   const detGarbage = runAdapter("config/adapters/stats.prize-details.execute.response.js", "garbage");
   check("adapter.details: {items}/legacy → то же; пусто/мусор → пустая карточка", detItems.title === "Ноутбук" && detLegacy.title === "Ноутбук" && detEmpty.title === "" && detEmpty.prize_code === "—" && detEmpty.user_go_disabled === true && detGarbage.title === "");
+  const detImg = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [detRow] }, { camp: { crm_api_url: "https://promo.example.com" } });
+  check("adapter.details: image_url = crm_api_url кампании (ctx.camp) + catalog_image; без ctx — пусто (source_url не участвует)", detImg.image_url === "https://promo.example.com/upload/prize.png" && det.image_url === "" && detImg.catalog_image_source_url === undefined);
 
   // raffle response
   const raf = runAdapter("config/adapters/stats.prize-raffle.execute.response.js", { rows: [{ values: { raffle_id: "r-1", raffle_name: "Розыгрыш 1", raffle_type: "game_win", raffle_status: "DRAFT", chance_source: "receipt", chance_status: "WAITING", chance_occurred_at: "2026-02-01T12:00:00+03:00", place: 1, chances_linked_count: 0, raffle_annul_reason: null, raffle_winners_declared: null } }] });

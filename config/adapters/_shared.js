@@ -183,6 +183,31 @@ function sqlString(value) {
 }
 
 /**
+ * Полный URL файла промоинстанса (картинки каталога призов): адрес сервера
+ * промоинстанса camps.json → crm_api_url (он же baseUrl канала "instance")
+ * + путь из БД (pc.image). Контекст адаптера ctx = { camp: CampItem }
+ * передаёт движок (DataAdapterEngine.applyJs ← route.ts /
+ * DataFeedServerService). Правила:
+ *  - path пуст → "" (картинка скрывается visible-биндингом);
+ *  - path — готовый http(s)-URL → проходит как есть;
+ *  - нет ctx/кампании/crm_api_url → "" (строить не из чего);
+ *  - иначе склейка base + "/" + path (лишние слэши срезаются).
+ * image_source_url для отображения картинки НЕ используется — служебное
+ * поле промоинстанса, наружу выводится только текстом (попап каталога).
+ */
+function buildFileUrl(path, ctx) {
+  if (typeof path !== "string" || path === "") return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const camp = ctx && ctx.camp && typeof ctx.camp === "object" ? ctx.camp : {};
+  const base =
+    typeof camp.crm_api_url === "string"
+      ? camp.crm_api_url.replace(/\/+$/, "")
+      : "";
+  if (!base) return "";
+  return base + "/" + path.replace(/^\/+/, "");
+}
+
+/**
  * users-v2 (экспериментальный список участников): алиасы колонок, которые
  * умеет сортировать SQL отчёта — единый белый список для двух адаптеров:
  *  - stats.users.execute.request.js: ORDER_BY принимает только алиас из

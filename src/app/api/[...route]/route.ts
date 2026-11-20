@@ -388,7 +388,9 @@ async function handleRequest(
       if (requestAdapterName) {
         const adapter = config.adapters?.[requestAdapterName];
         if (adapter) {
-          adaptedBody = await applyAdapter(requestBody, adapter);
+          adaptedBody = await applyAdapter(requestBody, adapter, {
+            camp: currentCamp,
+          });
         }
       }
     }
@@ -625,7 +627,9 @@ async function handleRequest(
               { status: 500 },
             );
           }
-          responseData = await applyAdapter(responseData, adapter);
+          responseData = await applyAdapter(responseData, adapter, {
+            camp: currentCamp,
+          });
         }
       } catch (adapterError) {
         return NextResponse.json(

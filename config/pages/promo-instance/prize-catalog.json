@@ -912,19 +912,40 @@
                     "componentType": "LabelledGroup",
                     "className": "mb-3",
                     "props": {
-                      "label": "Источник картинки",
+                      "label": "Картинка",
                       "labelClassName": "text-sm text-500",
                       "components": [
                         {
                           "id": "prizeDialogImage",
                           "type": "component",
                           "componentType": "Image",
-                          "visible": "@state.prizeDialog.image_source_url",
+                          "visible": "@state.prizeDialog.image_url",
                           "props": {
-                            "src": "@state.prizeDialog.image_source_url",
+                            "src": "@state.prizeDialog.image_url",
                             "alt": "@state.prizeDialog.title",
                             "preview": true,
                             "width": "300"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "prizeDialogImageSourceGroup",
+                    "type": "component",
+                    "componentType": "LabelledGroup",
+                    "className": "mb-3",
+                    "props": {
+                      "label": "Источник картинки (служебный)",
+                      "labelClassName": "text-sm text-500",
+                      "components": [
+                        {
+                          "id": "prizeDialogImageSource",
+                          "type": "component",
+                          "componentType": "Text",
+                          "className": "m-0 text-xs text-500",
+                          "props": {
+                            "value": "@state.prizeDialog.image_source_url"
                           }
                         }
                       ]

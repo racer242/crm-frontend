@@ -21,12 +21,26 @@
  * true/false otherwise; if the backend ever sends *_label counterparts, the
  * labels win. Everything else (numbers, ISO dates — formatted by DataTable
  * dataType:date in the viewer timezone, strings, nulls) goes through as is.
+ *
+ * Image URL: image_url is BUILT by the adapter — the promo instance server
+ * address (camps.json → crm_api_url, the "instance" channel baseUrl) +
+ * image (pc.image), via buildFileUrl (_shared.js) over the adapter ctx
+ * {camp} the engine passes (route.ts / DataFeedServerService). The
+ * image_source_url column is an INTERNAL promo-instance field — it is
+ * never used to render the image (shown as text in the popup only); a
+ * ready http(s) image passes through as is, no base/path → "" (the popup
+ * hides the image via visible).
  */
-function transform(data) {
+function transform(data, ctx) {
   // Legacy shape: raw array of rows (counters unknown — everything fits on
   // one page). The array check goes FIRST: typeof [] === "object"
   if (Array.isArray(data)) {
-    return { value: data.map(mapRow), totalRecords: data.length, first: 0, rows: 10 };
+    return {
+      value: data.map((row) => mapRow(row, ctx)),
+      totalRecords: data.length,
+      first: 0,
+      rows: 10,
+    };
   }
 
   const payload = data && data.status === "ok" ? data.data : data;
@@ -53,7 +67,7 @@ function transform(data) {
         ? Number(meta.first) || 0
         : (page - 1) * limit;
     return {
-      value: payload.rows.map(mapRow),
+      value: payload.rows.map((row) => mapRow(row, ctx)),
       totalRecords: total,
       first,
       rows: limit,
@@ -65,7 +79,7 @@ function transform(data) {
     const page = payload.pagination?.page || 1;
     const limit = payload.pagination?.limit || 10;
     return {
-      value: payload.items.map(mapRow),
+      value: payload.items.map((row) => mapRow(row, ctx)),
       totalRecords: payload.pagination?.total_items || 0,
       first: (page - 1) * limit,
       rows: limit,
@@ -75,7 +89,7 @@ function transform(data) {
   return empty;
 }
 
-function mapRow(row) {
+function mapRow(row, ctx) {
   if (!row || typeof row !== "object") return row;
   // Merge the row wrapper (id + …) with the values payload
   const out = Object.assign({}, row, row.values || {});
@@ -90,5 +104,9 @@ function mapRow(row) {
       out[key] = out[key] ? "Да" : "Нет";
     }
   });
+  // image_url собирается адаптером: crm_api_url кампании (ctx.camp) +
+  // pc.image; image_source_url — служебное поле промоинстанса, для
+  // отображения картинки не используется (в попапе — только текстом)
+  out.image_url = buildFileUrl(out.image, ctx);
   return out;
 }

@@ -147,6 +147,7 @@ export default async function Page({
       accessToken,
       currentCamp?.base_api_url,
       config,
+      currentCamp,
     );
 
     // Separate errors from successful results

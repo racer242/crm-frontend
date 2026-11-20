@@ -30,8 +30,17 @@ async function loadSharedContent(): Promise<string> {
  * Apply a JS adapter to data
  * Loads the script from public/ directory and executes it
  * Shared functions from config/adapters/_shared.js are automatically available
+ *
+ * ctx — опциональный контекст исполнения (адаптеры объявляют
+ * transform(data, ctx); старые transform(data) его игнорируют). Движок
+ * передаёт { camp: CampItem } — объект кампании из camps.json на месте
+ * вызова (route.ts / DataFeedServerService), см. buildFileUrl в _shared.js.
  */
-async function applyJs(data: any, scriptPath: string): Promise<any> {
+async function applyJs(
+  data: any,
+  scriptPath: string,
+  ctx?: Record<string, any>,
+): Promise<any> {
   const fullPath = path.join(process.cwd(), scriptPath);
 
   let scriptContent: string;
@@ -47,14 +56,16 @@ async function applyJs(data: any, scriptPath: string): Promise<any> {
   const sharedContent = await loadSharedContent();
 
   // Execute the script in a sandboxed function
-  // The script should be a function that takes `data` and returns transformed data
+  // The script should be a function that takes `data` (and optional `ctx`)
+  // and returns transformed data
   // We wrap it to handle both export default and direct function
   try {
     const adapterFn = new Function(
       "data",
-      `${sharedContent}; ${scriptContent}; return transform(data);`,
+      "ctx",
+      `${sharedContent}; ${scriptContent}; return transform(data, ctx);`,
     );
-    return adapterFn(data);
+    return adapterFn(data, ctx);
   } catch (error) {
     // If direct execution fails, try to evaluate as a module
     try {
@@ -64,10 +75,10 @@ async function applyJs(data: any, scriptPath: string): Promise<any> {
         ${sharedContent};
         ${scriptContent}
         const fn = exports.default || exports.transform || transform;
-        return fn(data);
+        return fn(data, ctx);
       `;
-      const adapterFn = new Function("data", wrappedScript);
-      return adapterFn(data);
+      const adapterFn = new Function("data", "ctx", wrappedScript);
+      return adapterFn(data, ctx);
     } catch (innerError) {
       throw new Error(
         `JS adapter execution failed: ${(innerError as Error).message}`,
@@ -80,9 +91,15 @@ async function applyJs(data: any, scriptPath: string): Promise<any> {
  * Main entry point: apply an adapter to data
  * @param data - The raw API response data
  * @param adapter - The adapter configuration
+ * @param ctx - Optional execution context ({ camp: CampItem }) passed
+ *   through to the adapter script as the second argument of transform()
  * @returns Transformed data
  */
-export async function applyAdapter(data: any, adapter: Adapter): Promise<any> {
+export async function applyAdapter(
+  data: any,
+  adapter: Adapter,
+  ctx?: Record<string, any>,
+): Promise<any> {
   switch (adapter.type) {
     case "replace":
       console.warn(
@@ -91,7 +108,7 @@ export async function applyAdapter(data: any, adapter: Adapter): Promise<any> {
       return data;
 
     case "js":
-      return applyJs(data, adapter.script);
+      return applyJs(data, adapter.script, ctx);
 
     default:
       throw new Error(`Unknown adapter type: ${(adapter as any).type}`);

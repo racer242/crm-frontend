@@ -155,15 +155,15 @@ interface JsAdapter {
 **Как работает:**
 
 1. Загружает скрипт из `public/{scriptPath}`
-2. Выполняет как функцию: `transform(data)` → transformedData
+2. Выполняет как функцию: `transform(data, ctx)` → transformedData (ctx — опциональный контекст исполнения, см. «Контекст адаптера (ctx)»)
 3. Если `transform` не найден — ищет `exports.default` или `exports.transform`
 
 ### Требования к скрипту
 
-Скрипт должен содержать функцию `transform(data)`:
+Скрипт должен содержать функцию `transform(data, ctx)` (второй аргумент можно не объявлять — он игнорируется):
 
 ```javascript
-function transform(data) {
+function transform(data, ctx) {
   // Принимает исходные данные
   // Возвращает преобразованные
   return {
@@ -318,6 +318,21 @@ Response-адаптеры — это JS-скрипты в `config/adapters/`, к
 | `toZonedDateTime(value, timeZone)` | Date/ISO (Z/offset) → настенное время пояса в формате `YYYY-MM-DD HH:mm:ss`     |
 | `toWallPeriodBound(value, edge, timeZone)` | Граница period-фильтра: `'YYYY-MM-DD'` → `'D 00:00:00'` (from) / `'D 23:59:59'` (to); Date/ISO — конверт `toZonedDateTime` (полночь пояса в to → конец дня) |
 | `sqlString(value)`                 | Значение → одинарные кавычки для подстановки в SQL текстом (апострофы удваиваются) |
+| `buildFileUrl(path, ctx)`          | Полный URL файла промоинстанса: `ctx.camp.crm_api_url` + путь (`pc.image`); готовый http(s) — как есть, нет базы/пути → `""` |
+
+### Контекст адаптера (ctx)
+
+Движок передаёт в скрипт второй аргумент `ctx = { camp: CampItem }` — объект
+текущей кампании из `config/system/camps.json`, собранный на месте вызова
+(`route.ts` — `currentCamp`; SSR — `executeServerDataFeeds(…, camp)` из
+`page.tsx`). Адаптеры со старой сигнатурой `transform(data)` совместимы —
+лишний аргумент игнорируется. Используется, например, хелпером `buildFileUrl`
+для сборки URL файлов промоинстанса: адаптеры
+`stats.prize-catalog.execute.response.js` и
+`stats.prize-details.execute.response.js` строят `image_url`
+(`crm_api_url` + `pc.image`); служебные
+`image_source_url`/`catalog_image_source_url` для отображения картинки не
+используются — наружу выводятся только текстом.
 
 ### Конвертация дат в пояс сервера (request-адаптеры статистики)
 
@@ -501,10 +516,19 @@ function transform(source) {
 ## API
 
 ```typescript
-// Главная функция
-function applyAdapter(data: any, adapter: Adapter): Promise<any>;
+// Главная функция (ctx — опциональный контекст исполнения, см.
+// «Контекст адаптера (ctx)»)
+function applyAdapter(
+  data: any,
+  adapter: Adapter,
+  ctx?: Record<string, any>,
+): Promise<any>;
 
 // Внутренние функции
 function applyReplace(data: any, rules: Record<string, ReplaceRule>): any;
-function applyJs(data: any, scriptPath: string): Promise<any>;
+function applyJs(
+  data: any,
+  scriptPath: string,
+  ctx?: Record<string, any>,
+): Promise<any>;
 ```

@@ -24,6 +24,13 @@
  * Null handling: text/number fields → «—», booleans → Да/Нет/«—», DATETIME
  * stay raw (null or ISO +03:00) — the page renders them through Text
  * dataType: "date" (DateCell in the viewer timezone, empty on null).
+ *
+ * Image URL: image_url is BUILT — the promo instance server address
+ * (camps.json → crm_api_url) + catalog_image (pc.image) via buildFileUrl
+ * (_shared.js) over the adapter ctx {camp} the engine passes. The internal
+ * catalog_image_source_url is never used for rendering (no base/path → ""
+ * — the panel hides the image via visible); a ready http(s) image passes
+ * through as is.
  */
 // The 14 statuses of the CRM enum — the same code → label pairs as the
 // list («Призы»); the dropdown options live in the page state
@@ -142,13 +149,13 @@ function emptyState() {
   };
 }
 
-function transform(data) {
+function transform(data, ctx) {
   const payload = data && data.status === "ok" ? data.data : data;
   const empty = emptyState();
   if (!payload || typeof payload !== "object") return empty;
   const row = firstRow(payload);
   if (!row || typeof row !== "object") return empty;
-  return mapRow(row);
+  return mapRow(row, ctx);
 }
 
 // One row out of any envelope form: legacy array / spec {rows:[{id, values}]}
@@ -164,7 +171,7 @@ function firstRow(payload) {
   return null;
 }
 
-function mapRow(row) {
+function mapRow(row, ctx) {
   const values = row && row.values && typeof row.values === "object" ? row.values : row;
   const out = Object.assign({}, values);
   return {
@@ -189,7 +196,10 @@ function mapRow(row) {
     external_id_label: text(out.external_id),
     issued_at: out.issued_at !== undefined ? out.issued_at : null,
     created_at: out.created_at !== undefined ? out.created_at : null,
-    image_url: out.catalog_image_source_url || "",
+    // Собирается адаптером: crm_api_url кампании (ctx.camp) + catalog_image
+    // (pc.image); catalog_image_source_url — служебное поле промоинстанса,
+    // для отображения картинки не используется
+    image_url: buildFileUrl(out.catalog_image, ctx),
     user_id: out.user_id || "",
     user_id_label: out.user_id || "—",
     participant_code: text(out.participant_code),
