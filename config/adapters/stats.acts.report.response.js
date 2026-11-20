@@ -13,7 +13,7 @@
  * act_scan_original_name/act_scan_mime/act_scan_stored_name/full_name are
  * not sortable) and the 17 filter definitions §5.1: act_status options
  * (the DB values behind the opts positions live in ACTS_FILTERS of the
- * request adapter, same order), has_file checkbox, 11 document flags in
+ * request adapter, same order), has_file and the 11 document flags in
  * the «Есть»/«Нет» options format (tri-state: only «Есть» → the IS NOT
  * NULL fragment, only «Нет» → IS NULL, both/neither → no restriction; the
  * fragments live in ACTS_FILTERS of the request adapter, same order;
@@ -54,10 +54,12 @@ const ACTS_FILTERS_FALLBACK = [
   {
     id: "has_file",
     name: "Файл акта загружен",
-    type: "checkbox",
+    type: "options",
+    opts: ["Есть", "Нет"],
     value: null,
   },
-  // Document flags §5.1 → «Есть»/«Нет» options (renames by the user's
+  // Document flags §5.1 (incl. has_file above) → «Есть»/«Нет» options
+  // (renames by the user's
   // feedback): the value is a boolean array aligned with opts — only
   // «Есть» selected → trueSql of ACTS_FILTERS (request adapter), only
   // «Нет» → falseSql, both/neither → no restriction

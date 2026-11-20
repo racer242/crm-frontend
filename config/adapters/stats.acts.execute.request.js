@@ -29,8 +29,9 @@
  *   - PRIZE_FILTER — options over the catalog codes pc.code; the fallback
  *     opts are empty (§5.1 «opts заполняются динамически») until the server
  *     metadata carries the dynamic mapping;
- *   - HAS_FILE_FILTER — checkbox (§5.2): true → the IS NOT NULL fragment,
- *     false → IS NULL, unset → "";
+ *   - HAS_FILE_FILTER — «Есть»/«Нет» options (existence, §5.2): the value is
+ *     a boolean array aligned with the opts — only «Есть» → the IS NOT NULL
+ *     fragment, only «Нет» → IS NULL, both/neither/legacy scalar → "";
  *   - 11 document-flag filters (HAS_PASSPORT_FILTER /
  *     HAS_PASSPORT_ISSUE_DATE_FILTER / HAS_PASSPORT_ISSUED_BY_FILTER /
  *     HAS_ADDRESS_FILTER / HAS_INN_FILTER / HAS_SNILS_FILTER /
@@ -157,9 +158,9 @@ const ORDER_MAP = {
 // Filter defs of the spec §5.1: id → macro key + SQL column + DB values
 // aligned with the fallback opts order (the FiltersPanel value for
 // "options" filters is a boolean array aligned with opts). String codes are
-// substituted quoted (sqlString); has_file carries the ready SQL fragments
-// (checkbox §5.2); the 11 document flags carry the ready fragments too,
-// flagged existence: true — the «Есть»/«Нет» tri-state of the existence
+// substituted quoted (sqlString); has_file and the 11 document flags carry
+// the ready SQL fragments flagged existence: true — the «Есть»/«Нет»
+// tri-state of the existence
 // options (only «Есть» → trueSql, only «Нет» → falseSql, both/neither →
 // ""); periods carry their own from/to macro keys (§5.2:
 // ACT_UPLOADED_FROM/TO_FILTER, ISSUED_FROM/TO_FILTER); price is a range
@@ -176,6 +177,7 @@ const ACTS_FILTERS = {
   // SQL contains the macro, the server validates every macro of the report)
   has_file: {
     macro: "HAS_FILE_FILTER",
+    existence: true,
     trueSql: "AND pi.act_scan_stored_name IS NOT NULL",
     falseSql: "AND pi.act_scan_stored_name IS NULL",
   },

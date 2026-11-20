@@ -400,12 +400,15 @@ check(
     ).length === 23,
 );
 check(
-  "request: has_file — true/false/unset → IS NOT NULL / IS NULL / пусто",
-  t({ filters: [{ id: "has_file", value: true }] }).replacements.HAS_FILE_FILTER ===
-    "AND pi.act_scan_stored_name IS NOT NULL" &&
-    t({ filters: [{ id: "has_file", value: false }] }).replacements
+  "request: has_file — options «Есть»/«Нет» (existence): только «Есть» → IS NOT NULL, только «Нет» → IS NULL, оба и legacy-скаляр → без ограничения",
+  t({ filters: [{ id: "has_file", value: [true, false] }] }).replacements
+    .HAS_FILE_FILTER === "AND pi.act_scan_stored_name IS NOT NULL" &&
+    t({ filters: [{ id: "has_file", value: [false, true] }] }).replacements
       .HAS_FILE_FILTER === "AND pi.act_scan_stored_name IS NULL" &&
-    t({ filters: [{ id: "has_file" }] }).replacements.HAS_FILE_FILTER === "",
+    t({ filters: [{ id: "has_file", value: [true, true] }] }).replacements
+      .HAS_FILE_FILTER === "" &&
+    t({ filters: [{ id: "has_file", value: true }] }).replacements
+      .HAS_FILE_FILTER === "",
 );
 check(
   "request: флаги документов — options «Есть»/«Нет» (existence): только «Есть» → trueSql, только «Нет» → falseSql (текстовые поля с <> '', has_agreement с COALESCE, сканы по ud_* алиасам)",
@@ -522,7 +525,7 @@ check(
       filters: [
         { id: "act_status", value: [false, true, false, false] },
         { id: "has_inn", value: [true, false] },
-        { id: "has_file", value: false },
+        { id: "has_file", value: [false, true] },
       ],
       search: "иван",
       sortField: "days_on_review",
@@ -608,7 +611,7 @@ check(
   })(),
 );
 check(
-  "report: фильтры §5.1 — act_status options, has_file checkbox, 11 флагов options «Есть»/«Нет» с переименованиями, prize (opts пустые)/price/периоды",
+  "report: фильтры §5.1 — act_status options, 12 флагов options «Есть»/«Нет» (has_file + документы) с переименованиями, prize (opts пустые)/price/периоды",
   (() => {
     const ids = fallback.filters.map((f) => f.id);
     const existenceOpts = fallback.filters.filter(
@@ -617,7 +620,7 @@ check(
     return (
       ids.join(",") ===
         "act_status,has_file,has_passport,has_passport_issue_date,has_passport_issued_by,has_address,has_inn,has_snils,has_agreement,has_passport_main_scan,has_passport_reg_scan,has_inn_scan,has_snils_scan,prize,price,act_uploaded_date,issued_date" &&
-      fallback.filters[1].type === "checkbox" &&
+      fallback.filters[1].type === "options" &&
       fallback.filters[2].type === "options" &&
       fallback.filters[2].name === "Паспорт: серия и номер" &&
       fallback.filters[5].name === "Паспорт: Адрес регистрации" &&
@@ -631,7 +634,7 @@ check(
       fallback.filters[14].opts.join("|") === "0|500000" &&
       fallback.filters[15].column === "pi.act_scan_uploaded_at" &&
       fallback.filters[16].column === "pi.issued_at" &&
-      existenceOpts.length === 11
+      existenceOpts.length === 12
     );
   })(),
 );
