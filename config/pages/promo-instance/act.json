@@ -6,29 +6,83 @@
     "loading": false,
     "initialized": true,
     "saveResult": null,
-    "actData": {
+    "actFile": {
       "id": "",
       "user_id": "",
-      "user_id_label": "",
       "prize_id": "",
       "status": "",
-      "status_label": "",
+      "file_url_raw": "",
+      "file_url": ""
+    },
+    "act": {
+      "instance_id": "",
+      "act_status": "",
+      "act_status_label": "—",
+      "act_state": "",
+      "act_state_label": "—",
+      "act_state_severity": "secondary",
+      "act_scan_original_name": "—",
+      "act_scan_mime": "—",
+      "act_scan_size_text": "—",
+      "act_scan_uploaded_at": null,
+      "user_id": "",
+      "user_go_disabled": true,
+      "participant_code": "—",
+      "full_name": "—",
+      "email": "—",
+      "phone": "—",
+      "owner_status_label": "—",
+      "owner_participant_status_label": "—",
+      "owner_registered_at": null,
+      "agreement_label": "—",
+      "inn": "—",
+      "snils": "—",
+      "passport_series_number": "—",
+      "passport_issue_date": null,
+      "passport_issued_by": "—",
+      "passport_address": "—",
+      "extended_updated_at": null,
+      "passport_main_original_name": "—",
+      "passport_main_mime": "—",
+      "passport_main_size_text": "—",
+      "passport_main_uploaded_at": null,
+      "passport_reg_original_name": "—",
+      "passport_reg_mime": "—",
+      "passport_reg_size_text": "—",
+      "passport_reg_uploaded_at": null,
+      "inn_scan_original_name": "—",
+      "inn_scan_mime": "—",
+      "inn_scan_size_text": "—",
+      "inn_scan_uploaded_at": null,
+      "snils_scan_original_name": "—",
+      "snils_scan_mime": "—",
+      "snils_scan_size_text": "—",
+      "snils_scan_uploaded_at": null,
+      "docs_missing": [],
+      "docs_missing_text": "",
+      "docs_ready": false,
+      "docs_ready_label": "Комплект не готов",
+      "docs_ready_severity": "danger",
+      "prize_id": "",
+      "prize_code": "—",
+      "prize_title": "—",
+      "type_code": "—",
+      "price_rub": "—",
+      "points_cost": "—",
+      "act_required_label": "—",
+      "status": "",
+      "status_label": "—",
       "status_severity": "secondary",
-      "file_url": "",
-      "created_at": "",
-      "updated_at": ""
-    },
-    "actUser": {
-      "id": "",
-      "full_name": "",
-      "email": ""
-    },
-    "actPrize": {
-      "id": "",
-      "title": "",
-      "price": "",
-      "status_label": "",
-      "status_severity": "secondary"
+      "pool_status_label": "—",
+      "issued_at": null,
+      "external_id": "—",
+      "created_at": null,
+      "raffle_id": "",
+      "raffle_name": "—",
+      "raffle_type": "—",
+      "raffle_status_label": "—",
+      "raffle_source_types_label": "—",
+      "raffle_drawn_at": null
     }
   },
   "meta": {
@@ -36,19 +90,17 @@
   },
   "dataFeed": [
     {
+      "url": "/api/ops/acts-card/execute",
+      "method": "POST",
+      "target": "state.act",
+      "data": {
+        "instance_id": "{$location.routeParams.act_id}"
+      }
+    },
+    {
       "url": "/api/ops/acts/{$location.routeParams.act_id}",
       "method": "GET",
-      "target": "state.actData"
-    },
-    {
-      "url": "/api/ops/users/{$state.actData.user_id}",
-      "method": "GET",
-      "target": "state.actUser"
-    },
-    {
-      "url": "/api/ops/prizes/{$state.actData.prize_id}",
-      "method": "GET",
-      "target": "state.actPrize"
+      "target": "state.actFile"
     }
   ],
   "shortcuts": {
@@ -110,8 +162,7 @@
       }
     }
   },
-  "sections": [
-    {
+  "sections": [    {
       "id": "breadcrumbSection",
       "type": "section",
       "className": "",
@@ -136,7 +187,7 @@
                     "route": "/ops/acts"
                   },
                   {
-                    "label": "@state.actData.id"
+                    "label": "@state.act.instance_id"
                   }
                 ]
               }
@@ -158,210 +209,113 @@
       },
       "blocks": [
         {
-          "id": "actDetailsBlock",
-          "type": "block",
-          "wrapper": {
-            "component": "Panel",
-            "props": {
-              "header": "Информация об акте",
-              "headerComponents": [
-                {
-                  "id": "actRefreshButton",
-                  "type": "component",
-                  "componentType": "Button",
-                  "className": "-m-3",
-                  "props": {
-                    "icon": "pi pi-refresh",
-                    "rounded": true,
-                    "text": true,
-                    "severity": "secondary",
-                    "size": "small",
-                    "aria-label": "Обновить",
-                    "tooltip": "Обновить",
-                    "tooltipOptions": {
-                      "position": "left"
-                    }
-                  },
-                  "events": [
-                    {
-                      "type": "onClick",
-                      "commands": [
-                        {
-                          "type": "refresh",
-                          "params": {}
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          },
-          "className": "flex flex-column gap-3",
-          "components": [
-            {
-              "id": "statusGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Статус",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "statusTag",
-                    "type": "component",
-                    "componentType": "Tag",
-                    "className": "text-sm px-2 py-1",
-                    "props": {
-                      "value": "@state.actData.status_label",
-                      "severity": "@state.actData.status_severity"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "createdAtGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Дата создания",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "createdAtText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.actData.created_at",
-                      "dataType": "date"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "updatedAtGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Обновлён",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "updatedAtText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.actData.updated_at",
-                      "dataType": "date"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "documentBlankGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Бланк документа",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "documentBlankLink",
-                    "type": "component",
-                    "componentType": "Button",
-                    "props": {
-                      "label": "Скачать",
-                      "icon": "pi pi-download",
-                      "size": "small",
-                      "severity": "info",
-                      "outlined": true
-                    },
-                    "events": [
-                      {
-                        "type": "onClick",
-                        "commands": [
-                          {
-                            "type": "downloadFile",
-                            "params": {
-                              "url": "{$state.actData.file_url}",
-                              "onError": [
-                                {
-                                  "type": "showToast",
-                                  "params": {
-                                    "severity": "error",
-                                    "summary": "Ошибка",
-                                    "message": "Не удалось скачать бланк документа"
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "type": "showToast",
-                            "params": {
-                              "severity": "warn",
-                              "summary": "Бланк отсутствует",
-                              "message": "Бланк документа для данного акта не загружен",
-                              "condition": {
-                                "value": "{$state.actData.file_url}",
-                                "not": true
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "rightColumnBlock",
+          "id": "leftColumnBlock",
           "type": "block",
           "className": "w-full",
           "components": [
             {
-              "id": "rightColumnLayout",
+              "id": "leftColumnLayout",
               "type": "component",
               "componentType": "LayoutGroup",
               "className": "flex flex-column gap-3",
               "props": {
                 "components": [
-                  {
-                    "id": "participantPanel",
+                                    {
+                    "id": "actPanel",
                     "type": "component",
                     "componentType": "Panel",
                     "className": "w-full",
                     "props": {
-                      "header": "Участник",
-                      "components": [
+                      "header": "Информация об акте",
+                      "headerComponents": [
                         {
-                          "id": "participantIdGroup",
+                          "id": "actRefreshButton",
+                          "type": "component",
+                          "componentType": "Button",
+                          "className": "-m-3",
+                          "props": {
+                            "icon": "pi pi-refresh",
+                            "rounded": true,
+                            "text": true,
+                            "severity": "secondary",
+                            "size": "small",
+                            "aria-label": "Обновить",
+                            "tooltip": "Обновить",
+                            "tooltipOptions": {
+                              "position": "left"
+                            }
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "refresh",
+                                  "params": {}
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "components": [
+                                                {
+                          "id": "actStateGroup",
                           "type": "component",
                           "componentType": "LabelledGroup",
                           "className": "w-full grid align-items-center mb-2",
                           "props": {
-                            "label": "ID участника",
+                            "label": "Состояние акта",
                             "labelClassName": "text-sm col-4 text-right",
                             "containerClassName": "col-8",
                             "components": [
                               {
-                                "id": "participantIdText",
+                                "id": "actStateTag",
+                                "type": "component",
+                                "componentType": "Tag",
+                                "className": "text-sm px-2 py-1",
+                                "props": {
+                                  "value": "@state.act.act_state_label",
+                                  "severity": "@state.act.act_state_severity"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "actStatusLabelGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус акта",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "actStatusLabelText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.act_status_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "actFileGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Файл акта",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "actFileText",
                                 "type": "component",
                                 "componentType": "Text",
                                 "className": "m-0",
@@ -369,94 +323,812 @@
                                   "wordBreak": "break-all"
                                 },
                                 "props": {
-                                  "value": "@state.actData.user_id"
+                                  "value": "@state.act.act_scan_original_name"
                                 }
                               }
                             ]
                           }
                         },
-                        {
-                          "id": "participantNameGroup",
+                                                {
+                          "id": "actMimeGroup",
                           "type": "component",
                           "componentType": "LabelledGroup",
                           "className": "w-full grid align-items-center mb-2",
                           "props": {
-                            "label": "Имя",
+                            "label": "Формат файла",
                             "labelClassName": "text-sm col-4 text-right",
                             "containerClassName": "col-8",
                             "components": [
                               {
-                                "id": "participantNameText",
-                                "type": "component",
-                                "componentType": "Text",
-                                "className": "m-0 font-semibold",
-                                "props": {
-                                  "value": "@state.actUser.full_name"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "participantEmailGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Email",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "participantEmailText",
+                                "id": "actMimeText",
                                 "type": "component",
                                 "componentType": "Text",
                                 "className": "m-0",
                                 "props": {
-                                  "value": "@state.actUser.email"
+                                  "value": "@state.act.act_scan_mime"
                                 }
                               }
                             ]
                           }
                         },
                         {
-                          "id": "participantGoButton",
+                          "id": "actSizeGroup",
                           "type": "component",
-                          "componentType": "Button",
-                          "className": "mt-2",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
                           "props": {
-                            "label": "Перейти",
-                            "icon": "pi pi-arrow-right",
-                            "iconPos": "right",
-                            "severity": "secondary",
-                            "outlined": true,
-                            "size": "small"
-                          },
-                          "events": [
-                            {
-                              "type": "onClick",
-                              "commands": [
-                                {
-                                  "type": "navigate",
-                                  "params": {
-                                    "url": "/ops/users/{@state.actData.user_id}"
-                                  }
+                            "label": "Размер файла",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "actSizeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.act_scan_size_text"
                                 }
-                              ]
-                            }
-                          ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "actUploadedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата загрузки акта",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "actUploadedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.act_scan_uploaded_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "actBlankGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Бланк документа",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "actBlankDownload",
+                                "type": "component",
+                                "componentType": "Button",
+                                "props": {
+                                  "label": "Скачать",
+                                  "icon": "pi pi-download",
+                                  "size": "small",
+                                  "severity": "info",
+                                  "outlined": true
+                                },
+                                "events": [
+                                  {
+                                    "type": "onClick",
+                                    "commands": [
+                                      {
+                                        "type": "downloadFile",
+                                        "params": {
+                                          "url": "{$state.actFile.file_url}",
+                                          "onError": [
+                                            {
+                                              "type": "showToast",
+                                              "params": {
+                                                "severity": "error",
+                                                "summary": "Ошибка",
+                                                "message": "Не удалось скачать бланк документа"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "type": "showToast",
+                                        "params": {
+                                          "severity": "warn",
+                                          "summary": "Бланк отсутствует",
+                                          "message": "Бланк документа для данного акта не загружен",
+                                          "condition": {
+                                            "value": "{$state.actFile.file_url}",
+                                            "not": true
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
                         }
                       ]
                     }
                   },
-                  {
+                                    {
+                    "id": "docsPanel",
+                    "type": "component",
+                    "componentType": "Panel",
+                    "className": "w-full",
+                    "visible": "@state.act.user_id",
+                    "props": {
+                      "header": "Информация о документах участника",
+                      "components": [
+                                                {
+                          "id": "docsReadyGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Готовность комплекта",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsReadyTag",
+                                "type": "component",
+                                "componentType": "Tag",
+                                "className": "text-sm px-2 py-1",
+                                "props": {
+                                  "value": "@state.act.docs_ready_label",
+                                  "severity": "@state.act.docs_ready_severity"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsMissingGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "visible": "@state.act.docs_missing_text",
+                          "props": {
+                            "label": "Отсутствует",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsMissingText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.docs_missing_text"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "docsSeriesGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Паспорт: серия и номер",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsSeriesText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_series_number"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsIssueDateGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Паспорт: дата выдачи",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsIssueDateText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_issue_date",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsIssuedByGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Паспорт: кем выдан",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsIssuedByText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_issued_by"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsAddressGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Адрес регистрации",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsAddressText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_address"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "docsInnGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ИНН",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsInnText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.inn"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsSnilsGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "СНИЛС",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsSnilsText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.snils"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsAgreementGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Согласие",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsAgreementText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.agreement_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "docsExtendedUpdatedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата обновления анкеты",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "docsExtendedUpdatedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.extended_updated_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "scanMainTitle",
+                          "type": "component",
+                          "componentType": "Text",
+                          "className": "m-0 text-sm font-semibold",
+                          "props": {
+                            "value": "Скан паспорта (основной)"
+                          }
+                        },
+                        {
+                          "id": "scanMainFileGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Файл",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanMainFileText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "style": {
+                                  "wordBreak": "break-all"
+                                },
+                                "props": {
+                                  "value": "@state.act.passport_main_original_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanMainMimeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Формат",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanMainMimeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_main_mime"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanMainSizeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Размер",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanMainSizeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_main_size_text"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanMainUploadedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Загружен",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanMainUploadedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_main_uploaded_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                                        {
+                          "id": "scanRegTitle",
+                          "type": "component",
+                          "componentType": "Text",
+                          "className": "m-0 text-sm font-semibold",
+                          "props": {
+                            "value": "Скан паспорта (регистрация)"
+                          }
+                        },
+                        {
+                          "id": "scanRegFileGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Файл",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanRegFileText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "style": {
+                                  "wordBreak": "break-all"
+                                },
+                                "props": {
+                                  "value": "@state.act.passport_reg_original_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanRegMimeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Формат",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanRegMimeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_reg_mime"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanRegSizeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Размер",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanRegSizeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_reg_size_text"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanRegUploadedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Загружен",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanRegUploadedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.passport_reg_uploaded_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "scanInnTitle",
+                          "type": "component",
+                          "componentType": "Text",
+                          "className": "m-0 text-sm font-semibold",
+                          "props": {
+                            "value": "Скан ИНН"
+                          }
+                        },
+                        {
+                          "id": "scanInnFileGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Файл",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanInnFileText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "style": {
+                                  "wordBreak": "break-all"
+                                },
+                                "props": {
+                                  "value": "@state.act.inn_scan_original_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanInnMimeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Формат",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanInnMimeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.inn_scan_mime"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanInnSizeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Размер",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanInnSizeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.inn_scan_size_text"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanInnUploadedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Загружен",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanInnUploadedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.inn_scan_uploaded_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "scanSnilsTitle",
+                          "type": "component",
+                          "componentType": "Text",
+                          "className": "m-0 text-sm font-semibold",
+                          "props": {
+                            "value": "Скан СНИЛС"
+                          }
+                        },
+                        {
+                          "id": "scanSnilsFileGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Файл",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanSnilsFileText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "style": {
+                                  "wordBreak": "break-all"
+                                },
+                                "props": {
+                                  "value": "@state.act.snils_scan_original_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanSnilsMimeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Формат",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanSnilsMimeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.snils_scan_mime"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanSnilsSizeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Размер",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanSnilsSizeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.snils_scan_size_text"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "scanSnilsUploadedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Загружен",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "scanSnilsUploadedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.snils_scan_uploaded_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                                    {
                     "id": "prizePanel",
                     "type": "component",
                     "componentType": "Panel",
                     "className": "w-full",
                     "props": {
-                      "header": "Приз",
+                      "header": "Информация о призе",
                       "components": [
+                                                {
+                          "id": "prizeCodeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Код приза",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeCodeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.prize_code"
+                                }
+                              }
+                            ]
+                          }
+                        },
                         {
                           "id": "prizeTitleGroup",
                           "type": "component",
@@ -473,24 +1145,180 @@
                                 "componentType": "Text",
                                 "className": "m-0 font-semibold",
                                 "props": {
-                                  "value": "@state.actPrize.title"
+                                  "value": "@state.act.prize_title"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "prizeTypeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Группа",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeTypeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.type_code"
                                 }
                               }
                             ]
                           }
                         },
                         {
-                          "id": "prizeIdGroup",
+                          "id": "prizePriceGroup",
                           "type": "component",
                           "componentType": "LabelledGroup",
                           "className": "w-full grid align-items-center mb-2",
                           "props": {
-                            "label": "ID приза",
+                            "label": "Стоимость, ₽",
                             "labelClassName": "text-sm col-4 text-right",
                             "containerClassName": "col-8",
                             "components": [
                               {
-                                "id": "prizeIdText",
+                                "id": "prizePriceText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.price_rub"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizePointsGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Цена в баллах",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizePointsText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.points_cost"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizeActRequiredGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Акт требуется",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeActRequiredText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.act_required_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "prizeStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус приза",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeStatusTag",
+                                "type": "component",
+                                "componentType": "Tag",
+                                "className": "text-sm px-2 py-1",
+                                "props": {
+                                  "value": "@state.act.status_label",
+                                  "severity": "@state.act.status_severity"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizePoolGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус в пуле",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizePoolText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.pool_status_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizeIssuedGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата выдачи",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeIssuedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.issued_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizeExternalGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ID во внешней системе",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeExternalText",
                                 "type": "component",
                                 "componentType": "Text",
                                 "className": "m-0",
@@ -498,38 +1326,480 @@
                                   "wordBreak": "break-all"
                                 },
                                 "props": {
-                                  "value": "@state.actData.prize_id"
+                                  "value": "@state.act.external_id"
                                 }
                               }
                             ]
                           }
                         },
                         {
-                          "id": "prizeLinkBtn",
+                          "id": "prizeCreatedGroup",
                           "type": "component",
-                          "componentType": "Button",
-                          "className": "mt-2",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
                           "props": {
-                            "icon": "pi pi-gift",
-                            "label": "Перейти к призу",
-                            "iconPos": "right",
-                            "severity": "secondary",
-                            "outlined": true,
-                            "size": "small"
-                          },
-                          "events": [
-                            {
-                              "type": "onClick",
-                              "commands": [
-                                {
-                                  "type": "navigate",
-                                  "params": {
-                                    "url": "/ops/prizes/{$state.actData.prize_id}"
-                                  }
+                            "label": "Дата создания",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeCreatedText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.created_at",
+                                  "dataType": "date"
                                 }
-                              ]
-                            }
-                          ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "prizeGoGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "prizeGoButton",
+                                "type": "component",
+                                "componentType": "Button",
+                                "props": {
+                                  "label": "Перейти к призу",
+                                  "icon": "pi pi-arrow-up-right",
+                                  "size": "small",
+                                  "severity": "secondary",
+                                  "outlined": true
+                                },
+                                "events": [
+                                  {
+                                    "type": "onClick",
+                                    "commands": [
+                                      {
+                                        "type": "navigate",
+                                        "params": {
+                                          "url": "/ops/prizes/{$state.act.instance_id}"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+                {
+          "id": "rightColumnBlock",
+          "type": "block",
+          "className": "w-full",
+          "components": [
+            {
+              "id": "rightColumnLayout",
+              "type": "component",
+              "componentType": "LayoutGroup",
+              "className": "flex flex-column gap-3",
+              "props": {
+                "components": [
+                                    {
+                    "id": "participantPanel",
+                    "type": "component",
+                    "componentType": "Panel",
+                    "className": "w-full",
+                    "props": {
+                      "header": "Участник",
+                      "components": [
+                                                {
+                          "id": "userIdGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ID участника",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userIdText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "style": {
+                                  "wordBreak": "break-all"
+                                },
+                                "props": {
+                                  "value": "@state.act.user_id"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userCodeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Код",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userCodeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.participant_code"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userNameGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ФИО",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userNameText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-semibold",
+                                "props": {
+                                  "value": "@state.act.full_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userEmailGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Email",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userEmailText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.email"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "userPhoneGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Телефон",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userPhoneText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.phone"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userOwnerStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус учётной записи",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userOwnerStatusText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.owner_status_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userParticipantStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус анкеты",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userParticipantStatusText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.owner_participant_status_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userRegisteredGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата регистрации",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userRegisteredText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.owner_registered_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "userGoGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "userGoButton",
+                                "type": "component",
+                                "componentType": "Button",
+                                "props": {
+                                  "label": "Перейти",
+                                  "icon": "pi pi-arrow-up-right",
+                                  "size": "small",
+                                  "severity": "secondary",
+                                  "outlined": true,
+                                  "disabled": "@state.act.user_go_disabled"
+                                },
+                                "events": [
+                                  {
+                                    "type": "onClick",
+                                    "commands": [
+                                      {
+                                        "type": "navigate",
+                                        "params": {
+                                          "url": "/ops/users/{$state.act.user_id}"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                                    {
+                    "id": "rafflePanel",
+                    "type": "component",
+                    "componentType": "Panel",
+                    "className": "w-full",
+                    "visible": "@state.act.raffle_id",
+                    "props": {
+                      "header": "Розыгрыш",
+                      "components": [
+                        {
+                          "id": "raffleNameGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Название",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleNameText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-semibold",
+                                "props": {
+                                  "value": "@state.act.raffle_name"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "raffleTypeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Тип",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleTypeText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.raffle_type"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                                                {
+                          "id": "raffleStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleStatusText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.raffle_status_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "raffleSourcesGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Источники шансов",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleSourcesText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.raffle_source_types_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "raffleDrawnGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата розыгрыша",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleDrawnText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0",
+                                "props": {
+                                  "value": "@state.act.raffle_drawn_at",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "raffleGoGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "raffleGoButton",
+                                "type": "component",
+                                "componentType": "Button",
+                                "props": {
+                                  "label": "Перейти",
+                                  "icon": "pi pi-arrow-up-right",
+                                  "size": "small",
+                                  "severity": "secondary",
+                                  "outlined": true
+                                },
+                                "events": [
+                                  {
+                                    "type": "onClick",
+                                    "commands": [
+                                      {
+                                        "type": "navigate",
+                                        "params": {
+                                          "url": "/ops/raffles/{$state.act.raffle_id}"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
                         }
                       ]
                     }
@@ -589,5 +1859,5 @@
         }
       ]
     }
-  ]
+]
 }

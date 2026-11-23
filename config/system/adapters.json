@@ -163,6 +163,14 @@
     "type": "js",
     "script": "./config/adapters/stats.prize-act.execute.response.js"
   },
+  "stats.act.execute.request": {
+    "type": "js",
+    "script": "./config/adapters/stats.prize-card.execute.request.js"
+  },
+  "stats.act.execute.response": {
+    "type": "js",
+    "script": "./config/adapters/stats.act.execute.response.js"
+  },
   "prize.get.response": {
     "type": "js",
     "script": "./config/adapters/prize.get.response.js"

@@ -398,6 +398,18 @@
     "note": "Операционные данные: Карточка приза — выполнение запроса статистики prize-act (query_id prize-act; акт; payload page/limit/replacements)"
   },
   {
+    "path": "ops/acts-card/execute",
+    "method": "POST",
+    "url": "/api/v1/crm/stats/query/act/execute",
+    "channel": "instance",
+    "query": true,
+    "adapter": {
+      "request": "stats.act.execute.request",
+      "response": "stats.act.execute.response"
+    },
+    "note": "Операционные данные: Карточка акта — выполнение запроса статистики act (query_id act; акт + участник с анкетой и сканами + приз кратко + розыгрыш кратко; payload page/limit/replacements; macro INSTANCE_ID — routeParams.act_id; .prompts/act.md)"
+  },
+  {
     "path": "ops/prize-catalog",
     "method": "GET",
     "url": "/api/v1/crm/stats/query/prize-catalog",
