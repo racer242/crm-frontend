@@ -526,6 +526,16 @@
     "note": "Модерация чеков: Детали чека"
   },
   {
+    "path": "mgmt/receipts/[receipt_id]/next/[status]",
+    "method": "GET",
+    "url": "receipts/{$location.routeParams.receipt_id}/next/{$location.routeParams.status}",
+    "channel": "management",
+    "adapter": {
+      "response": "mgmt.receipt.next.response"
+    },
+    "note": "Модерация чеков: ID следующего чека в очереди (v2; {camp_id} в пути даёт base_api_url канала management; нет следующего — ошибка, сообщение бэкенда показывается тостом; задача 3 .prompts/receipt-moderation-cor.md)"
+  },
+  {
     "path": "mgmt/receipts/[receipt_id]",
     "method": "PATCH",
     "url": "receipts/{$location.routeParams.receipt_id}",

@@ -118,7 +118,11 @@
     "saving": false,
     "saved": false,
     "sentSuccessfully": false,
-    "autoChecked": false
+    "autoChecked": false,
+    "nextReceipt": {
+      "receipt_id": ""
+    },
+    "goNextReceipt": false
   },
   "meta": {
     "title": "Чек — CRM Platform"
@@ -334,6 +338,38 @@
                 {
                   "type": "sendRequest",
                   "params": {
+                    "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending",
+                    "method": "GET",
+                    "target": "state.nextReceipt",
+                    "onSuccess": [
+                      {
+                        "type": "navigate",
+                        "params": {
+                          "url": "/mgmt/receipts/{$event.result.receipt_id}"
+                        },
+                        "condition": {
+                          "value": "{$event.result.receipt_id}"
+                        }
+                      }
+                    ],
+                    "onError": [
+                      {
+                        "type": "showToast",
+                        "params": {
+                          "summary": "Ошибка",
+                          "message": "{$event.error.message}",
+                          "severity": "error"
+                        }
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "value": "{$state.goNextReceipt}"
+                  }
+                },
+                {
+                  "type": "sendRequest",
+                  "params": {
                     "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
                     "method": "GET",
                     "target": "state.receiptData"
@@ -341,7 +377,11 @@
                 },
                 "requestProducts",
                 {
-                  "type": "refresh"
+                  "type": "refresh",
+                  "condition": {
+                    "value": "{$state.goNextReceipt}",
+                    "not": true
+                  }
                 }
               ],
               "onError": [
@@ -1757,6 +1797,39 @@
                             {
                               "type": "onClick",
                               "commands": ["autoModerate"]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "btnApplyAndNext",
+                          "type": "component",
+                          "componentType": "Button",
+                          "props": {
+                            "label": "Применить и перейти к следующему",
+                            "icon": "pi pi-arrow-right",
+                            "severity": "success",
+                            "disabled": "@state.saving"
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.goNextReceipt",
+                                    "value": true
+                                  }
+                                },
+                                "saveReceipt",
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.goNextReceipt",
+                                    "value": false
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },

@@ -253,6 +253,30 @@ deep-link с `?search=…` (быстрый переход с карточки ч
 конвертируется в коды §4.1/§4.2 — `optionsFilterToCodes` в `_shared.js`;
 панель при открытии видит выбор дропдауна).
 
+На карточке mgmt-чека — «Применить и перейти к следующему» (задача 3,
+обновление 25.11.26): новая primary-кнопка `btnApplyAndNext` стоит перед
+`btnApply` и открывает следующий чек из очереди модерации тем же
+`saveReceipt`. В `state` — `goNextReceipt: false` и `nextReceipt:
+{receipt_id: ""}`; `onClick` — `setProperty goNextReceipt=true` →
+строка-шорткат `saveReceipt` → `setProperty goNextReceipt=false`. В
+`saveReceipt.onSuccess` добавлен условный GET
+`/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending`
+(маршрут `mgmt/receipts/[receipt_id]/next/[status]` в `api-routes.json`,
+`channel: "management"` — `{camp_id}` в пути v2 даёт `base_api_url`
+кампании из канала). Строковые ссылки на шорткаты резолвятся только на
+верхнем уровне `onClick` (`resolveShortcutCommands`), внутри вложенных
+callback'ов команды должны быть объектами — next-GET объявлен инлайн:
+`onSuccess` — `navigate` на `/mgmt/receipts/{$event.result.receipt_id}`
+с условием `{$event.result.receipt_id}`; адаптер
+`mgmt.receipt.next.response` нормализует любую форму ответа (строка UUID /
+`{receipt_id}` / конверт `data`) в `{receipt_id}` и пустоту/мусор в `""`,
+поэтому navigate невозможен при пустом id. `onError` — тост
+`{$event.error.message}` (ошибка эндпоинта означает «последний чек» —
+сообщение бэкенда показывается как есть). Трейлинг `refresh` из
+`saveReceipt.onSuccess` получил `condition {value:
+"{$state.goNextReceipt}", not: true}` — SSR-перезапуск при переходе не
+нужен, карточку перезагружает navigate.
+
 Кнопки Back/Forward браузера также восстанавливают состояние списков:
 URL-команды (`setUrlParams`/`mergeUrlParams`/…) пишут адрес через
 `window.history.pushState` — без навигации (сервер не перезапускается),

@@ -506,6 +506,41 @@ Response-адаптер `mgmt.receipts.get.response` строит опции и�
 попадают; панель при открытии видит выбор дропдауна). Словари §4.1/§4.2
 (`MODERATION_STATUS_DICT`/`FNS_STATUS_DICT`) живут в `_shared.js`.
 
+#### «Применить и перейти к следующему» (задача 3 ТЗ, обновление 25.11.26)
+
+Карточка mgmt-чека (`crm-management/receipt.json`) получает primary-кнопку
+`btnApplyAndNext` («Применить и перейти к следующему», стоит перед `btnApply`)
+— одним нажатием сохраняется решение и открывается следующий чек очереди:
+
+1. `state`: `nextReceipt: {receipt_id: ""}` и флаг `goNextReceipt: false`.
+2. `onClick` кнопки: `setProperty goNextReceipt=true` → строка-шорткат
+   `saveReceipt` → `setProperty goNextReceipt=false` (сброс выполняется
+   всегда — даже после navigate цепочка прерывается переходом).
+3. В `saveReceipt.onSuccess` после штатного набора (task-4/6) добавлен
+   условный GET `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending`,
+   `target: state.nextReceipt`, `condition {$state.goNextReceipt}`. Это
+   инлайн-команда, не шорткат: строковые ссылки на шорткаты резолвятся
+   только на верхнем уровне `onClick` (`resolveShortcutCommands` в
+   `useComponentBindings`), вложенные callback-массивы
+   (`sendRequest.onSuccess/onError`) исполняются `CommandExecutor`'ом
+   напрямую и строку-шорткат там не резолвят — команды внутри должны быть
+   объектами. Маршрут `mgmt/receipts/[receipt_id]/next/[status]`
+   (`api-routes.json`, `channel: "management"`): `{camp_id}` в пути v2
+   даёт `base_api_url` канала кампании, правки движка не нужны.
+4. `onSuccess` next-GET: `navigate` на `/mgmt/receipts/{$event.result.receipt_id}`
+   с `condition {$event.result.receipt_id}` — адаптер
+   `mgmt.receipt.next.response` (ключ `mgmt.receipt.next.response` в
+   `adapters.json`) нормализует любую форму ответа (голая строка UUID /
+   `{receipt_id}` / `{id}` / конверт `{data: …}`) в `{receipt_id}`, а
+   пустоту, числа и тексты ошибок, протёкшие в 200-ответ, — в `""`, поэтому
+   navigate при пустом id невозможен. `onError` — тост
+   `{$event.error.message}`: ошибка эндпоинта означает «нет следующего
+   чека» — сообщение бэкенда показывается без хардкода.
+5. Трейлинг-команды `saveReceipt.onSuccess` при переходе пропускаются:
+   `refresh` получил `condition {value: "{$state.goNextReceipt}", not:
+   true}` (GET шапки и `requestProducts` безвредны, их правки не касались)
+   — SSR-перезапуск карточки не нужен, её перезагружает navigate.
+
 ### Источники данных (source)
 
 | Формат                    | Описание                        |

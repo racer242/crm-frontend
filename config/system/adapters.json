@@ -291,6 +291,10 @@
     "type": "js",
     "script": "./config/adapters/mgmt.receipt.get.response.js"
   },
+  "mgmt.receipt.next.response": {
+    "type": "js",
+    "script": "./config/adapters/mgmt.receipt.next.response.js"
+  },
   "mgmt.receipt.patch.request": {
     "type": "js",
     "script": "./config/adapters/mgmt.receipt.patch.request.js"
