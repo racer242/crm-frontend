@@ -53,6 +53,7 @@ import {
   renderPanel,
   renderDialog,
   renderImage,
+  renderQrCode,
   renderRadioButtonGroup,
 } from "./components";
 import { useCampFeatures } from "./ComponentContext";
@@ -180,6 +181,8 @@ export function ComponentRenderer({ component }: { component: Component }) {
       return renderDialog(renderProps);
     case "Image":
       return renderImage(renderProps);
+    case "QrCode":
+      return renderQrCode(renderProps);
     default:
       return (
         <div className={className} style={style}>

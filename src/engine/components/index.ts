@@ -42,6 +42,7 @@ export {
   renderBadge,
   renderTag,
   renderImage,
+  renderQrCode,
 } from "./DisplayComponents";
 export { renderProgressBar, renderProgressSpinner } from "./ProgressComponents";
 export {

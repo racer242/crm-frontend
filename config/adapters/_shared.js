@@ -537,3 +537,99 @@ const ACTS_SORTABLE_COLUMNS = [
 function isActsSortable(column) {
   return ACTS_SORTABLE_COLUMNS.indexOf(String(column || "")) >= 0;
 }
+
+/**
+ * Словари статусов чека (docs/platform updates/CRM-бэкенд API модерации
+ * чеков.md §4.1 moderation_statuses / §4.2 fns_statuses — коды и русские
+ * имена). Используются списком «Модерация чеков»:
+ *  - mgmt.receipts.get.response.js — опции быстрых дропдаунов статусов
+ *    (moderation_quick_options / fns_quick_options) строятся из мета
+ *    фильтров списка + этих словарей;
+ *  - mgmt.receipts.get.request.js — boolean-массив панели фильтров
+ *    (позиции opts, контракт FiltersPanel) конвертируется в кодовый массив
+ *    значения запроса §5.1 ({"id": "moderation_status", "value": ["pending"]}),
+ *    выбранный в дропдауне код подмешивается в тот же массив.
+ */
+const MODERATION_STATUS_DICT = [
+  { id: "pending", name: "На модерации" },
+  { id: "approved", name: "Одобрен" },
+  { id: "rejected", name: "Отклонен" },
+  { id: "suspended", name: "Отложен" },
+  { id: "need_photo", name: "Запрос фото" },
+];
+
+const FNS_STATUS_DICT = [
+  { id: "no_check", name: "Не проверен" },
+  { id: "wait", name: "Ожидает ФНС" },
+  { id: "wrong", name: "Не найден в ФНС" },
+  { id: "correct", name: "Чек корректный" },
+];
+
+/**
+ * Значение options-фильтра статусов → массив кодов словаря (§5.1).
+ * Формы входа (обе легальны — мета фильтров приходит с сервера, история
+ * сохранённых состояний/URL):
+ *  - boolean-массив по позициям opts (контракт FiltersPanel) → выбранные
+ *    позиции сопоставляются со словарём;
+ *  - массив строк (коды или русские имена) → каждая строка сопоставляется
+ *    со словарём;
+ *  - скаляр (строка) → массив из одного кода;
+ *  - пусто/undefined/null → [].
+ * opts могут быть кодами или русскими именами — сопоставление в обоих
+ * вариантах, без учёта регистра; без opts позиции boolean-массива
+ * считаются позициями словаря. Неизвестные значения пропускаются,
+ * дубликаты схлопываются.
+ */
+function optionsFilterToCodes(value, opts, dict) {
+  const codes = [];
+  const push = (raw) => {
+    const needle = String(raw).trim().toLowerCase();
+    if (!needle) return;
+    const row = dict.find(
+      (item) => item.id === needle || item.name.toLowerCase() === needle,
+    );
+    if (row && codes.indexOf(row.id) < 0) codes.push(row.id);
+  };
+
+  let selected = [];
+  if (
+    Array.isArray(value) &&
+    value.some((item) => typeof item === "boolean")
+  ) {
+    const positions = Array.isArray(opts) && opts.length ? opts : dict.map((r) => r.id);
+    selected = value
+      .map((on, index) => (on ? positions[index] : null))
+      .filter((opt) => opt !== null && opt !== undefined && opt !== "");
+  } else if (Array.isArray(value)) {
+    selected = value;
+  } else if (value !== undefined && value !== null && value !== "") {
+    selected = [value];
+  }
+
+  selected.forEach(push);
+  return codes;
+}
+
+/**
+ * Опции быстрого дропдауна статусов ({id, name}) из мета фильтров списка
+ * + словарь §4.1/§4.2. Фильтр отсутствует или opts пусты → полный словарь;
+ * opts (коды или русские имена) сужают список, порядок — словарный.
+ */
+function quickStatusOptions(filters, filterId, dict) {
+  const filter = (Array.isArray(filters) ? filters : []).find(
+    (item) => item && item.id === filterId,
+  );
+  const opts = filter && Array.isArray(filter.opts) ? filter.opts : null;
+  if (!opts || opts.length === 0) {
+    return dict.map((row) => ({ ...row }));
+  }
+  const normalized = opts.map((opt) => String(opt).trim().toLowerCase());
+  return dict
+    .filter((row) =>
+      normalized.some(
+        (opt) => opt === row.id || opt === row.name.toLowerCase(),
+      ),
+    )
+    .map((row) => ({ ...row }));
+}
+

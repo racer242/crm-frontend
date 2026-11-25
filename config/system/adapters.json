@@ -39,6 +39,22 @@
     "type": "js",
     "script": "./config/adapters/stats.acts.execute.response.js"
   },
+  "stats.receipt.execute.request": {
+    "type": "js",
+    "script": "./config/adapters/stats.receipt.execute.request.js"
+  },
+  "stats.receipt.execute.response": {
+    "type": "js",
+    "script": "./config/adapters/stats.receipt.execute.response.js"
+  },
+  "stats.receipt-products.execute.request": {
+    "type": "js",
+    "script": "./config/adapters/stats.receipt-products.execute.request.js"
+  },
+  "stats.receipt-products.execute.response": {
+    "type": "js",
+    "script": "./config/adapters/stats.receipt-products.execute.response.js"
+  },
   "raffles.get.request": {
     "type": "js",
     "script": "./config/adapters/raffles.get.request.js"

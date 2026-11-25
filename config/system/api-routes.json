@@ -410,6 +410,30 @@
     "note": "Операционные данные: Карточка акта — выполнение запроса статистики act (query_id act; акт + участник с анкетой и сканами + приз кратко + розыгрыш кратко; payload page/limit/replacements; macro INSTANCE_ID — routeParams.act_id; .prompts/act.md)"
   },
   {
+    "path": "ops/receipts-card/execute",
+    "method": "POST",
+    "url": "/api/v1/crm/stats/query/receipt/execute",
+    "channel": "instance",
+    "query": true,
+    "adapter": {
+      "request": "stats.receipt.execute.request",
+      "response": "stats.receipt.execute.response"
+    },
+    "note": "Операционные данные: Карточка чека — выполнение запроса статистики receipt (query_id receipt; шапка: реквизиты + статусы + торговая точка + итоги позиций + участник + модератор + шанс и розыгрыш + фото + fiscal_qr; payload page/limit/replacements; macro RECEIPT_ID — routeParams.receipt_id или UUID из classic GET карточки модерации; .prompts/receipt.md)"
+  },
+  {
+    "path": "ops/receipts-card/products/execute",
+    "method": "POST",
+    "url": "/api/v1/crm/stats/query/receipt-products/execute",
+    "channel": "instance",
+    "query": true,
+    "adapter": {
+      "request": "stats.receipt-products.execute.request",
+      "response": "stats.receipt-products.execute.response"
+    },
+    "note": "Операционные данные: Карточка чека — выполнение запроса статистики receipt-products (query_id receipt-products; позиции чека со сверкой по справочнику GTIN; payload page/limit/replacements; macros RECEIPT_ID/ACCEPTED_FILTER/SEARCH_FILTER/ORDER_BY/ORDER_DIR; .prompts/receipt.md)"
+  },
+  {
     "path": "ops/prize-catalog",
     "method": "GET",
     "url": "/api/v1/crm/stats/query/prize-catalog",

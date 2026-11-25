@@ -1,5 +1,12 @@
 /**
- * Трансформирует состояние таблицы + событие в параметры API-запроса
+ * Трансформирует состояние таблицы + событие в параметры API-запроса.
+ * Задача 6 (вариант Б): быстрые дропдауны статусов (moderation_quick /
+ * fns_quick) подмешиваются в панельные фильтры — дропдаун и панель
+ * работают поверх одной модели, панель при открытии видит выбор дропдауна.
+ * Панельные options-фильтры статусов приходят boolean-массивами по позициям
+ * opts (контракт FiltersPanel) — конвертируются в кодовые массивы §5.1
+ * (словари §4.1/§4.2 из _shared.js), код дропдауна добавляется в тот же
+ * массив; пустые (ничего не выбрано нигде) не уходят в запрос.
  * @param {Object} params - Объект с полями состояния и вложенным event
  * @returns {Object} Параметры для GET-запроса к API
  */
@@ -14,6 +21,8 @@ function transform(params = {}) {
     sortOrder: event.sortOrder !== undefined ? event.sortOrder : base.sortOrder,
     search: event.search !== undefined ? event.search : base.search,
     filters: base.filters,
+    moderation_quick: base.moderation_quick,
+    fns_quick: base.fns_quick,
   };
 
   // 2. Пагинация: first (индекс) → page (номер страницы)
@@ -25,8 +34,13 @@ function transform(params = {}) {
   const sort = merged.sortField || null;
   const direction = sort ? (merged.sortOrder === -1 ? "desc" : "asc") : null;
 
-  // 4. Фильтры: объект → массив
-  const filters = transformFilters(merged.filters);
+  // 4. Фильтры: объект → массив; статусы — boolean-массивы → коды §4.1/§4.2;
+  //    подмешивание быстрых дропдаунов; пустые кодовые массивы отбрасываются
+  const filters = mergeQuickFilters(
+    normalizeStatusFilters(transformFilters(merged.filters)),
+    merged.moderation_quick,
+    merged.fns_quick,
+  );
 
   // 5. Итоговый объект (спецификация API: first, limit, sort, direction, search, filters)
   let a = {
@@ -74,4 +88,68 @@ function transformFilters(prFilters) {
       if (matchMode) result.matchMode = matchMode;
       return result;
     });
+}
+
+/**
+ * Options-фильтры статусов: boolean-массив по позициям opts → кодовый массив
+ * §4.1/§4.2 (значение запроса §5.1). Остальные фильтры (retail_chain и т.д.)
+ * уходят как есть — их формы значений определяет сервер.
+ */
+function normalizeStatusFilters(filters) {
+  return filters.map((f) => {
+    if (f && f.id === "moderation_status") {
+      return {
+        ...f,
+        value: optionsFilterToCodes(f.value, f.opts, MODERATION_STATUS_DICT),
+      };
+    }
+    if (f && f.id === "fns_status") {
+      return {
+        ...f,
+        value: optionsFilterToCodes(f.value, f.opts, FNS_STATUS_DICT),
+      };
+    }
+    return f;
+  });
+}
+
+/**
+ * Быстрые дропдауны (вариант Б): выбранный код подмешивается в панельный
+ * фильтр статуса — панель уже содержит фильтр → код добавляется в массив
+ * (дедуп), фильтра нет → создаётся {id, value: [код]}. Пустой выбор
+ * дропдауна ничего не меняет. Пустые кодовые массивы (ничего не выбрано
+ * нигде) в ответ не попадают.
+ */
+function mergeQuickFilters(filters, moderationQuick, fnsQuick) {
+  let out = attachQuick(
+    filters,
+    "moderation_status",
+    moderationQuick,
+    MODERATION_STATUS_DICT,
+  );
+  out = attachQuick(out, "fns_status", fnsQuick, FNS_STATUS_DICT);
+  return out.filter(
+    (f) => !(Array.isArray(f?.value) && f.value.length === 0),
+  );
+}
+
+function attachQuick(filters, id, raw, dict) {
+  const quick = String(raw ?? "").trim().toLowerCase();
+  // код валидируется по словарю §4.1/§4.2: мусор из сохранённых состояний
+  // (или чужие значения) в запрос не попадает
+  if (!quick || !dict.some((item) => item.id === quick)) return filters;
+  const index = filters.findIndex((f) => f && f.id === id);
+  if (index === -1) {
+    return filters.concat([{ id, value: [quick] }]);
+  }
+  const existing = filters[index];
+  const values = Array.isArray(existing.value)
+    ? existing.value.filter((v) => typeof v === "string" && v !== "")
+    : [];
+  if (!values.some((v) => String(v).toLowerCase() === quick)) {
+    values.push(quick);
+  }
+  const next = filters.slice();
+  next[index] = { ...existing, value: values };
+  return next;
 }

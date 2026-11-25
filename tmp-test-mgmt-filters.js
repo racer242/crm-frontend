@@ -10,7 +10,14 @@ const adapterPath = path.join(
   "mgmt.receipts.get.request.js",
 );
 const src = fs.readFileSync(adapterPath, "utf8");
-const transform = new Function(`${src};return transform;`)();
+// Как в DataAdapterEngine.applyJs: _shared.js препендируется к адаптеру
+// (с 25.11.26 адаптер использует словари §4.1/§4.2 + optionsFilterToCodes
+// из _shared.js — задача 6, быстрые дропдауны статусов)
+const shared = fs.readFileSync(
+  path.join(__dirname, "config", "adapters", "_shared.js"),
+  "utf8",
+);
+const transform = new Function(`${shared}\n${src};return transform;`)();
 
 let pass = 0;
 let fail = 0;

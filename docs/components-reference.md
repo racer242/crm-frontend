@@ -1232,6 +1232,25 @@ InputText с прикреплённой кнопкой справа, объед�
 
 Тег на основе `primereact/tag`.
 
+### QrCode (`"componentType": "QrCode"`)
+
+QR-код на основе `qrcode.react` (обновление 25.11.26). Компонент отображения
+(`src/engine/components/DisplayComponents.tsx` — `renderQrCode`); экспортирован
+в `components/index.ts`, зарегистрирован в `ComponentRenderer` (`case "QrCode"`),
+тип добавлен в union `ComponentType` (`src/types/component.ts`).
+
+| Пропс   | Тип      | По умолч. | Описание                                              |
+| ------- | -------- | --------- | ----------------------------------------------------- |
+| `value` | `string` | —         | Строка для кодирования (например, ссылка ФНС-чека)    |
+| `size`  | `number` | `128`     | Сторона квадрата, px                                  |
+| `level` | `string` | `"M"`     | Уровень коррекции ошибок (`"L"`/`"M"`/`"Q"`/`"H"`)    |
+
+`value` пуст или не задан → компонент рендерит `null` (ничего не рисует) —
+панель с QR-кодом на карточке чека (`/ops/receipts/[receipt_id]`,
+`/mgmt/receipts/[receipt_id]`) управляется дополнительно реактивной
+видимостью `visible` по флагу готовности (`fiscal_qr_ready` response-адаптера:
+QR строится только при полном наборе ФН/ФД/ФП/даты/суммы).
+
 ---
 
 ## Графики

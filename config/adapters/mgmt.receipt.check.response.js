@@ -11,6 +11,13 @@
  * - decline_reason заполнен → "REFUSED".
  * Остальные поля (success, message, fns_status, decline_reason) проходят как есть.
  *
+ * Дополнительно (обновление «QR и карточка чека на статистике», 11.25) адаптер
+ * отдаёт moderation_status_key — нормализованный ключ статуса для гейтов
+ * видимости: REFUSED→rejected, ACCEPTED→accepted (словарь §4.1 ТЗ модерации).
+ * Статус модерации загружается по ключу (dropdown привязан к
+ * moderation_status), а гейт «Причина отклонения» сравнивается с ключом —
+ * поэтому после автомодерации гейт срабатывает без перезагрузки страницы.
+ *
  * @param {Object} data - Ответ сервера
  * @returns {Object} Ответ с moderation_status, соответствующим результату проверки
  */
@@ -20,8 +27,10 @@ function transform(data) {
     data.decline_reason !== undefined &&
     data.decline_reason !== null &&
     data.decline_reason !== "";
+  const status = declined ? "REFUSED" : "ACCEPTED";
   return {
     ...data,
-    moderation_status: declined ? "REFUSED" : "ACCEPTED",
+    moderation_status: status,
+    moderation_status_key: declined ? "rejected" : "accepted",
   };
 }

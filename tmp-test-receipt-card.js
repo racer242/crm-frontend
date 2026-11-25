@@ -1,0 +1,464 @@
+/**
+ * Стенд: карточка чека на stats-запросах receipt / receipt-products
+ * (.prompts/receipt.md) — адаптеры:
+ *  - stats.receipt.execute.request.js / stats.receipt.execute.response.js;
+ *  - stats.receipt-products.execute.request.js / …response.js.
+ * Запуск: node tmp-test-receipt-card.js
+ */
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = __dirname;
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf8");
+
+function loadAdapter(rel) {
+  const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+  // Тот же контракт, что DataAdapterEngine.applyJs: shared + transform(data, ctx)
+  return new Function("data", "ctx", SHARED + "; " + src + "; return transform(data, ctx);");
+}
+
+let failed = 0;
+function check(name, actual, expected) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a === e) {
+    console.log("PASS", name);
+  } else {
+    failed++;
+    console.log("FAIL", name, "\n  actual:  ", a, "\n  expected:", e);
+  }
+}
+
+const UUID = "01a11b99-9159-72ce-b727-f802e4d6bdd8";
+
+// ─────────────────────────── request: шапка чека ───────────────────────────
+const receiptRequest = loadAdapter("config/adapters/stats.receipt.execute.request.js");
+
+check("receipt.request: UUID → quoted macro", receiptRequest({ receipt_id: UUID }), {
+  page: 1,
+  limit: 1,
+  replacements: { RECEIPT_ID: "'" + UUID + "'" },
+});
+check(
+  "receipt.request: uppercase UUID → lowercase quoted",
+  receiptRequest({ receipt_id: "01A11B99-9159-72CE-B727-F802E4D6BDD8" }).replacements.RECEIPT_ID,
+  "'" + UUID + "'",
+);
+check("receipt.request: invalid → empty key", receiptRequest({ receipt_id: "123" }), {
+  page: 1,
+  limit: 1,
+  replacements: { RECEIPT_ID: "" },
+});
+check("receipt.request: missing → empty key", receiptRequest({}), {
+  page: 1,
+  limit: 1,
+  replacements: { RECEIPT_ID: "" },
+});
+
+// ─────────────────────── request: позиции чека ───────────────────────────
+const productsRequest = loadAdapter(
+  "config/adapters/stats.receipt-products.execute.request.js",
+);
+
+check(
+  "products.request: полный прогон (пагинация, сортировка, поиск, фильтр)",
+  productsRequest({
+    receipt_id: UUID,
+    first: 10,
+    rows: 5,
+    sortField: "product_name",
+    sortOrder: 1,
+    search: "монитор",
+    filters: [{ id: "accepted", name: "Акционный товар", type: "options", opts: ["Не акционный", "Акционный"], value: [true, false] }],
+  }),
+  {
+    page: 3,
+    limit: 5,
+    replacements: {
+      RECEIPT_ID: "'" + UUID + "'",
+      ACCEPTED_FILTER: "AND ri.accepted IN (0)",
+      SEARCH_FILTER:
+        "AND (BIN_TO_UUID(ri.id) LIKE '%монитор%' OR ri.name LIKE '%монитор%' OR ri.gtin LIKE '%монитор%' OR gp.name LIKE '%монитор%' OR gp.trade_item_category LIKE '%монитор%')",
+      ORDER_BY: "ri.name",
+      ORDER_DIR: "ASC",
+    },
+  },
+);
+
+check(
+  "products.request: без сортировки → дефолт accepted DESC (§3.4)",
+  productsRequest({ receipt_id: UUID }).replacements,
+  {
+    RECEIPT_ID: "'" + UUID + "'",
+    ACCEPTED_FILTER: "",
+    SEARCH_FILTER: "",
+    ORDER_BY: "ri.accepted",
+    ORDER_DIR: "DESC",
+  },
+);
+
+check(
+  "products.request: неизвестная сортировка → дефолт",
+  productsRequest({ receipt_id: UUID, sortField: "hacker--drop", sortOrder: -1 }).replacements.ORDER_BY,
+  "ri.accepted",
+);
+
+check(
+  "products.request: оба пункта фильтра → пусто (§3.5: ограничивать всем meaningless)",
+  productsRequest({
+    receipt_id: UUID,
+    filters: [{ id: "accepted", value: [true, true] }],
+  }).replacements.ACCEPTED_FILTER,
+  "",
+);
+
+check(
+  "products.request: ничего не выбрано → пусто",
+  productsRequest({
+    receipt_id: UUID,
+    filters: [{ id: "accepted", value: [false, false] }],
+  }).replacements.ACCEPTED_FILTER,
+  "",
+);
+
+check(
+  "products.request: только «Акционный» → IN (1)",
+  productsRequest({
+    receipt_id: UUID,
+    filters: [{ id: "accepted", value: [false, true] }],
+  }).replacements.ACCEPTED_FILTER,
+  "AND ri.accepted IN (1)",
+);
+
+check(
+  "products.request: кодовое эхо [\"1\"] толерантно",
+  productsRequest({
+    receipt_id: UUID,
+    filters: [{ id: "accepted", value: ["1"] }],
+  }).replacements.ACCEPTED_FILTER,
+  "AND ri.accepted IN (1)",
+);
+
+check(
+  "products.request: поиск с экранированием % _ '",
+  productsRequest({ receipt_id: UUID, search: "100%_о'кей" }).replacements.SEARCH_FILTER.indexOf("100\\%\\_о''кей") !== -1,
+  true,
+);
+
+check(
+  "products.request: пустой поиск → пустой макрос",
+  productsRequest({ receipt_id: UUID, search: "   " }).replacements.SEARCH_FILTER,
+  "",
+);
+
+check(
+  "products.request: битый JSON фильтров → пустой фильтр",
+  productsRequest({ receipt_id: UUID, filters: "[битый" }).replacements.ACCEPTED_FILTER,
+  "",
+);
+
+check(
+  "products.request: невалидный UUID → пустой ключ (422)",
+  productsRequest({ receipt_id: "xx", first: 0, rows: 10 }).replacements.RECEIPT_ID,
+  "",
+);
+
+// ─────────────────────── response: шапка чека ───────────────────────
+const receiptResponse = loadAdapter("config/adapters/stats.receipt.execute.response.js");
+
+const FULL_ROW = {
+  rows: [
+    {
+      id: 1,
+      values: {
+        receipt_id: UUID,
+        fn: "738244800754876",
+        fp: "3468636",
+        fd: "2357",
+        md5_hash: "abc123",
+        sum_rub: 590.3,
+        purchase_at: "2026-11-04T11:00:00+03:00",
+        purchase_raw: "2026-11-04T08:00:00Z",
+        status: "CHECKING",
+        fns_status: "wrong",
+        last_fns_check: "2026-11-05 10:00:00",
+        refuse_reason: "WRONG_CHECK",
+        refuse_reason_name: "Чек некорректен",
+        moderator_comment: "Проверить вручную",
+        moderated_at: "2026-11-05 12:30:00",
+        moderator_id: "aa000000-0000-0000-0000-000000000001",
+        moderator_name: null,
+        moderator_email: "mod@example.com",
+        store_inn: "7701234567",
+        store_name: "Пятёрочка",
+        region: "Москва",
+        city: "Москва",
+        load_type: "auto",
+        interface: "mobile",
+        photos_list: "0123abcd.jpg | 4567efgh.png",
+        raw_json: '{"raw":true}',
+        items_sum_rub: 590.3,
+        promo_products_count: 2,
+        promo_products_amount: 300,
+        user_id: "u1u1u1u1-1111-1111-1111-111111111111",
+        participant_code: "PC-1",
+        email: "user@example.com",
+        phone: "+7 900 000-00-00",
+        full_name: "Иванов Иван Иванович",
+        owner_status: "active",
+        owner_registered_at: "2026-01-01 00:00:00",
+        chance_id: "c1c1c1c1-1111-1111-1111-111111111111",
+        chance_status: "BOOKED",
+        chance_is_winning: null,
+        chance_place: null,
+        raffle_id: "r1r1r1r1-1111-1111-1111-111111111111",
+        raffle_name: "Розыгрыш №1",
+        raffle_type: "random",
+        raffle_status: "IN_PROGRESS",
+        raffle_drawn_at: null,
+        created_at: "2026-11-04 12:00:00",
+      },
+    },
+  ],
+  pagination: { page: 1, limit: 1, total_items: 1 },
+};
+
+const card = receiptResponse({ status: "ok", data: FULL_ROW });
+
+check("receipt.response: fiscal_qr строгий (все данные есть)", card.fiscal_qr, "t=20261104T1100&s=590.30&fn=738244800754876&i=2357&fp=3468636&n=1");
+check("receipt.response: fiscal_qr_ready", card.fiscal_qr_ready, true);
+check("receipt.response: статусы (§5.4 словари)", [card.status_label, card.status_severity, card.fns_status_label, card.fns_status_severity], ["На проверке", "info", "Не найден в ФНС", "danger"]);
+check("receipt.response: отказ (server name приоритет)", [card.refuse_reason, card.refuse_reason_label], ["WRONG_CHECK", "Чек некорректен"]);
+check("receipt.response: модератор label = email (name NULL, §5.2)", card.moderator_label, "mod@example.com");
+check("receipt.response: participant блок", [card.full_name, card.phone, card.owner_status_label, card.user_go_disabled], ["Иванов Иван Иванович", "+7 900 000-00-00", "Активна", false]);
+check("receipt.response: chance three-valued (null ≠ Нет, §5.4)", [card.chance_status_label, card.chance_is_winning_label, card.chance_place], ["Забронирован розыгрышем", "—", "—"]);
+check("receipt.response: розыгрыш", [card.raffle_name, card.raffle_status_label, card.raffle_drawn_at], ["Розыгрыш №1", "В процессе", null]);
+check("receipt.response: суммы (рубли из SQL)", [card.sum_rub_label, card.items_sum_rub_label, card.promo_products_amount_label, card.promo_products_count], ["590,30 ₽", "590,30 ₽", "300,00 ₽", 2]);
+check("receipt.response: Z-метка purchase_raw (§6.3)", card.purchase_raw_z, true);
+
+check("receipt.response: фото — имена → прокси §2.12.1", card.photos, [
+  { name: "0123abcd.jpg", url: "/api/ops/files/receipts/" + UUID + "/photo/0123abcd.jpg", url_raw: "0123abcd.jpg", n: 1, label: "Фото чека 1" },
+  { name: "4567efgh.png", url: "/api/ops/files/receipts/" + UUID + "/photo/4567efgh.png", url_raw: "4567efgh.png", n: 2, label: "Фото чека 2" },
+]);
+check("receipt.response: photos_count/label", [card.photos_count, card.photos_label], [2, "Фото чека (2)"]);
+check("receipt.response: raw_json сохранён", card.raw_json, '{"raw":true}');
+
+const noFp = receiptResponse({ status: "ok", data: { rows: [{ values: { ...FULL_ROW.rows[0].values, fp: null } }] } });
+check("receipt.response: без ФП → QR скрыт", [noFp.fiscal_qr, noFp.fiscal_qr_ready], ["", false]);
+
+const dateOnly = receiptResponse({ status: "ok", data: { rows: [{ values: { ...FULL_ROW.rows[0].values, purchase_at: "2026-11-04" } }] } });
+check("receipt.response: purchase_at без времени → QR скрыт", [dateOnly.fiscal_qr, dateOnly.fiscal_qr_ready], ["", false]);
+
+const readyPath = receiptResponse({
+  status: "ok",
+  data: { rows: [{ values: { ...FULL_ROW.rows[0].values, photos_list: "receipts/01/abc.jpg" } }] },
+});
+check("receipt.response: готовый путь в photos → прокси как есть (§4)", readyPath.photos[0].url, "/api/ops/files/receipts/01/abc.jpg");
+
+const absPath = receiptResponse({
+  status: "ok",
+  data: { rows: [{ values: { ...FULL_ROW.rows[0].values, photos_list: "https://cdn.example.com/a.jpg" } }] },
+});
+check("receipt.response: абсолютный URL проходит как есть", absPath.photos[0].url, "https://cdn.example.com/a.jpg");
+
+const serverLabels = receiptResponse({
+  status: "ok",
+  data: { rows: [{ values: { ...FULL_ROW.rows[0].values, status: "CHECKING", status_label: "Проверяется вручную" } }] },
+});
+check("receipt.response: серверный *_label приоритетен", serverLabels.status_label, "Проверяется вручную");
+
+check("receipt.response: нет строк → пустая карточка", Object.keys(receiptResponse({ status: "ok", data: { rows: [] } })).length > 0, true);
+check("receipt.response: пустая карточка fiscal_qr", receiptResponse({ status: "ok", data: { rows: [] } }).fiscal_qr, "");
+check("receipt.response: мусор → пустая карточка", receiptResponse("мусор").receipt_id, "");
+check("receipt.response: raw array envelope", receiptResponse([FULL_ROW.rows[0].values]).sum_rub_label, "590,30 ₽");
+
+// ─────────────────────── response: позиции чека ───────────────────────
+const productsResponse = loadAdapter(
+  "config/adapters/stats.receipt-products.execute.response.js",
+);
+
+check(
+  "products.response: rows/meta → value/totalRecords/first/rows",
+  productsResponse({
+    rows: [
+      { id: 1, values: { item_id: "i1", product_name: "Молоко", gtin: "04600000000001", quantity: 2, price_rub: 59.9, sum_rub: 119.8, accepted: true, production_name: "Молоко 3.2%", production_category: "Молочка", production_is_active: true } },
+      { id: 2, values: { item_id: "i2", product_name: "Хлеб", gtin: null, quantity: 1, price_rub: null, sum_rub: null, accepted: false, production_name: null, production_category: null, production_is_active: null } },
+    ],
+    meta: { total_count: 42, first: 10, limit: 5 },
+  }),
+  {
+    value: [
+      { item_id: "i1", product_name: "Молоко", gtin: "04600000000001", quantity: 2, price_rub: 59.9, sum_rub: 119.8, accepted: true, production_name: "Молоко 3.2%", production_category: "Молочка", production_is_active: true, accepted_icon: "pi pi-check-circle", accepted_severity: "success" },
+      { item_id: "i2", product_name: "Хлеб", gtin: null, quantity: 1, price_rub: null, sum_rub: null, accepted: false, production_name: null, production_category: null, production_is_active: null, accepted_icon: "pi pi-times-circle", accepted_severity: "secondary" },
+    ],
+    totalRecords: 42,
+    first: 10,
+    rows: 5,
+  },
+);
+
+check(
+  "products.response: pagination-форма (page/limit/total_items)",
+  productsResponse({ rows: [], pagination: { page: 3, limit: 10, total_items: 42 } }).first,
+  20,
+);
+
+check(
+  "products.response: items-форма (current format)",
+  productsResponse({ items: [{ gtin: "1" }], pagination: { page: 1, limit: 10, total_items: 1 } }).totalRecords,
+  1,
+);
+
+check(
+  "products.response: мусор → пустой список",
+  productsResponse("битый ответ"),
+  { value: [], totalRecords: 0, first: 0, rows: 10 },
+);
+
+check(
+  "products.response: обёртка {status:ok,data}",
+  productsResponse({ status: "ok", data: { rows: [{ values: { gtin: "9" } }], meta: { total_count: 1, first: 0, limit: 10 } } }).value.map((r) => [r.gtin, r.accepted_icon, r.accepted_severity]),
+  [["9", "", ""]],
+);
+
+// ─── mgmt карточка: словари/реквизиты/PATCH (обновление 11.25) ───
+const loadPlain = (rel) =>
+  new Function(
+    "data",
+    SHARED + "; " + fs.readFileSync(path.join(ROOT, rel), "utf8") + "; return transform(data);",
+  );
+
+const patchRequest = loadPlain("config/adapters/mgmt.receipt.patch.request.js");
+const checkResponse = loadPlain("config/adapters/mgmt.receipt.check.response.js");
+const getResponse = loadPlain("config/adapters/mgmt.receipt.get.response.js");
+
+check(
+  "mgmt.patch: реквизиты чека уходят, пустые отбрасываются",
+  patchRequest({
+    retail_chain_id: 3,
+    moderation_status: "CHECKING",
+    comment: "",
+    decline_reason: "",
+    purchase_date: "2026-11-04",
+    purchase_time: "",
+    total_amount: "590,30",
+    fiscal_data: {
+      fiscal_number: "738244800754876",
+      fiscal_document_number: "",
+      fiscal_sign: "3468636",
+    },
+  }),
+  {
+    retail_chain_id: 3,
+    moderation_status: "CHECKING",
+    comment: "",
+    decline_reason: "",
+    purchase_date: "2026-11-04",
+    total_amount: 590.3,
+    fiscal_data: { fiscal_number: "738244800754876", fiscal_sign: "3468636" },
+  },
+);
+
+check(
+  "mgmt.patch: всё пусто → реквизитов в теле нет",
+  patchRequest({
+    moderation_status: "CHECKING",
+    purchase_date: "  ",
+    purchase_time: null,
+    total_amount: "",
+    fiscal_data: { fiscal_number: "", fiscal_document_number: null, fiscal_sign: "" },
+  }),
+  { moderation_status: "CHECKING" },
+);
+
+check(
+  "mgmt.patch: нечисловая сумма → ключ не включается",
+  patchRequest({ moderation_status: "CHECKING", total_amount: "abc" }).total_amount,
+  undefined,
+);
+
+check(
+  "mgmt.patch: products-нормализация сохранена",
+  patchRequest({
+    moderation_status: "CHECKING",
+    products: [{ gtin: "046", is_promo: "true" }, { gtin: "", is_promo: true }],
+  }),
+  { moderation_status: "CHECKING", products: [{ gtin: "046", is_promo: true }] },
+);
+
+check(
+  "mgmt.check: decline → REFUSED + ключ rejected",
+  checkResponse({ decline_reason: "WRONG_CHECK", fns_status: "wrong" }),
+  { decline_reason: "WRONG_CHECK", fns_status: "wrong", moderation_status: "REFUSED", moderation_status_key: "rejected" },
+);
+
+check(
+  "mgmt.check: без decline → ACCEPTED + ключ accepted",
+  checkResponse({ decline_reason: null }),
+  { decline_reason: null, moderation_status: "ACCEPTED", moderation_status_key: "accepted" },
+);
+
+const getUpper = getResponse({
+  moderation_status: "REFUSED",
+  total_amount: 590.3,
+  promo_products_amount: 300,
+  moderation_statuses: [{ id: "REFUSED", name: "Отклонён" }],
+  fns_statuses: [],
+  decline_reasons: [{ id: "WRONG_CHECK", name: "Чек некорректен" }],
+  decline_reason: "WRONG_CHECK",
+});
+check(
+  "mgmt.get: REFUSED (uppercase) → ключ rejected + причина видна",
+  [getUpper.moderation_status_key, getUpper.show_decline_reason, getUpper.moderationStatusSeverity],
+  ["rejected", true, "danger"],
+);
+
+const getLower = getResponse({
+  moderation_status: "rejected",
+  total_amount: 590.3,
+  moderation_statuses: [{ id: "rejected", name: "Отклонен" }],
+  fns_statuses: [],
+  decline_reasons: [],
+  decline_reason: "",
+});
+check(
+  "mgmt.get: rejected (§4.1 lowercase) → тот же ключ",
+  [getLower.moderation_status_key, getLower.show_decline_reason],
+  ["rejected", true],
+);
+
+const getChecking = getResponse({
+  moderation_status: "CHECKING",
+  total_amount: 590.3,
+  moderation_statuses: [],
+  fns_statuses: [],
+  decline_reasons: [],
+});
+check(
+  "mgmt.get: CHECKING → ключ checking, причина скрыта",
+  [getChecking.moderation_status_key, getChecking.show_decline_reason],
+  ["checking", false],
+);
+
+check(
+  "products.response: accepted → иконка/severity (true/false/null)",
+  productsResponse({
+    rows: [
+      { values: { gtin: "1", accepted: true } },
+      { values: { gtin: "2", accepted: false } },
+      { values: { gtin: "3", accepted: null } },
+    ],
+    meta: { total_count: 3, first: 0, limit: 10 },
+  }).value.map((r) => [r.gtin, r.accepted_icon, r.accepted_severity]),
+  [
+    ["1", "pi pi-check-circle", "success"],
+    ["2", "pi pi-times-circle", "secondary"],
+    ["3", "", ""],
+  ],
+);
+
+console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);
+process.exit(failed === 0 ? 0 : 1);
+
+
+

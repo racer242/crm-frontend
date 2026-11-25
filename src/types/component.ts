@@ -65,6 +65,7 @@ export type ComponentType =
   | "Image"
   | "Galleria"
   | "Carousel"
+  | "QrCode"
   // Сообщения
   | "Message"
   | "Messages"

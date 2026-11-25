@@ -450,8 +450,61 @@ UI-компонент PrimeReact.
    пересчёта; `refresh` от кэша не зависит.
 
 Обе команды работают только на клиенте (`typeof window`). Объекты/массивы
-`setToLocalStorage` сериализует в JSON, `getFromLocalStorage` парсит их
+`setToLocalStorage` сериализуются в JSON, `getFromLocalStorage` парсит их
 обратно (как макрос `{$localStorage.*}`).
+
+#### Автосохранение на «Модерации чеков» (обновление 25.11.26, вариант Б)
+
+На странице модерации чеков (`crm-management/receipts.json`) та же механика
+переведена на автосохранение — кнопки «Сохранить»/«Загрузить» заменены одной
+кнопкой сброса:
+
+1. `state`: прежние `pageStateKey`/`savedQuery` + `restoreReady: false`,
+   `moderation_quick: ""`, `fns_quick: ""`,
+   `moderation_quick_options: []`, `fns_quick_options: []`.
+2. Автосохранение: после каждого изменения чипов (`ActiveFiltersBar.onChange`),
+   панели фильтров (`FiltersPanel.onChange`), быстрых дропдаунов статусов и
+   сортировки таблицы (`onSort`) выполняется `setToLocalStorage` с ключом
+   `pageState_…` и **объектом**
+   `{has_state: true, filters, sortField, sortOrder, moderation_quick,
+   fns_quick}` (фильтры — полный FilterItem[] с opts; поиск и пагинация не
+   сохраняются). Макросы `{$state.*}` внутри объекта-значения резолвятся
+   рекурсивно, типы сохраняются.
+3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) видна при
+   наличии сохранения — `visible` как calc-выражение
+   `equals(@state.savedQuery.has_state, true)`; клик: `removeFromLocalStorage`
+   + `navigate` на чистый `/mgmt/receipts` (страница пересоздаётся с
+   дефолтным состоянием).
+4. Восстановление — `events.onLoad`: после `getFromLocalStorage` →
+   `state.savedQuery` собирается флаг `state.restoreReady` (AND из двух
+   условий — «URL-поиск пуст» и «сохранение есть»; у команд нет вложенных
+   условий, поэтому AND собран цепочкой: `setProperty restoreReady=true`
+   с `condition {value: "{$location.search}", not: true}`, затем
+   `setProperty restoreReady={$state.savedQuery.has_state}` с
+   `condition {$state.restoreReady}`). При `restoreReady` выполняются
+   `setProperty` фильтров/сортировки/дропдаунов из `savedQuery`, инлайн
+   `sendRequest` + `mergeUrlParams` (копия тела шортката `requestReceipts`:
+   PageRenderer исполняет onLoad-команды напрямую, без резолва строк-шорткатов
+   через `page.shortcuts`) и тост. Deep-link с `?search=…` (быстрый переход
+   с карточки чека) приоритетен — при непустом URL-поиске восстановление не
+   выполняется.
+
+Рядом с поиском — два быстрых дропдауна статусов (задача 6 ТЗ «Обновление
+эндпоинтов чеков», вариант Б): «Статус модерации» и «Статус ФНС» —
+`Dropdown` с `options: @state.moderation_quick_options` /
+`@state.fns_quick_options` (`{id, name}` — словари §4.1/§4.2), `showClear`.
+Response-адаптер `mgmt.receipts.get.response` строит опции из мета фильтров
+списка (`opts` могут быть кодами или русскими именами — сопоставляются оба
+варианта, без фильтра — полный словарь; хелпер `quickStatusOptions` в
+`_shared.js`). Request-адаптер `mgmt.receipts.get.request` подмешивает
+выбранный код в панельный фильтр: options-фильтры `moderation_status`/
+`fns_status` конвертируются из boolean-массива панели (позиции opts,
+контракт FiltersPanel) в кодовый массив значения запроса §5.1
+(`{"id": "moderation_status", "value": ["pending"]}` — хелпер
+`optionsFilterToCodes` в `_shared.js`), код дропдауна добавляется в тот же
+массив с дедупом (нет фильтра — создаётся; пустые массивы в запрос не
+попадают; панель при открытии видит выбор дропдауна). Словари §4.1/§4.2
+(`MODERATION_STATUS_DICT`/`FNS_STATUS_DICT`) живут в `_shared.js`.
 
 ### Источники данных (source)
 

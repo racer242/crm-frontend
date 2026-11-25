@@ -121,11 +121,24 @@ function transform(source) {
   const sortOrder = source.meta?.direction === "desc" ? -1 : 1;
 
   // 4. Формируем итоговый объект (filters: range-предвыбор «весь диапазон»
-  //    с сервера нормализуется в value: undefined — см. normalizeFilters)
+  //    с сервера нормализуется в value: undefined — см. normalizeFilters).
+  //    Опции быстрых дропдаунов статусов (задача 6): из мета фильтров
+  //    списка + словари §4.1/§4.2 (_shared.js) — дропдауны дублируют
+  //    panel-фильтры moderation_status/fns_status без открытия панели
   return {
     value,
     columns,
     filters: normalizeFilters(source.filters),
+    moderation_quick_options: quickStatusOptions(
+      source.filters,
+      "moderation_status",
+      MODERATION_STATUS_DICT,
+    ),
+    fns_quick_options: quickStatusOptions(
+      source.filters,
+      "fns_status",
+      FNS_STATUS_DICT,
+    ),
     totalRecords: source.meta?.total_count ?? value.length,
     rows: source.meta?.limit ?? value.length,
     first: source.meta?.first ?? 0,

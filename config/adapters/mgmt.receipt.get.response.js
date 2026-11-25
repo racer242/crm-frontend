@@ -23,19 +23,25 @@ function transform(data) {
   const moderationStatusLabel = moderationStatusObj
     ? moderationStatusObj.name
     : moderationStatusId;
-  // Реальные id статусов приходят В ВЕРХНЕМ регистре (CHECKING/ACCEPTED/REFUSED/
-  // SUSPENDED/NEED_PHOTO/HAND_LOAD) — нормализуем для severity
-  const moderationStatusKey = String(moderationStatusId || "").toLowerCase();
+  // Статус «Отклонён» приходит в двух написаниях: REFUSED (инстанс-стиль,
+  // реальные данные и вывод check-эндпоинта) и rejected (словарь §4.1 ТЗ
+  // модерации) — для гейтов видимости приводим к единому ключу rejected
+  // (§5.4: причина отклонения обязательна при rejected)
+  const moderationStatusRawKey = String(moderationStatusId || "").toLowerCase();
+  const moderationStatusKey =
+    moderationStatusRawKey === "refused" ? "rejected" : moderationStatusRawKey;
   const moderationSeverityMap = {
     checking: "info",
     accepted: "success",
+    approved: "success",
     refused: "danger",
+    rejected: "danger",
     suspended: "warning",
     need_photo: "warning",
-    hand_load: "secondary",
+    hand_load: "info",
   };
   const moderationStatusSeverity =
-    moderationSeverityMap[moderationStatusKey] || "secondary";
+    moderationSeverityMap[moderationStatusRawKey] || "secondary";
 
   // Статус ФНС: label из справочника fns_statuses (§4.2)
   const fnsStatuses = data.fns_statuses || [];
@@ -58,8 +64,9 @@ function transform(data) {
   const decline_reason_label = declineReasonObj
     ? declineReasonObj.name
     : declineReasonId;
-  // Причина отклонения показывается при статусе REFUSED (регистр не важен)
-  const show_decline_reason = moderationStatusKey === "refused";
+  // Причина отклонения показывается при статусе «Отклонён» (§5.4 ТЗ
+  // модерации — обязателен при rejected; нормализация refused→rejected выше)
+  const show_decline_reason = moderationStatusKey === "rejected";
 
   return {
     ...data,
@@ -69,6 +76,9 @@ function transform(data) {
     retail_chain_name: retailChainName,
     moderationStatusLabel,
     moderationStatusSeverity,
+    // Нормализованный ключ статуса (refused→rejected) — гейты видимости
+    // («Причина отклонения») сравниваются с ним, а не с сырым id
+    moderation_status_key: moderationStatusKey,
     fns_status_label,
     fns_status_severity,
     decline_reason_label,

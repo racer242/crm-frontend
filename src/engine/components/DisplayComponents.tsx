@@ -7,6 +7,7 @@ import { Avatar } from "primereact/avatar";
 import { Badge } from "primereact/badge";
 import { Tag } from "primereact/tag";
 import { Image } from "primereact/image";
+import { QRCodeSVG } from "qrcode.react";
 import { ComponentRendererProps } from "./types";
 
 export function renderSkeleton({
@@ -79,6 +80,32 @@ export function renderImage({
       className={className || ""}
       style={style}
       alt={props.alt || ""}
+    />
+  );
+}
+
+/**
+ * QR-код (qrcode.react, SVG). Рендерится только при непустом value —
+ * пустая/неполная строка QR-данных скрывает компонент вместе с visible.
+ * Props: value (строка QR-данных), size (px, по умолчанию 128),
+ * level ("L"|"M"|"Q"|"H", по умолчанию "M").
+ */
+export function renderQrCode({
+  props,
+  className,
+  style,
+}: ComponentRendererProps) {
+  const { value, size = 128, level = "M", ...restProps } = props;
+  const qrValue = typeof value === "string" ? value : String(value ?? "");
+  if (!qrValue.trim()) return null;
+  return (
+    <QRCodeSVG
+      {...restProps}
+      value={qrValue}
+      size={Number(size) || 128}
+      level={level}
+      className={className || ""}
+      style={style}
     />
   );
 }

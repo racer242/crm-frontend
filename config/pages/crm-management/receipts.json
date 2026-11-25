@@ -18,7 +18,12 @@
       "search": ""
     },
     "pageStateKey": "",
-    "savedQuery": ""
+    "savedQuery": "",
+    "restoreReady": false,
+    "moderation_quick": "",
+    "fns_quick": "",
+    "moderation_quick_options": [],
+    "fns_quick_options": []
   },
   "meta": {
     "title": "Модерация чеков — CRM Platform"
@@ -51,6 +56,13 @@
         {
           "type": "setProperty",
           "params": {
+            "target": "state.restoreReady",
+            "value": false
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
             "target": "state.pageStateKey",
             "value": "pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}"
           }
@@ -61,6 +73,117 @@
             "key": "{$state.pageStateKey}",
             "target": "state.savedQuery"
           }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreReady",
+            "value": true
+          },
+          "condition": { "value": "{$location.search}", "not": true }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreReady",
+            "value": "{$state.savedQuery.has_state}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.receipts.filters",
+            "value": "{$state.savedQuery.filters}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.receipts.sortField",
+            "value": "{$state.savedQuery.sortField}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.receipts.sortOrder",
+            "value": "{$state.savedQuery.sortOrder}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.moderation_quick",
+            "value": "{$state.savedQuery.moderation_quick}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.fns_quick",
+            "value": "{$state.savedQuery.fns_quick}"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "sendRequest",
+          "params": {
+            "url": "/api/mgmt/receipts",
+            "method": "GET",
+            "target": "state.receipts",
+            "data": {
+              "event": "{$event}",
+              "first": "{$state.receipts.first}",
+              "rows": "{$state.receipts.rows}",
+              "sortField": "{$state.receipts.sortField}",
+              "sortOrder": "{$state.receipts.sortOrder}",
+              "search": "{$state.receipts.search}",
+              "filters": "{$state.receipts.filters}",
+              "moderation_quick": "{$state.moderation_quick}",
+              "fns_quick": "{$state.fns_quick}"
+            },
+            "format": { "$ref": "../../system/list-request-format.json" }
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "mergeUrlParams",
+          "params": {
+            "values": {
+              "first": "{$state.receipts.first}",
+              "rows": "{$state.receipts.rows}",
+              "sortField": "{$state.receipts.sortField}",
+              "sortOrder": "{$state.receipts.sortOrder}",
+              "search": "{$state.receipts.search}",
+              "filters": "{$state.receipts.filters}"
+            },
+            "format": [
+              {
+                "prop": "filters",
+                "type": "PopIfHasNullProps",
+                "params": { "props": ["value"] }
+              },
+              {
+                "prop": "filters",
+                "type": "RemoveProps",
+                "params": { "props": ["name", "type", "opts"] }
+              }
+            ]
+          },
+          "condition": { "value": "{$state.restoreReady}" }
+        },
+        {
+          "type": "showToast",
+          "params": {
+            "message": "Сохранённое состояние восстановлено",
+            "severity": "info"
+          },
+          "condition": { "value": "{$state.restoreReady}" }
         }
       ]
     }
@@ -83,7 +206,9 @@
                 "sortField": "{$state.receipts.sortField}",
                 "sortOrder": "{$state.receipts.sortOrder}",
                 "search": "{$state.receipts.search}",
-                "filters": "{$state.receipts.filters}"
+                "filters": "{$state.receipts.filters}",
+                "moderation_quick": "{$state.moderation_quick}",
+                "fns_quick": "{$state.fns_quick}"
               },
               "format": { "$ref": "../../system/list-request-format.json" }
             }
@@ -164,68 +289,24 @@
               ]
             },
             {
-              "id": "mgmtReceiptsSaveStateButton",
+              "id": "mgmtReceiptsResetStateButton",
               "type": "component",
               "componentType": "Button",
-              "props": {
-                "icon": "pi pi-save",
-                "rounded": true,
-                "text": true,
-                "severity": "secondary",
-                "size": "small",
-                "aria-label": "Сохранить состояние",
-                "tooltip": "Сохранить состояние",
-                "tooltipOptions": { "position": "left" }
-              },
-              "events": [
-                {
-                  "type": "onClick",
-                  "commands": [
-                    {
-                      "type": "sequence",
-                      "params": {
-                        "commands": [
-                          {
-                            "type": "setToLocalStorage",
-                            "params": {
-                              "key": "{$state.pageStateKey}",
-                              "value": "{$location.search}"
-                            }
-                          },
-                          {
-                            "type": "setProperty",
-                            "params": {
-                              "target": "state.savedQuery",
-                              "value": "{$location.search}"
-                            }
-                          },
-                          {
-                            "type": "showToast",
-                            "params": {
-                              "message": "Состояние сохранено",
-                              "severity": "success"
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
+              "visible": {
+                "calc": "equals",
+                "params": {
+                  "value": "@state.savedQuery.has_state",
+                  "equals": true
                 }
-              ]
-            },
-            {
-              "id": "mgmtReceiptsLoadStateButton",
-              "type": "component",
-              "componentType": "Button",
-              "visible": "@state.savedQuery",
+              },
               "props": {
-                "icon": "pi pi-history",
+                "icon": "pi pi-filter-slash",
                 "rounded": true,
                 "text": true,
                 "severity": "secondary",
                 "size": "small",
-                "aria-label": "Загрузить сохранённое состояние",
-                "tooltip": "Загрузить сохранённое",
+                "aria-label": "Сбросить сохранённое состояние",
+                "tooltip": "Сбросить сохранённое состояние",
                 "tooltipOptions": { "position": "left" }
               },
               "events": [
@@ -233,27 +314,15 @@
                   "type": "onClick",
                   "commands": [
                     {
-                      "type": "sequence",
+                      "type": "removeFromLocalStorage",
                       "params": {
-                        "commands": [
-                          {
-                            "type": "setUrlQuery",
-                            "params": {
-                              "query": "{$state.savedQuery}"
-                            }
-                          },
-                          {
-                            "type": "refresh",
-                            "params": {}
-                          },
-                          {
-                            "type": "showToast",
-                            "params": {
-                              "message": "Состояние восстановлено",
-                              "severity": "info"
-                            }
-                          }
-                        ]
+                        "key": "{$state.pageStateKey}"
+                      }
+                    },
+                    {
+                      "type": "navigate",
+                      "params": {
+                        "url": "/mgmt/receipts"
                       }
                     }
                   ]
@@ -293,6 +362,92 @@
                       "params": {
                         "source": "event.value",
                         "target": "state.receipts.search"
+                      }
+                    },
+                    "requestReceipts"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "receiptsModerationQuickFilter",
+              "type": "component",
+              "className": "min-w-max flex-grow-0 p-inputtext-sm mb-0",
+              "componentType": "Dropdown",
+              "props": {
+                "options": "@state.moderation_quick_options",
+                "optionLabel": "name",
+                "optionValue": "id",
+                "value": "@state.moderation_quick",
+                "placeholder": "Статус модерации",
+                "showClear": true
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.value",
+                        "target": "state.moderation_quick"
+                      }
+                    },
+                    {
+                      "type": "setToLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}",
+                        "value": {
+                          "has_state": true,
+                          "filters": "{$state.receipts.filters}",
+                          "sortField": "{$state.receipts.sortField}",
+                          "sortOrder": "{$state.receipts.sortOrder}",
+                          "moderation_quick": "{$state.moderation_quick}",
+                          "fns_quick": "{$state.fns_quick}"
+                        }
+                      }
+                    },
+                    "requestReceipts"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "receiptsFnsQuickFilter",
+              "type": "component",
+              "className": "min-w-max flex-grow-0 p-inputtext-sm mb-0",
+              "componentType": "Dropdown",
+              "props": {
+                "options": "@state.fns_quick_options",
+                "optionLabel": "name",
+                "optionValue": "id",
+                "value": "@state.fns_quick",
+                "placeholder": "Статус ФНС",
+                "showClear": true
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.value",
+                        "target": "state.fns_quick"
+                      }
+                    },
+                    {
+                      "type": "setToLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}",
+                        "value": {
+                          "has_state": true,
+                          "filters": "{$state.receipts.filters}",
+                          "sortField": "{$state.receipts.sortField}",
+                          "sortOrder": "{$state.receipts.sortOrder}",
+                          "moderation_quick": "{$state.moderation_quick}",
+                          "fns_quick": "{$state.fns_quick}"
+                        }
                       }
                     },
                     "requestReceipts"
@@ -353,6 +508,20 @@
                         "target": "state.receipts.filters"
                       }
                     },
+                    {
+                      "type": "setToLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}",
+                        "value": {
+                          "has_state": true,
+                          "filters": "{$state.receipts.filters}",
+                          "sortField": "{$state.receipts.sortField}",
+                          "sortOrder": "{$state.receipts.sortOrder}",
+                          "moderation_quick": "{$state.moderation_quick}",
+                          "fns_quick": "{$state.fns_quick}"
+                        }
+                      }
+                    },
                     "requestReceipts"
                   ]
                 }
@@ -377,6 +546,20 @@
                       "params": {
                         "source": "event.value",
                         "target": "state.receipts.filters"
+                      }
+                    },
+                    {
+                      "type": "setToLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}",
+                        "value": {
+                          "has_state": true,
+                          "filters": "{$state.receipts.filters}",
+                          "sortField": "{$state.receipts.sortField}",
+                          "sortOrder": "{$state.receipts.sortOrder}",
+                          "moderation_quick": "{$state.moderation_quick}",
+                          "fns_quick": "{$state.fns_quick}"
+                        }
                       }
                     },
                     {
@@ -497,7 +680,23 @@
                 },
                 {
                   "type": "onSort",
-                  "commands": ["requestReceipts"]
+                  "commands": [
+                    {
+                      "type": "setToLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}",
+                        "value": {
+                          "has_state": true,
+                          "filters": "{$state.receipts.filters}",
+                          "sortField": "{$state.receipts.sortField}",
+                          "sortOrder": "{$state.receipts.sortOrder}",
+                          "moderation_quick": "{$state.moderation_quick}",
+                          "fns_quick": "{$state.fns_quick}"
+                        }
+                      }
+                    },
+                    "requestReceipts"
+                  ]
                 },
                 {
                   "type": "onRowClick",
