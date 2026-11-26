@@ -462,25 +462,47 @@ UI-компонент PrimeReact.
 1. `state`: прежние `pageStateKey`/`savedQuery` + `restoreReady: false`,
    `moderation_quick: ""`, `fns_quick: ""`,
    `moderation_quick_options: []`, `fns_quick_options: []`.
-2. Автосохранение — единый шорткат `savePageState` (последовательность:
-   `setToLocalStorage` с ключом `pageState_…` и **объектом**
+2. Автосохранение — единый шорткат `savePageState` (последовательность).
+   Сначала собирается флаг `state.pageHasSelection` OR-цепочкой условных
+   `setProperty` (у команд нет вложенных условий, поэтому OR — это
+   `pageHasSelection=false`, затем `=true` с четырьмя `condition`:
+   `{$state.receipts.filters.length}` — непустые фильтры,
+   `{$state.receipts.sortField}` — задана сортировка,
+   `{$state.moderation_quick}`/`{$state.fns_quick}` — выбран быстрый
+   дропдаун; число `filters.length` и булевы значения проходят через
+   single-macro `apply` с сохранением типа, условие команды — нативная
+   truthiness, `not: true` инвертирует). При непустом выборе
+   (`condition {$state.pageHasSelection}`) выполняются `setToLocalStorage`
+   с ключом `pageState_…` и **объектом**
    `{has_state: true, filters, sortField, sortOrder, moderation_quick,
-   fns_quick}` — фильтры полный FilterItem[] с opts; поиск и пагинация не
-   сохраняются; макросы `{$state.*}` внутри объекта-значения резолвятся
-   рекурсивно, типы сохраняются — и `setProperty state.savedQuery` с тем же
-   объектом, чтобы кнопка сброса появлялась без перезагрузки страницы).
+   fns_quick}` (фильтры полный FilterItem[] с opts; поиск и пагинация не
+   сохраняются; макросы `{$state.*}` внутри объекта резолвятся рекурсивно,
+   типы сохраняются) и `setProperty state.savedQuery` с тем же объектом,
+   чтобы кнопка сброса появлялась без перезагрузки. При пустом выборе
+   (`not: true`) — наоборот: `removeFromLocalStorage` + `savedQuery=""`
+   (после полной очистки фильтров ни restore, ни тост не выполняются).
    Шорткат вызывается строкой-ссылкой из пяти мест: чипы
    (`ActiveFiltersBar.onChange`), панель фильтров (`FiltersPanel.onChange`),
-   оба быстрых дропдауна статусов (`onChange`) и сортировка таблицы
-   (`onSort`); после каждого вызова — шорткат `requestReceipts` (в панели —
-   ещё и `toggleProperty filtersVisible`).
+   оба быстрых дропдауна статусов (`onChange`), сортировка таблицы
+   (`onSort`); в `onSort`/`onPage` перед сохранением событие таблицы
+   пишется в state (`event.sortField/sortOrder/first/rows` →
+   `state.receipts.*` — движковый DataTable только диспатчит событие,
+   write-back делает конфиг, иначе сохранение и `mergeUrlParams` получали
+   предыдущие значения); после каждого вызова — шорткат `requestReceipts`
+   (в панели — ещё и `toggleProperty filtersVisible`).
 3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) видна при
    наличии сохранения — `visible` как calc-выражение
-   `equals(@state.savedQuery.has_state, true)`; благодаря
-   `setProperty state.savedQuery` в шорткате `savePageState` появляется
-   сразу после первого изменения, не дожидаясь перезагрузки. Клик:
-   `removeFromLocalStorage` + `navigate` на чистый `/mgmt/receipts`
-   (страница пересоздаётся с дефолтным состоянием).
+   `equals(@state.savedQuery.has_state, true)`; появляется сразу после
+   первого изменения (см. п.2) и скрывается при полной очистке выбора.
+   Клик — детерминированный клиентский сброс без navigate:
+   `removeFromLocalStorage` → `setProperty state.savedQuery=""` → очистка
+   `moderation_quick`/`fns_quick`/`receipts.filters`/`receipts.sortField`/
+   `receipts.sortOrder`/`receipts.first`/`receipts.search` → шорткат
+   `requestReceipts` (перепрос дефолтных данных; `mergeUrlParams` даёт
+   чистый URL). Раньше кнопка делала `navigate` на чистый `/mgmt/receipts`:
+   RSC-перезапуск обновлял через фидовое `mergeState` только `state.receipts`
+   (быстрые дропдауны и `savedQuery` фид не трогает), а при уже чистом URL
+   navigate дедуплицировался Next.js и не происходил вовсе.
 4. Восстановление — `events.onLoad`: после `getFromLocalStorage` →
    `state.savedQuery` собирается флаг `state.restoreReady` (AND из двух
    условий — «URL-поиск пуст» и «сохранение есть»; у команд нет вложенных

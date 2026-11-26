@@ -20,6 +20,7 @@
     "pageStateKey": "",
     "savedQuery": "",
     "restoreReady": false,
+    "pageHasSelection": false,
     "moderation_quick": "",
     "fns_quick": "",
     "moderation_quick_options": [],
@@ -246,6 +247,45 @@
       "params": {
         "commands": [
           {
+            "type": "setProperty",
+            "params": {
+              "target": "state.pageHasSelection",
+              "value": false
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.pageHasSelection",
+              "value": true
+            },
+            "condition": { "value": "{$state.receipts.filters.length}" }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.pageHasSelection",
+              "value": true
+            },
+            "condition": { "value": "{$state.receipts.sortField}" }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.pageHasSelection",
+              "value": true
+            },
+            "condition": { "value": "{$state.moderation_quick}" }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.pageHasSelection",
+              "value": true
+            },
+            "condition": { "value": "{$state.fns_quick}" }
+          },
+          {
             "type": "setToLocalStorage",
             "params": {
               "key": "{$state.pageStateKey}",
@@ -257,7 +297,8 @@
                 "moderation_quick": "{$state.moderation_quick}",
                 "fns_quick": "{$state.fns_quick}"
               }
-            }
+            },
+            "condition": { "value": "{$state.pageHasSelection}" }
           },
           {
             "type": "setProperty",
@@ -271,7 +312,23 @@
                 "moderation_quick": "{$state.moderation_quick}",
                 "fns_quick": "{$state.fns_quick}"
               }
-            }
+            },
+            "condition": { "value": "{$state.pageHasSelection}" }
+          },
+          {
+            "type": "removeFromLocalStorage",
+            "params": {
+              "key": "{$state.pageStateKey}"
+            },
+            "condition": { "value": "{$state.pageHasSelection}", "not": true }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedQuery",
+              "value": ""
+            },
+            "condition": { "value": "{$state.pageHasSelection}", "not": true }
           }
         ]
       }
@@ -355,11 +412,62 @@
                       }
                     },
                     {
-                      "type": "navigate",
+                      "type": "setProperty",
                       "params": {
-                        "url": "/mgmt/receipts"
+                        "target": "state.savedQuery",
+                        "value": ""
                       }
-                    }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.moderation_quick",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.fns_quick",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.receipts.filters",
+                        "value": []
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.receipts.sortField",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.receipts.sortOrder",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.receipts.first",
+                        "value": 0
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.receipts.search",
+                        "value": ""
+                      }
+                    },
+                    "requestReceipts"
                   ]
                 }
               ]
@@ -661,11 +769,41 @@
               "events": [
                 {
                   "type": "onPage",
-                  "commands": ["requestReceipts"]
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.first",
+                        "target": "state.receipts.first"
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.rows",
+                        "target": "state.receipts.rows"
+                      }
+                    },
+                    "requestReceipts"
+                  ]
                 },
                 {
                   "type": "onSort",
                   "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.sortField",
+                        "target": "state.receipts.sortField"
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.sortOrder",
+                        "target": "state.receipts.sortOrder"
+                      }
+                    },
                     "savePageState",
                     "requestReceipts"
                   ]

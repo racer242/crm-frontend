@@ -347,26 +347,54 @@ const SAVE_VALUE = {
   fns_quick: "{$state.fns_quick}",
 };
 const sps = page.shortcuts.savePageState;
+const spsC = (i) => (sps ? sps.params.commands[i] : undefined);
 check(
-  "page: шорткат savePageState — setToLocalStorage + setProperty state.savedQuery",
+  "page: шорткат savePageState — флаг-цепочка (OR из 4 условий) + условные save/очистка",
   sps && {
     type: sps.type,
-    ls: sps.params.commands[0].type,
-    lsKey: sps.params.commands[0].params.key,
-    lsValue: sps.params.commands[0].params.value,
-    sp: sps.params.commands[1].type,
-    spTarget: sps.params.commands[1].params.target,
-    spValue: sps.params.commands[1].params.value,
+    count: sps.params.commands.length,
+    flagReset: [spsC(0).type, spsC(0).params.target, spsC(0).params.value],
+    orConditions: [1, 2, 3, 4].map(
+      (i) => [spsC(i).params.target, spsC(i).params.value, spsC(i).condition.value],
+    ),
+    lsSave: [spsC(5).type, spsC(5).condition.value, spsC(5).params.value],
+    spSave: [spsC(6).type, spsC(6).params.target, spsC(6).condition.value],
+    lsClean: [spsC(7).type, spsC(7).condition],
+    spClean: [
+      spsC(8).type,
+      spsC(8).params.target,
+      spsC(8).params.value,
+      spsC(8).condition,
+    ],
   },
   {
     type: "sequence",
-    ls: "setToLocalStorage",
-    lsKey: "{$state.pageStateKey}",
-    lsValue: SAVE_VALUE,
-    sp: "setProperty",
-    spTarget: "state.savedQuery",
-    spValue: SAVE_VALUE,
+    count: 9,
+    flagReset: ["setProperty", "state.pageHasSelection", false],
+    orConditions: [
+      ["state.pageHasSelection", true, "{$state.receipts.filters.length}"],
+      ["state.pageHasSelection", true, "{$state.receipts.sortField}"],
+      ["state.pageHasSelection", true, "{$state.moderation_quick}"],
+      ["state.pageHasSelection", true, "{$state.fns_quick}"],
+    ],
+    lsSave: ["setToLocalStorage", "{$state.pageHasSelection}", SAVE_VALUE],
+    spSave: ["setProperty", "state.savedQuery", "{$state.pageHasSelection}"],
+    lsClean: [
+      "removeFromLocalStorage",
+      { value: "{$state.pageHasSelection}", not: true },
+    ],
+    spClean: [
+      "setProperty",
+      "state.savedQuery",
+      "",
+      { value: "{$state.pageHasSelection}", not: true },
+    ],
   },
+);
+check(
+  "page: state.pageHasSelection инициализирован false",
+  page.state.pageHasSelection,
+  false,
 );
 check(
   "page: setToLocalStorage в конфиге ровно один — в шорткате",
@@ -409,16 +437,31 @@ check(
   [1, 1, 1, 1, 1],
 );
 check(
-  "page: onSort = [savePageState, requestReceipts]; onPage не задет",
+  "page: onSort/onPage — write-back event в state перед savePageState/requestReceipts",
   (() => {
     const table = findComponent(page.sections, "receiptsTable");
     const onSort = table.events.find((e) => e.type === "onSort").commands;
     const onPage = table.events.find((e) => e.type === "onPage").commands;
-    return [onSort, onPage];
+    const mapChain = (cmds) =>
+      cmds.map((c) =>
+        typeof c === "string"
+          ? c
+          : [c.type, c.params.source, c.params.target].join("|"),
+      );
+    return [mapChain(onSort), mapChain(onPage)];
   })(),
   [
-    ["savePageState", "requestReceipts"],
-    ["requestReceipts"],
+    [
+      "setProperty|event.sortField|state.receipts.sortField",
+      "setProperty|event.sortOrder|state.receipts.sortOrder",
+      "savePageState",
+      "requestReceipts",
+    ],
+    [
+      "setProperty|event.first|state.receipts.first",
+      "setProperty|event.rows|state.receipts.rows",
+      "requestReceipts",
+    ],
   ],
 );
 check(
@@ -447,6 +490,41 @@ check(
     return btn.visible;
   })(),
   { calc: "equals", params: { value: "@state.savedQuery.has_state", equals: true } },
+);
+// Кнопка сброса: детерминированный клиентский сброс без navigate
+check(
+  "page: кнопка сброса — сброс LS/savedQuery/quicks/filters/sort/first/search + requestReceipts",
+  (() => {
+    const btn = findComponent(page.sections, "mgmtReceiptsResetStateButton");
+    const cmds = btn.events.find((e) => e.type === "onClick").commands;
+    return {
+      navigate: cmds.some(
+        (c) => typeof c === "object" && c.type === "navigate",
+      ),
+      chain: cmds.map((c) =>
+        typeof c === "string"
+          ? c
+          : c.type === "setProperty"
+            ? ["setProperty", c.params.target, JSON.stringify(c.params.value)].join("|")
+            : [c.type, JSON.stringify(c.params)].join("|"),
+      ),
+    };
+  })(),
+  {
+    navigate: false,
+    chain: [
+      'removeFromLocalStorage|{"key":"{$state.pageStateKey}"}',
+      'setProperty|state.savedQuery|""',
+      'setProperty|state.moderation_quick|""',
+      'setProperty|state.fns_quick|""',
+      'setProperty|state.receipts.filters|[]',
+      'setProperty|state.receipts.sortField|""',
+      'setProperty|state.receipts.sortOrder|1',
+      'setProperty|state.receipts.first|0',
+      'setProperty|state.receipts.search|""',
+      "requestReceipts",
+    ],
+  },
 );
 // Ширины строки поиска (фикс 3)
 check(
