@@ -6,13 +6,15 @@
  * возвращает их в эхо, период/range — массивами, checkbox — скаляром.
  * Адаптер только парсит JSON-строку фильтров (SSR dataFeed: URL-параметры
  * приходят строками) и отбрасывает пустые значения и пустые массивы.
- * Единственное исключение — дропдаун «Статус модерации»: выбранное в нём
- * имя опции (moderation_status_value из state) на ЕГО собственном событии
- * подставляется в фильтр moderation_status как boolean-позиция opts
- * (см. applyModerationStatusValue; сырой набор фильтров приходит рядом
- * в filters_raw — формат вырезает opts из filters до адаптера). Остальные
- * события (панель/чипы/сортировка/пагинация/поиск/SSR) проходят без
- * изменений — мульти-выбор панели не трогается.
+ * Единственное исключение — дропдауны статусов («Статус модерации»,
+ * «Статус ФНС»): выбранное в них имя опции (moderation_status_value /
+ * fns_status_value из state) на СОБСТВЕННОМ событии дропдауна подставляется
+ * в соответствующий фильтр как boolean-позиция opts (см. applyDropdownValue;
+ * сырой набор фильтров приходит рядом в filters_raw — формат вырезает opts
+ * из filters до адаптера). Словари opts двух дропдаунов не пересекаются —
+ * событие одного не может подставить другой. Остальные события (панель/чипы/
+ * сортировка/пагинация/поиск/SSR) проходят без изменений — мульти-выбор
+ * панели не трогается.
  * Никаких справочников и привязки к конкретным id — универсально.
  * first/rows/sortOrder приходят и числами (client state), и строками
  * (URL-параметры SSR dataFeed) — приводятся к числам.
@@ -30,6 +32,7 @@ function transform(params = {}) {
     sortOrder: event.sortOrder !== undefined ? event.sortOrder : base.sortOrder,
     search: event.search !== undefined ? event.search : base.search,
     moderation_status_value: base.moderation_status_value,
+    fns_status_value: base.fns_status_value,
     filters: base.filters,
     filters_raw: base.filters_raw,
   };
@@ -49,32 +52,38 @@ function transform(params = {}) {
 
   // 4. Фильтры. База — компактный набор после формата (merged.filters:
   //    [{id, value}], name/type/opts вырезаны list-request-format'ом).
-  //    Подстановка дропдауна «Статус модерации» работает на СЫРОМ наборе
-  //    (merged.filters_raw — полный state-набор с opts, формат на это поле
-  //    правил не имеет). Если подстановка сработала (только на событии
-  //    дропдауна, см. applyModerationStatusValue — возвращает НОВЫЙ массив
-  //    лишь при реальной подстановке) — moderation_status из неё заменяет
-  //    соответствующий entry в базе, остальные фильтры базы сохраняются.
-  const substituted = applyModerationStatusValue(
-    merged.filters_raw,
-    merged.moderation_status_value,
-    event,
-  );
+  //    Подстановки дропдаунов «Статус модерации»/«Статус ФНС» работают на
+  //    СЫРОМ наборе (merged.filters_raw — полный state-набор с opts, формат
+  //    на это поле правил не имеет). Каждая подстановка срабатывает только
+  //    на СВОЁМ событии дропдауна (см. applyDropdownValue — возвращает НОВЫЙ
+  //    массив лишь при реальной подстановке) и заменяет соответствующий
+  //    entry в базе in-place; словари opts дропдаунов не пересекаются, поэтому
+  //    событие одного не подставляет другой.
   let effectiveFilters = merged.filters;
-  if (substituted !== merged.filters_raw) {
-    const mod = (Array.isArray(substituted) ? substituted : []).find(
-      (f) => f && f.id === "moderation_status",
+  [
+    ["moderation_status", merged.moderation_status_value],
+    ["fns_status", merged.fns_status_value],
+  ].forEach(([filterId, ddValue]) => {
+    const substituted = applyDropdownValue(
+      merged.filters_raw,
+      filterId,
+      ddValue,
+      event,
     );
-    const base = Array.isArray(merged.filters) ? merged.filters : [];
-    const entry = mod ? { id: mod.id, value: mod.value } : null;
-    const index = base.findIndex((f) => f && f.id === "moderation_status");
+    if (substituted === merged.filters_raw) return;
+    const entry = (Array.isArray(substituted) ? substituted : []).find(
+      (f) => f && f.id === filterId,
+    );
+    const base = Array.isArray(effectiveFilters) ? effectiveFilters : [];
+    const newEntry = entry ? { id: entry.id, value: entry.value } : null;
+    const index = base.findIndex((f) => f && f.id === filterId);
     effectiveFilters =
-      entry === null
-        ? base.filter((f) => f && f.id !== "moderation_status")
+      newEntry === null
+        ? base.filter((f) => f && f.id !== filterId)
         : index === -1
-          ? [...base, entry]
-          : base.map((f, i) => (i === index ? entry : f));
-  }
+          ? [...base, newEntry]
+          : base.map((f, i) => (i === index ? newEntry : f));
+  });
   const filters = transformFilters(effectiveFilters).filter(
     (f) => !(Array.isArray(f?.value) && f.value.length === 0),
   );
@@ -136,26 +145,29 @@ function transformFilters(prFilters) {
 }
 
 /**
- * Подстановка выбранного в дропдауне статуса в фильтр moderation_status:
- * имя опции (строка из opts) → boolean-массив с true на её позиции,
- * заменяющий value фильтра («смена в дропбоксе просто заменяет вывод»).
+ * Подстановка выбранного в дропдауне статуса в соответствующий фильтр
+ * (`filterId`): имя опции (строка из opts) → boolean-массив с true на её
+ * позиции, заменяющий value фильтра («смена в дропбоксе просто заменяет
+ * вывод»).
  *
  * Срабатывает ТОЛЬКО на событии самого дропдауна. Дискриминатор: у дропдауна
- * onChange event.value — строка, совпадающая с переданным
- * moderation_status_value (страница пишет оба из одного события). У остальных
- * событий подстановки нет:
+ * onChange event.value — строка, совпадающая с переданным значением из state
+ * (страница пишет оба из одного события). У остальных событий подстановки
+ * нет:
  * - панель/чипы: event.value — массив фильтров (не строка) → мульти-выбор
  *   панели проходит как есть («дропбокс на него не влияет»);
  * - сортировка/пагинация: event.value отсутствует;
- * - поиск: event.value — строка, но не совпадает с moderation_status_value
- *   из state (тот синхронизирован response-адаптером с эхо фильтра), поэтому
+ * - поиск: event.value — строка, но не совпадает со значением из state
+ *   (оно синхронизировано response-адаптером с эхо фильтра), поэтому
  *   случайная подмена невозможна;
  * - SSR dataFeed: event нет вовсе.
+ * Словари opts двух дропдаунов не пересекаются — событие одного не может
+ * подставить другой (вторая защита после равенства state-значению).
  *
  * ВАЖНО: list-request-format вырезает name/type/opts из filters ДО адаптера,
  * поэтому подстановка выполняется на СЫРОМ наборе (filters_raw из state —
  * там есть opts с позициями сервера), а её результат подменяет только entry
- * moderation_status в компактной базе (см. transform).
+ * фильтра в компактной базе (см. transform).
  *
  * Возвращает ВХОД БЕЗ ИЗМЕНЕНИЙ (тот же референс), когда подстановка не
  * применилась: ddValue пусто/не строка, event.value не строка или не равен
@@ -163,17 +175,18 @@ function transformFilters(prFilters) {
  * при реальной подстановке (по этому и различается факт подстановки в
  * transform).
  * @param {Array|string} rawFilters - Сырые фильтры state (С ОПТАМИ из эхо)
- * @param {string} ddValue - moderation_status_value из state
+ * @param {string} filterId - id фильтра (moderation_status/fns_status)
+ * @param {string} ddValue - Значение дропдауна из state
  * @param {Object} event - Событие запроса (sendRequest data: event)
  * @returns {Array|string} Фильтры (с подставленным значением или вход как есть)
  */
-function applyModerationStatusValue(rawFilters, ddValue, event) {
+function applyDropdownValue(rawFilters, filterId, ddValue, event) {
   if (!ddValue || typeof ddValue !== "string") return rawFilters;
   if (!event || typeof event.value !== "string" || event.value !== ddValue) {
     return rawFilters;
   }
   const filters = parseFilters(rawFilters);
-  const index = filters.findIndex((f) => f && f.id === "moderation_status");
+  const index = filters.findIndex((f) => f && f.id === filterId);
   if (index === -1) return rawFilters;
   const filter = filters[index];
   if (!Array.isArray(filter.opts)) return rawFilters;

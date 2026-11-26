@@ -1,30 +1,31 @@
 ﻿// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальные
-// фильтры БЕЗ справочников и quick + проводка дропдауна «Статус модерации»):
+// фильтры БЕЗ справочников и quick + проводка дропдаунов статусов):
 //  1) mgmt.receipts.get.request.js — фильтры проходят БЕЗ преобразований
 //     значений: их формы определяет сервер (options — boolean-массивы по
 //     позициям opts, период/range — массивы, checkbox — скаляр); SSR
 //     JSON-строка парсится; first/rows/sortOrder → числа; пустые
-//     значения/массивы отбрасываются. ЕДИНСТВЕННОЕ исключение — на событии
-//     дропдауна (event.value — строка, равная moderation_status_value из
-//     state) выбранное имя опции подставляется в фильтр moderation_status
-//     как boolean-позиция opts из сырного набора filters_raw (формат
-//     вырезает opts из filters до адаптера); события панели/чипов/
-//     сортировки/пагинации/поиска/SSR проходят как есть — мульти-выбор
-//     панели не трогается;
+//     значения/массивы отбрасываются. ЕДИНСТВЕННОЕ исключение — дропдауны
+//     статусов («Статус модерации», «Статус ФНС»): на событии дропдауна
+//     (event.value — строка, равная moderation_status_value /
+//     fns_status_value из state) выбранное имя опции подставляется в
+//     соответствующий фильтр как boolean-позиция opts из сырного набора
+//     filters_raw (формат вырезает opts из filters до адаптера); словари
+//     opts не пересекаются — событие одного не подставляет другой; события
+//     панели/чипов/сортировки/пагинации/поиска/SSR проходят как есть —
+//     мульти-выбор панели не трогается;
 //  2) mgmt.receipts.get.response.js — filters проходят как есть, кроме
 //     универсальной нормализации по ФОРМЕ значения (boolean-массив без
 //     единого true и range «весь диапазон» → value: undefined);
-//     moderation_status_value — имя опции ПЕРВОГО выбранного пункта эхо
-//     (мульти-выбор → первый; пусто/фильтра нет → ""); filter_options,
+//     moderation_status_value / fns_status_value — имя опции ПЕРВОГО
+//     выбранного пункта соответствующего фильтра эхо (мульти-выбор →
+//     первый; пусто/фильтра нет → ""); filter_options,
 //     updated_at, applyLabels;
 //  3) receipts.json — универсальная схема URL: requestReceipts сохраняет URL
 //     в LS, onLoad переходит на сохранённый URL (guard от зацикливания),
-//     сброс = LS + navigate; дропдауны статусов берут опции из
-//     state.receipts.filter_options; у moderation-дропдауна value =
-//     state.receipts.moderation_status_value, onChange пишет выбор в тот же
-//     state и дергает requestReceipts (в data — moderation_status_value и
-//     сырный filters_raw); ни одного quick-ключа в state и ни одного
-//     quick-упоминания в адаптерах.
+//     сброс = LS + navigate; оба дропдауна статусов: value = значение из
+//     state.receipts, onChange пишет выбор в тот же state и дергает
+//     requestReceipts (в data — оба значения и сырный filters_raw); ни
+//     одного quick-ключа в state и ни одного quick-упоминания в адаптерах.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -265,6 +266,53 @@ check(
   [true, false, false, false, false, false],
 );
 
+// h8) событие дропдауна ФНС → подстановка fns, moderation не тронут
+// (эхо ФНС «Чек корректный», в дропдауне выбрали «Ожидает ФНС»)
+check(
+  "request: событие дропдауна ФНС → fns подставляется, moderation не тронут",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Принят",
+    fns_status_value: "Ожидает ФНС",
+    filters: compactFilters([true, false, false, false, false, false], [false, false, false, true]),
+    filters_raw: baseFilters([true, false, false, false, false, false], [false, false, false, true]),
+    event: { value: "Ожидает ФНС" },
+  }).filters,
+  [
+    { id: "moderation_status", value: [true, false, false, false, false, false] },
+    { id: "fns_status", value: [false, true, false, false] },
+    { id: "retail_chain", value: [true, false] },
+  ],
+);
+
+// h9) событие дропдауна модерации → fns не тронут (перекрёстная проверка)
+check(
+  "request: событие дропдауна модерации → fns не тронут",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Принят",
+    fns_status_value: "Чек корректный",
+    filters: compactFilters([false, false, true, false, false, false], [false, false, false, true]),
+    filters_raw: baseFilters([false, false, true, false, false, false], [false, false, false, true]),
+    event: { value: "Принят" },
+  }).filters.find((f) => f.id === "fns_status").value,
+  [false, false, false, true],
+);
+
+// h10) событие дропдауна ФНС, но значения нет в opts (устаревшее) → как есть
+check(
+  "request: ФНС — значения нет в opts → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Принят",
+    fns_status_value: "Нет такого",
+    filters: compactFilters([false, false, true, false, false, false], [false, false, false, true]),
+    filters_raw: baseFilters([false, false, true, false, false, false], [false, false, false, true]),
+    event: { value: "Нет такого" },
+  }).filters.find((f) => f.id === "fns_status").value,
+  [false, false, false, true],
+);
+
 // ───────── response: filters как есть + нормализация по форме значения ─────────
 const receiptListResponse = loadAdapter("config/adapters/mgmt.receipts.get.response.js");
 const SERVER_PAYLOAD = {
@@ -449,6 +497,34 @@ check(
   "Принят",
 );
 
+// m7) fns_status_value: эхо → имя опции; мульти → первый; пусто → "";
+// строковое эхо → как есть
+check(
+  "response: fns_status_value — имя/мульти → первый/пусто → \"\"/строка",
+  [
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: SERVER_PAYLOAD.filters.map((f) =>
+        f.id === "fns_status" ? { ...f, value: [false, true, false, false] } : f,
+      ),
+    }).fns_status_value,
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: SERVER_PAYLOAD.filters.map((f) =>
+        f.id === "fns_status" ? { ...f, value: [true, false, true, false] } : f,
+      ),
+    }).fns_status_value,
+    receiptListResponse(SERVER_PAYLOAD).fns_status_value,
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: SERVER_PAYLOAD.filters.map((f) =>
+        f.id === "fns_status" ? { ...f, value: ["Чек корректный"] } : f,
+      ),
+    }).fns_status_value,
+  ],
+  ["Ожидает ФНС", "Не проверен", "", "Чек корректный"],
+);
+
 // n) updated_at колонка проходит (sortable, dataType date)
 check(
   "response: updated_at колонка проходит (sortable, dataType date)",
@@ -497,11 +573,14 @@ check(
   ["", "", false, false, false],
 );
 
-// state.receipts: значение дропдауна «Статус модерации» инициализировано пустым
+// state.receipts: значения дропдаунов статусов инициализированы пустыми
 check(
-  "page: state.receipts.moderation_status_value = \"\"",
-  page.state.receipts.moderation_status_value,
-  "",
+  "page: state.receipts.moderation_status_value/fns_status_value = \"\"",
+  [
+    page.state.receipts.moderation_status_value,
+    page.state.receipts.fns_status_value,
+  ],
+  ["", ""],
 );
 
 // НИ ОДНОГО quick-ключа в state (ни на верхнем уровне, ни в receipts.*)
@@ -539,11 +618,11 @@ check(
   ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
 
-// sendRequest data — универсальные поля + value дропдауна и сырный набор
-// фильтров для подстановки (filters_raw; формат на него правил не имеет),
-// без quick
+// sendRequest data — универсальные поля + значения обоих дропдаунов и сырный
+// набор фильтров для подстановки (filters_raw; формат на него правил не
+// имеет), без quick
 check(
-  "page: sendRequest data — поля, value дропдауна, filters_raw, без quick",
+  "page: sendRequest data — поля, значения дропдаунов, filters_raw, без quick",
   (() => {
     const send = page.shortcuts.requestReceipts.params.commands.find(
       (c) => c.type === "sendRequest",
@@ -553,6 +632,7 @@ check(
       Object.keys(data),
       Object.keys(data).filter((k) => /quick/i.test(k)),
       data.moderation_status_value,
+      data.fns_status_value,
       data.filters_raw,
     ];
   })(),
@@ -565,11 +645,13 @@ check(
       "sortOrder",
       "search",
       "moderation_status_value",
+      "fns_status_value",
       "filters",
       "filters_raw",
     ],
     [],
     "{$state.receipts.moderation_status_value}",
+    "{$state.receipts.fns_status_value}",
     "{$state.receipts.filters}",
   ],
 );
@@ -719,30 +801,27 @@ check(
   ],
 );
 
-// дропдауны статусов — опции из filter_options; у moderation — value-биндинг
-// и onChange (запись выбора в state.receipts.moderation_status_value +
-// requestReceipts), у fns — проводки запроса пока нет (value нет; отладочный
-// log не в счёт)
+// дропдауны статусов — опции из filter_options; у обоих value-биндинг и
+// onChange (запись выбора в свой state + requestReceipts)
 check(
-  "page: дропдауны статусов — options из filter_options; moderation — value/onChange, fns — без проводки",
+  "page: дропдауны статусов — options из filter_options, value/onChange у обоих",
   (() => {
     const mod = findComponent(page.sections, "receiptsModerationStatusDropdown");
     const fns = findComponent(page.sections, "receiptsFnsStatusDropdown");
-    const modChain = (mod.events || []).find((e) => e.type === "onChange")
-      .commands;
-    const fnsHasRequest =
-      JSON.stringify(fns.events || []).indexOf("requestReceipts") !== -1;
+    const chain = (comp) =>
+      (comp.events || []).find((e) => e.type === "onChange").commands.map(
+        (c) =>
+          typeof c === "string"
+            ? c
+            : [c.type, c.params.source, c.params.target].join("|"),
+      );
     return [
       [
         mod.componentType,
         mod.props.options,
         "optionLabel" in mod.props,
         mod.props.value,
-        modChain.map((c) =>
-          typeof c === "string"
-            ? c
-            : [c.type, c.params.source, c.params.target].join("|"),
-        ),
+        chain(mod),
         mod.props.placeholder,
         mod.props.showClear,
       ],
@@ -750,8 +829,8 @@ check(
         fns.componentType,
         fns.props.options,
         "optionLabel" in fns.props,
-        "value" in fns.props,
-        !fnsHasRequest,
+        fns.props.value,
+        chain(fns),
         fns.props.placeholder,
         fns.props.showClear,
       ],
@@ -774,8 +853,11 @@ check(
       "Dropdown",
       "@state.receipts.filter_options.fns_status",
       false,
-      false,
-      true,
+      "@state.receipts.fns_status_value",
+      [
+        "setProperty|event.value|state.receipts.fns_status_value",
+        "requestReceipts",
+      ],
       "Статус ФНС",
       true,
     ],

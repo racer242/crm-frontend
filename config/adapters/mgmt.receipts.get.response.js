@@ -118,17 +118,18 @@ function buildFilterOptions(filters) {
 }
 
 /**
- * Значение дропдауна «Статус модерации» из эхо применённых фильтров:
- * имя опции (opts[позиция]) ПЕРВОГО выбранного пункта boolean-массива.
- * Мульти-выбор панели → первый выбранный; ничего не выбрано / фильтра нет /
- * opts нет → "" (дропдаун пуст — плейсхолдер). Строковое значение (если эхо
- * пришло строкой) возвращается как есть.
+ * Значение дропдауна статуса из эхо применённых фильтров: имя опции
+ * (opts[позиция]) ПЕРВОГО выбранного пункта boolean-массива фильтра
+ * `filterId`. Мульти-выбор панели → первый выбранный; ничего не выбрано /
+ * фильтра нет / opts нет → "" (дропдаун пуст — плейсхолдер). Строковое
+ * значение (если эхо пришло строкой) возвращается как есть.
  * @param {Array} filters - Фильтры из ответа API (после normalizeFilters)
+ * @param {string} filterId - id options-фильтра (moderation_status/fns_status)
  * @returns {string} Имя опции или ""
  */
-function moderationStatusValue(filters) {
+function dropdownValue(filters, filterId) {
   const filter = (Array.isArray(filters) ? filters : []).find(
-    (item) => item && item.id === "moderation_status",
+    (item) => item && item.id === filterId,
   );
   const value = filter ? filter.value : undefined;
   if (Array.isArray(value)) {
@@ -201,16 +202,17 @@ function transform(source) {
   //    единого true → value: undefined). filter_options — универсальный
   //    источник опций дропдаунов: opts всех options-фильтров по их id
   //    (например @state.receipts.filter_options.moderation_status).
-  //    moderation_status_value — значение дропдауна «Статус модерации»:
-  //    имя опции первого выбранного пункта фильтра панели (мульти-выбор →
-  //    первый); пусто → "" (дропдаун пуст).
+  //    moderation_status_value / fns_status_value — значения дропдаунов
+  //    статусов: имя опции первого выбранного пункта соответствующего
+  //    фильтра панели (мульти-выбор → первый); пусто → "" (дропдаун пуст).
   const normalizedFilters = normalizeFilters(source.filters);
   return {
     value,
     columns,
     filters: normalizedFilters,
     filter_options: buildFilterOptions(source.filters),
-    moderation_status_value: moderationStatusValue(normalizedFilters),
+    moderation_status_value: dropdownValue(normalizedFilters, "moderation_status"),
+    fns_status_value: dropdownValue(normalizedFilters, "fns_status"),
     totalRecords: source.meta?.total_count ?? value.length,
     rows: source.meta?.limit ?? value.length,
     first: source.meta?.first ?? 0,

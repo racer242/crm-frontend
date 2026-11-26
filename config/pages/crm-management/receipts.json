@@ -16,7 +16,8 @@
       "sortOrder": 1,
       "filters": [],
       "search": "",
-      "moderation_status_value": ""
+      "moderation_status_value": "",
+      "fns_status_value": ""
     },
     "pageStateKey": "",
     "savedUrl": "",
@@ -118,6 +119,7 @@
                 "sortOrder": "{$state.receipts.sortOrder}",
                 "search": "{$state.receipts.search}",
                 "moderation_status_value": "{$state.receipts.moderation_status_value}",
+                "fns_status_value": "{$state.receipts.fns_status_value}",
                 "filters": "{$state.receipts.filters}",
                 "filters_raw": "{$state.receipts.filters}"
               },
@@ -332,21 +334,21 @@
                 "inline": "true",
                 "options": "@state.receipts.filter_options.fns_status",
                 "placeholder": "Статус ФНС",
-                "showClear": true
+                "showClear": true,
+                "value": "@state.receipts.fns_status_value"
               },
               "events": [
                 {
                   "type": "onChange",
                   "commands": [
                     {
-                      "type": "log",
+                      "type": "setProperty",
                       "params": {
-                        "level": "info",
-                        "message": {
-                          "event": "{$event}"
-                        }
+                        "source": "event.value",
+                        "target": "state.receipts.fns_status_value"
                       }
-                    }
+                    },
+                    "requestReceipts"
                   ]
                 }
               ]
