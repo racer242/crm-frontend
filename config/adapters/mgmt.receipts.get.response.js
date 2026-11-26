@@ -91,6 +91,32 @@ function normalizeFilters(filters) {
   });
 }
 
+/**
+ * Универсальный источник опций для дропдаунов: для каждого options-фильтра
+ * мета фильтров списка собирает его opts в map по id фильтра. opts —
+ * строки как есть, в порядке сервера (null/пустые отбрасываются). Никакой
+ * привязки к конкретным id: retail_chain и любые другие options-фильтры
+ * попадают в map тем же механизмом. Фильтры не-options-типов
+ * (period/range/checkbox) и фильтры без opts в map не попадают.
+ * @param {Array} filters - Фильтры из ответа API
+ * @returns {Object} Map: { [filterId]: string[] }
+ */
+function buildFilterOptions(filters) {
+  const map = {};
+  if (!Array.isArray(filters)) return map;
+  filters.forEach((f) => {
+    if (f && f.type === "options" && f.id && Array.isArray(f.opts)) {
+      const opts = f.opts.filter(
+        (opt) => opt !== undefined && opt !== null && opt !== "",
+      );
+      if (opts.length > 0) {
+        map[f.id] = opts;
+      }
+    }
+  });
+  return map;
+}
+
 function transform(source) {
   // 1. Преобразуем колонки: id→field, title→header, оставляем sortable
   //    UUID-поля (§5.1 ТЗ: receipt_id, user_id) помечаем dataType:"uuid" —
@@ -137,11 +163,14 @@ function transform(source) {
   // 4. Формируем итоговый объект. Фильтры проходят с сервера как есть —
   //    кроме универсальной нормализации по ФОРМЕ значения (см.
   //    normalizeFilters: range «весь диапазон» и boolean-массив без
-  //    единого true → value: undefined).
+  //    единого true → value: undefined). filter_options — универсальный
+  //    источник опций дропдаунов: opts всех options-фильтров по их id
+  //    (например @state.receipts.filter_options.moderation_status).
   return {
     value,
     columns,
     filters: normalizeFilters(source.filters),
+    filter_options: buildFilterOptions(source.filters),
     totalRecords: source.meta?.total_count ?? value.length,
     rows: source.meta?.limit ?? value.length,
     first: source.meta?.first ?? 0,

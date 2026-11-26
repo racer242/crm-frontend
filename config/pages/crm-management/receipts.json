@@ -299,6 +299,7 @@
               "componentType": "Dropdown",
               "props": {
                 "inline": "true",
+                "options": "@state.receipts.filter_options.moderation_status",
                 "placeholder": "Статус модерации",
                 "showClear": true
               }
@@ -310,6 +311,7 @@
               "componentType": "Dropdown",
               "props": {
                 "inline": "true",
+                "options": "@state.receipts.filter_options.fns_status",
                 "placeholder": "Статус ФНС",
                 "showClear": true
               }

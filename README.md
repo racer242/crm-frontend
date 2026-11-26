@@ -251,10 +251,15 @@ dataInit/фиды из сохранённой query-строки. Тостов �
 дважды исполняет onLoad — оба navigate отсечены guard'ом — безвредно). Рядом с поиском — два дропдауна («Статус
 модерации», «Статус ФНС», фиксированная ширина `w-14rem` — `"inline": "true"`
 + `flex-grow-0 flex-shrink-0` снимают движковый `field w-full`, тянется
-только строка поиска `flex-1 min-w-0`) — голые `Dropdown` без
-`options`/`value`/`events`: проводка подключается на странице (источник
-опций — `filters[].opts` мета из ответа). Никаких quick-ключей в state и
-quick-хелперов в адаптерах нет. Фильтры списка — универсальные, без
+только строка поиска `flex-1 min-w-0`) с `options` из
+`@state.receipts.filter_options.moderation_status`/`...fns_status`:
+response-адаптер строит универсальный map `filter_options` — opts **всех**
+options-фильтров мета по их id, строки как есть в порядке сервера
+(`retail_chain` и будущие options-фильтры — автоматически; опции plain-
+строки, поэтому `optionLabel`/`optionValue` не задаются, `event.value` —
+строка из opts). `value`/`onChange` дропдаунов не проводятся — подключаются
+на странице. Никаких quick-ключей в state и quick-хелперов в адаптерах нет.
+Фильтры списка — универсальные, без
 справочников: форма значений определяется сервером (options — boolean-
 массивы по позициям opts, период/range — массивы, checkbox — скаляр);
 request-адаптер `mgmt.receipts.get.request` пропускает значения БЕЗ

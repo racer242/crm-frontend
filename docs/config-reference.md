@@ -531,10 +531,17 @@ opts-диапазон, сбрасываются в `value: undefined` — так
 выбор схлопывался в пустой массив и фильтр отбрасывался.
 
 Рядом с поиском — два дропдауна («Статус модерации», «Статус ФНС») —
-голые `Dropdown` (`inline`, `showClear`, placeholder) без `options`/
-`value`/`events`: проводка подключается на странице (источник опций —
-`filters[].opts` мета из ответа). Никаких quick-ключей в state и
-quick-хелперов в адаптерах нет.
+`Dropdown` (`inline`, `showClear`, placeholder) с
+`options: "@state.receipts.filter_options.moderation_status"` /
+`"@state.receipts.filter_options.fns_status"` — опции берутся из ответа.
+`filter_options` (строит response-адаптер) — универсальный map: opts
+**всех** options-фильтров мета по их id, строки как есть, в порядке
+сервера (`retail_chain` и будущие options-фильтры попадают автоматически;
+не-options-типы и пустые opts — нет; `filters` пуст → `{}`). Опции —
+plain-строки, поэтому `optionLabel`/`optionValue` не задаются, а
+`event.value` при выборе — строка из opts (словарь сервера).
+`value`/`onChange` дропдаунов не проводятся — подключаются на странице.
+Никаких quick-ключей в state и quick-хелперов в адаптерах нет.
 
 #### «Применить и перейти к следующему» (задача 3 ТЗ, обновление 25.11.26)
 

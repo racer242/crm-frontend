@@ -11,9 +11,11 @@
 //     applyLabels;
 //  3) receipts.json — универсальная схема URL: requestReceipts сохраняет URL
 //     в LS, onLoad переходит на сохранённый URL (guard от зацикливания),
-//     сброс = LS + navigate; дропдауны статусов — голые Dropdown (без
-//     options/value/events — проводка подключается на странице); ни одного
-//     quick-ключа в state и ни одного quick-упоминания в адаптерах.
+//     сброс = LS + navigate; дропдауны статусов берут опции из
+//     state.receipts.filter_options (map opts всех options-фильтров,
+//     строит response-адаптер), без value/events — проводка подключения
+//     на странице; ни одного quick-ключа в state и ни одного
+//     quick-упоминания в адаптерах.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -256,6 +258,47 @@ check(
   "response: результат без quick-ключей",
   Object.keys(receiptListResponse(SERVER_PAYLOAD)).filter((k) => /quick/i.test(k)),
   [],
+);
+
+// m2) filter_options — opts всех options-фильтров строками, по id
+check(
+  "response: filter_options — moderation_status/fns_status из opts",
+  [
+    receiptListResponse(SERVER_PAYLOAD).filter_options.moderation_status,
+    receiptListResponse(SERVER_PAYLOAD).filter_options.fns_status,
+  ],
+  [MOD_OPTS, FNS_OPTS],
+);
+check(
+  "response: filter_options — retail_chain тем же механизмом, не-options нет",
+  [
+    Object.keys(receiptListResponse(SERVER_PAYLOAD).filter_options),
+    receiptListResponse(SERVER_PAYLOAD).filter_options.retail_chain,
+  ],
+  [
+    ["moderation_status", "fns_status", "retail_chain"],
+    ["Другие", "Магнит"],
+  ],
+);
+check(
+  "response: filter_options — пустые/мусорные opts отброшены, filters нет → {}",
+  [
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: [
+        { id: "x", type: "options", opts: ["A", null, "", "B"] },
+        { id: "y", type: "options", opts: null },
+        { id: "z", type: "range", opts: [0, 10] },
+      ],
+    }).filter_options,
+    receiptListResponse({ ...SERVER_PAYLOAD, filters: [] }).filter_options,
+    receiptListResponse({ ...SERVER_PAYLOAD, filters: undefined }).filter_options,
+  ],
+  [
+    { x: ["A", "B"] },
+    {},
+    {},
+  ],
 );
 
 // n) updated_at колонка проходит (sortable, dataType date)
@@ -502,20 +545,36 @@ check(
   ],
 );
 
-// дропдауны статусов — голые Dropdown: без options/value/events (проводка на странице)
+// дропдауны статусов — Dropdown с опциями из filter_options, без value/events (проводка на странице)
 check(
-  "page: дропдауны статусов — голые Dropdown, проводки нет",
+  "page: дропдауны статусов — options из filter_options, value/events нет",
   (() => {
     const mod = findComponent(page.sections, "receiptsModerationStatusDropdown");
     const fns = findComponent(page.sections, "receiptsFnsStatusDropdown");
     return [
-      [mod.componentType, "options" in mod.props, "value" in mod.props, !("events" in mod), mod.props.placeholder, mod.props.showClear],
-      [fns.componentType, "options" in fns.props, "value" in fns.props, !("events" in fns), fns.props.placeholder, fns.props.showClear],
+      [
+        mod.componentType,
+        mod.props.options,
+        "optionLabel" in mod.props,
+        "value" in mod.props,
+        !("events" in mod),
+        mod.props.placeholder,
+        mod.props.showClear,
+      ],
+      [
+        fns.componentType,
+        fns.props.options,
+        "optionLabel" in fns.props,
+        "value" in fns.props,
+        !("events" in fns),
+        fns.props.placeholder,
+        fns.props.showClear,
+      ],
     ];
   })(),
   [
-    ["Dropdown", false, false, true, "Статус модерации", true],
-    ["Dropdown", false, false, true, "Статус ФНС", true],
+    ["Dropdown", "@state.receipts.filter_options.moderation_status", false, false, true, "Статус модерации", true],
+    ["Dropdown", "@state.receipts.filter_options.fns_status", false, false, true, "Статус ФНС", true],
   ],
 );
 
