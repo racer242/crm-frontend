@@ -458,18 +458,22 @@ UI-компонент PrimeReact.
 На странице модерации чеков (`crm-management/receipts.json`) сохранение
 состояния — универсальная URL-схема без перечисления полей:
 
-1. `state`: `pageStateKey: ""`, `savedUrl: ""`,
-   `moderation_quick_options: []`, `fns_quick_options: []`.
+1. `state`: `pageStateKey: ""`, `savedUrl: ""`, `restoreUrl: ""`,
+   `receipts.moderation_status_value: ""`, `receipts.fns_status_value: ""`.
 2. Автосохранение — последние две команды шортката `requestReceipts`
    (после `sendRequest` и `mergeUrlParams`, т.е. когда URL уже обновлён
    pushState'ом): `setProperty state.savedUrl =
-   "{$location.pathname}{$location.search}"` → `setToLocalStorage`
+   "{$location.pathname}{$location.search}"` с format-правилом
+   `RemoveUrlParams` (`props: ["first", "rows", "search"]` — универсальное
+   правило движка, data-format-reference §9: снимок в LS без пагинации и
+   поиска; живой URL не трогается — deep-link остаётся полным) →
+   `setToLocalStorage`
    (`key: "{$state.pageStateKey}"`,
    `value: "{$state.savedUrl}"`). Никаких условий и флагов: сохраняется
-   весь URL целиком при любом изменении (чипы, панель, сортировка,
-   пагинация, поиск), кнопка сброса появляется сразу после первого
-   изменения. Location-макросы читаются заново на каждую команду
-   (`createExtraSources`), поэтому `savedUrl` всегда актуален.
+   URL целиком (кроме исключённых правилом параметров) при любом изменении
+   (чипы, панель, сортировка, пагинация, поиск), кнопка сброса появляется
+   сразу после первого изменения. Location-макросы читаются заново на каждую
+   команду (`createExtraSources`), поэтому `savedUrl` всегда актуален.
 3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) —
    `visible: "@state.savedUrl"` (строковый биндинг — truthiness). Клик:
    `removeFromLocalStorage` → `savedUrl=""` → `navigate
@@ -496,7 +500,10 @@ UI-компонент PrimeReact.
    без сравнения restore-переход зацикливался (navigate → onLoad →
    navigate → …). Дальше работает существующий deep-link-механизм: SSR
    пересчитывает dataInit/фиды из сохранённой query-строки (§ dataInit),
-   свежий `initialDataFeed` применяется re-apply-эффектом.
+   свежий `initialDataFeed` применяется re-apply-эффектом. Снимок сохранён
+   без `first`/`rows`/`search` (format-правило `RemoveUrlParams`, п. 2) —
+   после restore SSR восстанавливает фильтры и сортировку, пагинация
+   стартует с первой страницы, поиск пуст.
 
 Конвенция размещения условия: `condition` читается только из `params`
 команды — `executeCommand` принимает `cmd.params`, а `executeSequence` /

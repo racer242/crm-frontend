@@ -9,6 +9,9 @@
  * - RelativeTime: относительное время (вчера, завтра, etc.)
  * - List: форматирование списков
  * - Plural: правила множественных чисел
+ * - RemoveProps: удаление свойств из объекта/массива объектов
+ * - PopIfHasNullProps: удаление элементов массива с null/undefined свойствами
+ * - RemoveUrlParams: удаление query-параметров из URL-строки
  */
 
 import { PathResolver } from "./PathResolver";
@@ -22,7 +25,8 @@ export type FormatType =
   | "List"
   | "Plural"
   | "RemoveProps"
-  | "PopIfHasNullProps";
+  | "PopIfHasNullProps"
+  | "RemoveUrlParams";
 
 export type FormatFunc =
   | "DateTimeFormat"
@@ -41,6 +45,11 @@ export interface PopIfHasNullPropsParams {
   props: string[];
 }
 
+export interface RemoveUrlParamsParams {
+  /** Массив имён query-параметров, которые нужно удалить из URL-строки */
+  props: string[];
+}
+
 export interface FormatRule {
   /** Путь к свойству (может быть вложенным, например "data.amount") */
   prop: string;
@@ -56,7 +65,8 @@ export interface FormatRule {
     | Intl.ListFormatOptions
     | Intl.PluralRulesOptions
     | RemovePropsParams
-    | PopIfHasNullPropsParams;
+    | PopIfHasNullPropsParams
+    | RemoveUrlParamsParams;
 }
 
 export interface LocaleConfig {
@@ -290,6 +300,11 @@ export class FormatEngine {
         return this.popIfHasNullProps(value, params?.props || []);
       }
 
+      case "RemoveUrlParams": {
+        const params = rule.params as RemoveUrlParamsParams;
+        return this.removeUrlParams(value, params?.props || []);
+      }
+
       default:
         return String(value);
     }
@@ -347,5 +362,50 @@ export class FormatEngine {
       // Все свойства имеют значения → оставляем элемент
       return true;
     });
+  }
+
+  /**
+   * Удаляет перечисленные query-параметры из URL-строки
+   * - Если входное значение не строка → возвращает без изменений
+   * - Обрабатывается только query-часть (между "?" и "#" или концом строки),
+   *   путь и якорь не трогаются
+   * - Параметры сравниваются по ключу (часть до первого "="), удаляются все
+   *   вхождения; значения URL-кодированы (сырых "&" внутри значений нет),
+   *   поэтому разбиение query по "&" безопасно
+   * - Параметр без значения ("?first") тоже удаляется
+   * - Если query опустела → "?" убирается; "?" нет → строка не меняется;
+   *   если ни один параметр не удалён → строка возвращается как есть
+   */
+  private removeUrlParams(value: any, props: string[]): any {
+    // Не строка → вернуть без изменений
+    if (typeof value !== "string" || value === "" || props.length === 0) {
+      return value;
+    }
+
+    const queryStart = value.indexOf("?");
+    if (queryStart === -1) return value;
+
+    const hashIndex = value.indexOf("#");
+    const queryEnd = hashIndex === -1 ? value.length : hashIndex;
+    const before = value.slice(0, queryStart);
+    const query = value.slice(queryStart + 1, queryEnd);
+    const after = value.slice(queryEnd);
+
+    const dropped = new Set(props);
+    const kept = query
+      .split("&")
+      .filter((part) => {
+        if (part === "") return true;
+        const eq = part.indexOf("=");
+        const key = eq === -1 ? part : part.slice(0, eq);
+        return !dropped.has(key);
+      })
+      .join("&");
+
+    // Ни один параметр не удалён → строка без изменений
+    if (kept === query) return value;
+
+    // Query опустела → "?" убирается
+    return kept === "" ? before + after : `${before}?${kept}${after}`;
   }
 }

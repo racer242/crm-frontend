@@ -230,11 +230,17 @@ URL — дефолт не затирается). Данные таблицы п�
 **универсальная URL-схема**, единственный источник истины — query-строка URL.
 Любое изменение (чипы, панель фильтров, сортировка, пагинация, поиск) идёт
 через шорткат `requestReceipts`: `sendRequest` → `mergeUrlParams` (pushState)
-→ автосохранение: `state.savedUrl = "{$location.pathname}{$location.search}"`
-→ `setToLocalStorage` с ключом
+→ автосохранение: `state.savedUrl =
+"{$location.pathname}{$location.search}"` с format-правилом `RemoveUrlParams`
+(`props: ["first", "rows", "search"]` — универсальное правило движка,
+data-format-reference §9: снимок в LS без пагинации и поиска; живой URL не
+трогается — deep-link остаётся полным) → `setToLocalStorage` с ключом
 `pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}` —
-весь URL целиком, без перечисления полей и без условий; кнопка сброса
-появляется сразу после первого изменения. «Сбросить сохранённое состояние»
+весь URL целиком (кроме исключённых правилом параметров), без перечисления
+полей «что сохранять» и без условий; кнопка сброса
+появляется сразу после первого изменения. Restore ведёт на зачищенный URL —
+SSR восстанавливает фильтры и сортировку, пагинация стартует с первой
+страницы, поиск пуст. «Сбросить сохранённое состояние»
 (`pi pi-filter-slash`, `visible: "@state.savedUrl"`): `removeFromLocalStorage`,
 `savedUrl=""`, `navigate` на чистый `{$location.pathname}` — SSR отдаёт
 дефолт, `state.receipts.*` (фильтры, сортировка, пагинация, поиск)

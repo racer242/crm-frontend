@@ -10,7 +10,7 @@ FormatEngine — модуль для форматирования данных �
 
 **Ключевые возможности:**
 
-- 9 типов форматирования (Date, Time, Number, Currency, RelativeTime, List, Plural, RemoveProps, PopIfHasNullProps)
+- 10 типов форматирования (Date, Time, Number, Currency, RelativeTime, List, Plural, RemoveProps, PopIfHasNullProps, RemoveUrlParams)
 - 5 функций Intl API (DateTimeFormat, NumberFormat, RelativeTimeFormat, ListFormat, PluralRules)
 - Поддержка вложенных свойств (`data.amount`, `items.price`)
 - Fallback на `en-US` при ошибке создания форматтера
@@ -66,6 +66,7 @@ interface FormatRule {
 | `Plural`            | Правила множественных чисел          |
 | `RemoveProps`       | Удаление свойств из объекта/массива  |
 | `PopIfHasNullProps` | Фильтрация массива по null свойствам |
+| `RemoveUrlParams`   | Удаление query-параметров из URL-строки |
 
 ### FormatFunc
 
@@ -568,6 +569,68 @@ const label = categories[category];
 
 ---
 
+## 9. RemoveUrlParams — удаление query-параметров из URL-строки
+
+Удаляет перечисленные query-параметры из URL-строки. Как и `RemoveProps`/`PopIfHasNullProps`, не использует Intl API. Работает со скалярным строковым значением (правило с `prop: "value"` применяется к примитиву напрямую в `CommandExecutor.applyFormatToValue`).
+
+### Поведение
+
+| Входное значение          | Результат                                                        |
+| ------------------------- | ---------------------------------------------------------------- |
+| Не строка (число, null…)  | Возвращается без изменений                                       |
+| Строка без `?`            | Возвращается без изменений                                       |
+| Строка с `?`              | Query-часть (между `?` и `#` или концом) очищается от перечисленных параметров; путь и якорь не трогаются |
+| Query опустела            | `?` убирается                                                    |
+| Ни один параметр не найден| Строка возвращается как есть                                     |
+
+### Параметры
+
+`params` — объект с полем `props` — массив имён query-параметров. Параметры сравниваются по ключу (часть до первого `=`), удаляются **все** вхождения; параметр без значения (`?first`) тоже удаляется. Значения URL-кодированы (сырых `&` внутри значений нет), поэтому разбиение query по `&` безопасно.
+
+### Примеры
+
+```json
+{
+  "prop": "value",
+  "type": "RemoveUrlParams",
+  "func": "DateTimeFormat",
+  "params": { "props": ["first", "rows", "search"] }
+}
+// "/mgmt/receipts?filters=%5B%5D&first=20&rows=10&sortField=updated_at&search=abc"
+// → "/mgmt/receipts?filters=%5B%5D&sortField=updated_at"
+// "/mgmt/receipts?first=2"
+// → "/mgmt/receipts" (query опустела — "?" убирается)
+// "/x?a=1&first&b=2"
+// → "/x?a=1&b=2" (параметр без значения тоже удаляется)
+// "/x?a=1&rows=2#sec"
+// → "/x?a=1#sec" (якорь не трогается)
+// "/x?a=1&b=2"
+// → "/x?a=1&b=2" (ни один не найден — строка как есть)
+```
+
+### Применение в командах
+
+Снимок состояния страницы «Модерация чеков» в localStorage сохраняется без пагинации и поиска — живой URL (deep-link) при этом не меняется:
+
+```json
+{
+  "type": "setProperty",
+  "params": {
+    "target": "state.savedUrl",
+    "value": "{$location.pathname}{$location.search}",
+    "format": [
+      {
+        "prop": "value",
+        "type": "RemoveUrlParams",
+        "params": { "props": ["first", "rows", "search"] }
+      }
+    ]
+  }
+}
+```
+
+---
+
 ## API FormatEngine
 
 ### Класс
@@ -608,3 +671,4 @@ class FormatEngine {
 | `Plural`            | `PluralRules`        | number               | string    | `"one"`, `"few"`, `"many"` |
 | `RemoveProps`       | _(не используется)_  | object, array        | object    | `{ id: 1 }` (без `secret`) |
 | `PopIfHasNullProps` | _(не используется)_  | array                | array     | `[{ email: "a@b.com" }]`   |
+| `RemoveUrlParams`   | _(не используется)_  | string (URL)         | string    | `"/x?a=1"` (без `rows=2`)  |

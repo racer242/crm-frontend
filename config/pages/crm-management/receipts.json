@@ -155,7 +155,14 @@
             "type": "setProperty",
             "params": {
               "target": "state.savedUrl",
-              "value": "{$location.pathname}{$location.search}"
+              "value": "{$location.pathname}{$location.search}",
+              "format": [
+                {
+                  "prop": "value",
+                  "type": "RemoveUrlParams",
+                  "params": { "props": ["first", "rows", "search"] }
+                }
+              ]
             }
           },
           {

@@ -673,6 +673,28 @@ check(
     ["{$state.pageStateKey}", "{$state.savedUrl}", false],
   ],
 );
+// снимок URL зачищается универсальным format-правилом RemoveUrlParams:
+// first/rows/search не попадают в LS; живой URL (mergeUrlParams) не трогается
+check(
+  "page: setProperty savedUrl — format RemoveUrlParams [first, rows, search]",
+  (() => {
+    const cmds = page.shortcuts.requestReceipts.params.commands;
+    const saved = cmds.find(
+      (c) => c.type === "setProperty" && c.params.target === "state.savedUrl",
+    );
+    return [saved.params.value, saved.params.format];
+  })(),
+  [
+    "{$location.pathname}{$location.search}",
+    [
+      {
+        prop: "value",
+        type: "RemoveUrlParams",
+        params: { props: ["first", "rows", "search"] },
+      },
+    ],
+  ],
+);
 check(
   "page: setToLocalStorage в конфиге ровно один — в requestReceipts",
   (pageRaw.match(/"setToLocalStorage"/g) || []).length,
