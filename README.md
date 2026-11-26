@@ -254,18 +254,10 @@ dataInit/фиды из сохранённой query-строки. Тостов �
 только строка поиска `flex-1 min-w-0`) с опциями из
 `moderation_quick_options`/`fns_quick_options` (строит response-адаптер
 из мета фильтров списка + словари §4.1/§4.2 `CRM-бэкенд API модерации
-чеков.md`, opts в форме кодов или русских имён). Проводка выбора
-дропдаунов (обновление 26.11.26): `value` из
-`@state.receipts.moderation_quick`/`fns_quick`, `onChange` →
-`setProperty` → `requestReceipts`; параметры `moderation_quick`/`fns_quick`
-едут в `sendRequest.data`, request-адаптер `mgmt.receipts.get.request`
-подмешивает коды дропдаунов в те же панельные фильтры (вариант Б:
-`mergeQuickFilters`/`attachQuick`, валидация по словарю, дедуп), а
-response-адаптер синхронизирует значения дропдаунов с эхо применённых
-фильтров (`quickStatusValue` в `_shared.js`) — после любого ответа,
-включая SSR-восстановление URL, дропдаун отражает фактический фильтр
-(единая модель с панелью и чипами; в URL выбор попадает через эхо-фильтры,
-отдельных URL-параметров у дропдаунов нет). Request-адаптер
+чеков.md`, opts в форме кодов или русских имён). Проводка выбора дропдаунов
+в запрос (параметры `moderation_quick`/`fns_quick`) удалена: дропдауны
+оставлены как UI без `onChange`/`value` до отдельного решения — выбор
+статусов сейчас через панель фильтров/чипы (request-адаптер
 `mgmt.receipts.get.request` конвертирует boolean-массивы панели по позициям
 opts в коды §4.1/§4.2 — `optionsFilterToCodes` в `_shared.js` — и приводит
 `first`/`rows`/`sortOrder` из URL-строк к числам).

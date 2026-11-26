@@ -632,33 +632,3 @@ function quickStatusOptions(filters, filterId, dict) {
     .map((row) => ({ ...row }));
 }
 
-/**
- * Выбранный код быстрого дропдауна статусов из мета фильтров списка
- * (эхо применённых фильтров): первый код фильтра, валидный по словарю
- * §4.1/§4.2. Фильтра нет или значение пусто → "". Значение бывает строкой
- * или массивом (мульти-выбор панели) — берётся первая валидная позиция,
- * регистр не учитывается. Используется response-адаптером списка для
- * синхронизации значения дропдауна с фактическим фильтром (панель, чипы,
- * URL-восстановление — единая модель).
- */
-function quickStatusValue(filters, filterId, dict) {
-  const filter = (Array.isArray(filters) ? filters : []).find(
-    (item) => item && item.id === filterId,
-  );
-  const raw = filter ? filter.value : null;
-  const list = Array.isArray(raw)
-    ? raw
-    : raw !== undefined && raw !== null && raw !== ""
-      ? [raw]
-      : [];
-  for (const item of list) {
-    const needle = String(item).trim().toLowerCase();
-    if (!needle) continue;
-    const row = dict.find(
-      (r) => r.id === needle || r.name.toLowerCase() === needle,
-    );
-    if (row) return row.id;
-  }
-  return "";
-}
-

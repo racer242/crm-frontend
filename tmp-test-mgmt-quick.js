@@ -1,19 +1,14 @@
 // tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальное
-// автосохранение URL + проводка быстрых дропдаунов статусов):
-//  1) _shared.js — словари §4.1/§4.2 + optionsFilterToCodes +
-//     quickStatusOptions/quickStatusValue;
+// автосохранение URL + дропдауны статусов):
+//  1) _shared.js — словари §4.1/§4.2 + optionsFilterToCodes + quickStatusOptions;
 //  2) mgmt.receipts.get.response.js — moderation_quick_options/fns_quick_options
-//     из мета фильтров (opts коды/русские/нет фильтра), updated_at проходит,
-//     значения дропдаунов (moderation_quick/fns_quick) синхронизируются с эхо
-//     применённых фильтров;
+//     из мета фильтров (opts коды/русские/нет фильтра), updated_at проходит;
 //  3) mgmt.receipts.get.request.js — boolean-массивы панели → коды §5.1,
-//     быстрые дропдауны подмешиваются в те же фильтры (вариант Б), строки
-//     URL-параметров → числа, пустые отбрасываются, retail_chain не тронут,
-//     SSR JSON-строка фильтров;
+//     строки URL-параметров → числа, пустые отбрасываются, retail_chain не
+//     тронут, SSR JSON-строка фильтров;
 //  4) receipts.json — универсальная схема: requestReceipts сохраняет URL в LS,
 //     onLoad переходит на сохранённый URL, сброс = LS + navigate на чистый URL,
-//     дропдауны статусов проводятся (value + onChange → state.receipts.*_quick
-//     → requestReceipts), condition только внутри params.
+//     дропдауны статусов оставлены без проводки, condition только внутри params.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -49,7 +44,7 @@ const SH = (() => {
   vm.createContext(ctx);
   vm.runInContext(
     SHARED +
-      "\n;__probe = { MODERATION_STATUS_DICT, FNS_STATUS_DICT, optionsFilterToCodes, quickStatusOptions, quickStatusValue };",
+      "\n;__probe = { MODERATION_STATUS_DICT, FNS_STATUS_DICT, optionsFilterToCodes, quickStatusOptions };",
     ctx,
   );
   return ctx.__probe;
@@ -143,43 +138,6 @@ check(
   SH.quickStatusOptions([{ id: "moderation_status", type: "options" }], "moderation_status", SH.MODERATION_STATUS_DICT),
   MOD_DICT,
 );
-check(
-  "shared: quickStatusValue — кодовый массив → первый код",
-  SH.quickStatusValue(
-    [{ id: "moderation_status", value: ["pending", "approved"] }],
-    "moderation_status",
-    SH.MODERATION_STATUS_DICT,
-  ),
-  "pending",
-);
-check(
-  "shared: quickStatusValue — русское имя в эхо → код",
-  SH.quickStatusValue(
-    [{ id: "fns_status", value: ["Чек корректный"] }],
-    "fns_status",
-    SH.FNS_STATUS_DICT,
-  ),
-  "correct",
-);
-check(
-  "shared: quickStatusValue — скаляр (строка) → код",
-  SH.quickStatusValue(
-    [{ id: "moderation_status", value: "Одобрен" }],
-    "moderation_status",
-    SH.MODERATION_STATUS_DICT,
-  ),
-  "approved",
-);
-check(
-  "shared: quickStatusValue — без значения/фильтра → пусто",
-  [
-    SH.quickStatusValue([{ id: "moderation_status", value: undefined }], "moderation_status", SH.MODERATION_STATUS_DICT),
-    SH.quickStatusValue([{ id: "moderation_status", value: [] }], "moderation_status", SH.MODERATION_STATUS_DICT),
-    SH.quickStatusValue([], "moderation_status", SH.MODERATION_STATUS_DICT),
-    SH.quickStatusValue([{ id: "moderation_status", value: ["unknown"] }], "moderation_status", SH.MODERATION_STATUS_DICT),
-  ],
-  ["", "", "", ""],
-);
 // ───────────────────── response: опции дропдаунов + updated_at ─────────────────────
 const receiptListResponse = loadAdapter("config/adapters/mgmt.receipts.get.response.js");
 const SERVER_PAYLOAD = {
@@ -254,42 +212,6 @@ check(
     receiptListResponse({ ...SERVER_PAYLOAD, filters: undefined }).fns_quick_options.length,
   ],
   [5, 4],
-);
-// ───────── response: значения дропдаунов синхронизируются с эхо фильтров ─────────
-check(
-  "response: эхо без выбора → moderation_quick/fns_quick = \"\"",
-  [listResult.moderation_quick, listResult.fns_quick],
-  ["", ""],
-);
-check(
-  "response: эхо с выбором moderation_status → moderation_quick = код",
-  receiptListResponse({
-    ...SERVER_PAYLOAD,
-    filters: SERVER_PAYLOAD.filters.map((f) =>
-      f.id === "moderation_status" ? { ...f, value: ["approved"] } : f,
-    ),
-  }).moderation_quick,
-  "approved",
-);
-check(
-  "response: эхо fns_status (русское имя) → fns_quick = код",
-  receiptListResponse({
-    ...SERVER_PAYLOAD,
-    filters: SERVER_PAYLOAD.filters.map((f) =>
-      f.id === "fns_status" ? { ...f, value: ["Ожидает ФНС"] } : f,
-    ),
-  }).fns_quick,
-  "wait",
-);
-check(
-  "response: эхо мульти-выбора панели → moderation_quick = первый код",
-  receiptListResponse({
-    ...SERVER_PAYLOAD,
-    filters: SERVER_PAYLOAD.filters.map((f) =>
-      f.id === "moderation_status" ? { ...f, value: ["rejected", "suspended"] } : f,
-    ),
-  }).moderation_quick,
-  "rejected",
 );
 // ───────────── request: коды §5.1, SSR-строки, пагинация ─────────────
 const receiptListRequest = loadAdapter("config/adapters/mgmt.receipts.get.request.js");
@@ -379,73 +301,6 @@ check(
   [],
 );
 
-// h) быстрый дропдаун без панельного выбора → создаёт фильтр
-check(
-  "request: quick approved без панели → moderation_status ['approved']",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(undefined, undefined),
-    moderation_quick: "approved",
-  }).filters.find((f) => f.id === "moderation_status").value,
-  ["approved"],
-);
-
-// i) быстрый дропдаун + панель → код дропдауна добавляется в массив (дедуп)
-check(
-  "request: quick approved + панель pending → ['pending','approved']",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([true, false, false, false, false], undefined),
-    moderation_quick: "approved",
-  }).filters.find((f) => f.id === "moderation_status").value,
-  ["pending", "approved"],
-);
-
-// j) быстрый дропдаун fns_status → отдельный фильтр
-check(
-  "request: quick fns wait → fns_status ['wait']",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(undefined, undefined),
-    fns_quick: "wait",
-  }).filters.find((f) => f.id === "fns_status").value,
-  ["wait"],
-);
-
-// k) пустой/мусорный выбор дропдауна ничего не меняет
-check(
-  "request: quick пустой/мусорный → фильтры без изменений (retail_chain остаётся)",
-  [
-    receiptListRequest({
-      first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-      filters: baseFilters(undefined, undefined),
-      moderation_quick: "",
-    }).filters,
-    receiptListRequest({
-      first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-      filters: baseFilters(undefined, undefined),
-      moderation_quick: "hack",
-      fns_quick: null,
-    }).filters,
-  ],
-  [
-    [{ id: "retail_chain", value: [false, true] }],
-    [{ id: "retail_chain", value: [false, true] }],
-  ],
-);
-
-// l) сброс дропдауна (null от showClear) при пустой панели → статусных фильтров нет
-check(
-  "request: quick null (showClear) → без статусных фильтров",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(undefined, undefined),
-    moderation_quick: null,
-    fns_quick: null,
-  }).filters,
-  [{ id: "retail_chain", value: [false, true] }],
-);
-
 // ───────────── страница: универсальное автосохранение URL в localStorage ─────────────
 const pageRaw = fs.readFileSync(
   path.join(ROOT, "config/pages/crm-management/receipts.json"),
@@ -471,7 +326,7 @@ function findComponent(node, id) {
   return null;
 }
 
-// state: savedUrl на месте, легаси-поля удалены; quick-значения живут в state.receipts
+// state: savedUrl на месте, легаси-поля удалены (включая quick-параметры)
 check(
   "page: state.savedUrl/restoreUrl = \"\", легаси-поля удалены",
   (() => {
@@ -488,11 +343,6 @@ check(
   })(),
   ["", "", false, false, false, false, false],
 );
-check(
-  "page: state.receipts.moderation_quick/fns_quick инициализированы пусто",
-  [page.state.receipts.moderation_quick, page.state.receipts.fns_quick],
-  ["", ""],
-);
 
 // шортката savePageState больше нет
 check("page: шорткат savePageState удалён", page.shortcuts.savePageState, undefined);
@@ -504,19 +354,15 @@ check(
   ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
 check(
-  "page: sendRequest data — quick-значения из state.receipts",
+  "page: sendRequest data без moderation_quick/fns_quick",
   (() => {
     const data = page.shortcuts.requestReceipts.params.commands[0].params.data;
-    return [
-      data.moderation_quick,
-      data.fns_quick,
-      Object.keys(data),
-    ];
+    return ["moderation_quick" in data, "fns_quick" in data, Object.keys(data)];
   })(),
   [
-    "{$state.receipts.moderation_quick}",
-    "{$state.receipts.fns_quick}",
-    ["event", "first", "rows", "sortField", "sortOrder", "search", "filters", "moderation_quick", "fns_quick"],
+    false,
+    false,
+    ["event", "first", "rows", "sortField", "sortOrder", "search", "filters"],
   ],
 );
 check(
@@ -660,40 +506,20 @@ check(
     ],
   ],
 );
-// дропдауны статусов проводятся: value из state.receipts + onChange → state → запрос
+// дропдауны статусов оставлены, но без проводки (без value и onChange)
 check(
-  "page: дропдауны статусов — value + onChange → setProperty → requestReceipts",
+  "page: дропдауны статусов — боксы на месте, проводка удалена",
   (() => {
     const mod = findComponent(page.sections, "receiptsModerationQuickFilter");
     const fns = findComponent(page.sections, "receiptsFnsQuickFilter");
-    const mapChain = (comp) => {
-      const cmds = comp.events.find((e) => e.type === "onChange").commands;
-      return [
-        comp.props.value,
-        cmds.map((c) =>
-          typeof c === "string"
-            ? c
-            : [c.type, c.params.source, c.params.target].join("|"),
-        ),
-      ];
-    };
-    return [mapChain(mod), mapChain(fns)];
+    return [
+      [!!mod, mod.componentType, mod.props.options, "value" in mod.props, !("events" in mod)],
+      [!!fns, fns.componentType, fns.props.options, "value" in fns.props, !("events" in fns)],
+    ];
   })(),
   [
-    [
-      "@state.receipts.moderation_quick",
-      [
-        "setProperty|event.value|state.receipts.moderation_quick",
-        "requestReceipts",
-      ],
-    ],
-    [
-      "@state.receipts.fns_quick",
-      [
-        "setProperty|event.value|state.receipts.fns_quick",
-        "requestReceipts",
-      ],
-    ],
+    [true, "Dropdown", "@state.moderation_quick_options", false, true],
+    [true, "Dropdown", "@state.fns_quick_options", false, true],
   ],
 );
 
