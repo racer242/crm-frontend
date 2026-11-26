@@ -547,8 +547,7 @@ function isActsSortable(column) {
  *    фильтров списка + этих словарей;
  *  - mgmt.receipts.get.request.js — boolean-массив панели фильтров
  *    (позиции opts, контракт FiltersPanel) конвертируется в кодовый массив
- *    значения запроса §5.1 ({"id": "moderation_status", "value": ["pending"]}),
- *    выбранный в дропдауне код подмешивается в тот же массив.
+ *    значения запроса §5.1 ({"id": "moderation_status", "value": ["pending"]}).
  */
 const MODERATION_STATUS_DICT = [
   { id: "pending", name: "На модерации" },

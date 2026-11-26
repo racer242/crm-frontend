@@ -345,10 +345,10 @@
                       {
                         "type": "navigate",
                         "params": {
-                          "url": "/mgmt/receipts/{$event.result.receipt_id}"
-                        },
-                        "condition": {
-                          "value": "{$event.result.receipt_id}"
+                          "url": "/mgmt/receipts/{$event.result.receipt_id}",
+                          "condition": {
+                            "value": "{$event.result.receipt_id}"
+                          }
                         }
                       }
                     ],
@@ -361,10 +361,10 @@
                           "severity": "error"
                         }
                       }
-                    ]
-                  },
-                  "condition": {
-                    "value": "{$state.goNextReceipt}"
+                    ],
+                    "condition": {
+                      "value": "{$state.goNextReceipt}"
+                    }
                   }
                 },
                 {
@@ -378,9 +378,11 @@
                 "requestProducts",
                 {
                   "type": "refresh",
-                  "condition": {
-                    "value": "{$state.goNextReceipt}",
-                    "not": true
+                  "params": {
+                    "condition": {
+                      "value": "{$state.goNextReceipt}",
+                      "not": true
+                    }
                   }
                 }
               ],

@@ -422,9 +422,9 @@ UI-компонент PrimeReact.
 ### Сохранение состояния страницы в localStorage (обновление 12.10.26)
 
 Кнопки «Сохранить» / «Загрузить» рядом с «Обновить» на страницах списков
-(`users` / `receipts` / `user-receipts` / модерация чеков
-`crm-management/receipts.json`) — целиком конфигурация поверх команд движка
-(localStorage + URL/refresh):
+(`users` / `receipts` / `user-receipts`) — целиком конфигурация поверх команд
+движка (localStorage + URL/refresh); «Модерация чеков» переведена на
+автосохранение URL — см. ниже:
 
 1. В `state` страницы — `pageStateKey: ""` и `savedQuery: ""`.
 2. `events.onLoad` страницы (исполняются на клиенте): `setProperty` собирает
@@ -453,91 +453,70 @@ UI-компонент PrimeReact.
 `setToLocalStorage` сериализуются в JSON, `getFromLocalStorage` парсит их
 обратно (как макрос `{$localStorage.*}`).
 
-#### Автосохранение на «Модерации чеков» (обновление 25.11.26, вариант Б)
+#### Автосохранение URL на «Модерации чеков» (обновление 26.11.26)
 
-На странице модерации чеков (`crm-management/receipts.json`) та же механика
-переведена на автосохранение — кнопки «Сохранить»/«Загрузить» заменены одной
-кнопкой сброса:
+На странице модерации чеков (`crm-management/receipts.json`) сохранение
+состояния — универсальная URL-схема без перечисления полей:
 
-1. `state`: прежние `pageStateKey`/`savedQuery` + `restoreReady: false`,
-   `moderation_quick: ""`, `fns_quick: ""`,
+1. `state`: `pageStateKey: ""`, `savedUrl: ""`,
    `moderation_quick_options: []`, `fns_quick_options: []`.
-2. Автосохранение — единый шорткат `savePageState` (последовательность).
-   Сначала собирается флаг `state.pageHasSelection` OR-цепочкой условных
-   `setProperty` (у команд нет вложенных условий, поэтому OR — это
-   `pageHasSelection=false`, затем `=true` с четырьмя `condition`:
-   `{$state.receipts.filters.length}` — непустые фильтры,
-   `{$state.receipts.sortField}` — задана сортировка,
-   `{$state.moderation_quick}`/`{$state.fns_quick}` — выбран быстрый
-   дропдаун; число `filters.length` и булевы значения проходят через
-   single-macro `apply` с сохранением типа, условие команды — нативная
-   truthiness, `not: true` инвертирует). При непустом выборе
-   (`condition {$state.pageHasSelection}`) выполняются `setToLocalStorage`
-   с ключом `pageState_…` и **объектом**
-   `{has_state: true, filters, sortField, sortOrder, moderation_quick,
-   fns_quick}` (фильтры полный FilterItem[] с opts; поиск и пагинация не
-   сохраняются; макросы `{$state.*}` внутри объекта резолвятся рекурсивно,
-   типы сохраняются) и `setProperty state.savedQuery` с тем же объектом,
-   чтобы кнопка сброса появлялась без перезагрузки. При пустом выборе
-   (`not: true`) — наоборот: `removeFromLocalStorage` + `savedQuery=""`
-   (после полной очистки фильтров ни restore, ни тост не выполняются).
-   Шорткат вызывается строкой-ссылкой из пяти мест: чипы
-   (`ActiveFiltersBar.onChange`), панель фильтров (`FiltersPanel.onChange`),
-   оба быстрых дропдауна статусов (`onChange`), сортировка таблицы
-   (`onSort`); в `onSort`/`onPage` перед сохранением событие таблицы
-   пишется в state (`event.sortField/sortOrder/first/rows` →
-   `state.receipts.*` — движковый DataTable только диспатчит событие,
-   write-back делает конфиг, иначе сохранение и `mergeUrlParams` получали
-   предыдущие значения); после каждого вызова — шорткат `requestReceipts`
-   (в панели — ещё и `toggleProperty filtersVisible`).
-3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) видна при
-   наличии сохранения — `visible` как calc-выражение
-   `equals(@state.savedQuery.has_state, true)`; появляется сразу после
-   первого изменения (см. п.2) и скрывается при полной очистке выбора.
-   Клик — детерминированный клиентский сброс без navigate:
-   `removeFromLocalStorage` → `setProperty state.savedQuery=""` → очистка
-   `moderation_quick`/`fns_quick`/`receipts.filters`/`receipts.sortField`/
-   `receipts.sortOrder`/`receipts.first`/`receipts.search` → шорткат
-   `requestReceipts` (перепрос дефолтных данных; `mergeUrlParams` даёт
-   чистый URL). Раньше кнопка делала `navigate` на чистый `/mgmt/receipts`:
-   RSC-перезапуск обновлял через фидовое `mergeState` только `state.receipts`
-   (быстрые дропдауны и `savedQuery` фид не трогает), а при уже чистом URL
-   navigate дедуплицировался Next.js и не происходил вовсе.
-4. Восстановление — `events.onLoad`: после `getFromLocalStorage` →
-   `state.savedQuery` собирается флаг `state.restoreReady` (AND из двух
-   условий — «URL-поиск пуст» и «сохранение есть»; у команд нет вложенных
-   условий, поэтому AND собран цепочкой: `setProperty restoreReady=true`
-   с `condition {value: "{$location.search}", not: true}`, затем
-   `setProperty restoreReady={$state.savedQuery.has_state}` с
-   `condition {$state.restoreReady}`). При `restoreReady` выполняются
-   `setProperty` фильтров/сортировки/дропдаунов из `savedQuery`, инлайн
-   `sendRequest` + `mergeUrlParams` (копия тела шортката `requestReceipts`:
-   PageRenderer исполняет onLoad-команды напрямую, без резолва строк-шорткатов
-   через `page.shortcuts`) и тост. Deep-link с `?search=…` (быстрый переход
-   с карточки чека) приоритетен — при непустом URL-поиске восстановление не
-   выполняется.
+2. Автосохранение — последние две команды шортката `requestReceipts`
+   (после `sendRequest` и `mergeUrlParams`, т.е. когда URL уже обновлён
+   pushState'ом): `setProperty state.savedUrl =
+   "{$location.pathname}{$location.search}"` → `setToLocalStorage`
+   (`key: "{$state.pageStateKey}"`,
+   `value: "{$state.savedUrl}"`). Никаких условий и флагов: сохраняется
+   весь URL целиком при любом изменении (чипы, панель, сортировка,
+   пагинация, поиск), кнопка сброса появляется сразу после первого
+   изменения. Location-макросы читаются заново на каждую команду
+   (`createExtraSources`), поэтому `savedUrl` всегда актуален.
+3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) —
+   `visible: "@state.savedUrl"` (строковый биндинг — truthiness). Клик:
+   `removeFromLocalStorage` → `savedUrl=""` → `navigate
+   {$location.pathname}` (чистый URL — реальная RSC-навигация, т.к. после
+   любого изменения URL содержит параметры; SSR отдаёт дефолт, а
+   `state.receipts.*` перезаписывается мерджем результата фида — фильтры/
+   сортировка/пагинация/поиск сбрасываются). При уже чистом URL navigate
+   дедуплицируется — безвредно (клиентский state и так дефолтный).
+4. Восстановление — `events.onLoad`, ровно 3 команды (PageRenderer исполняет
+   onLoad-команды напрямую, без резолва строк-шорткатов — все команды
+   объекты): `setProperty pageStateKey` → `getFromLocalStorage`
+   (`target: state.savedUrl`; сохранения нет — target не трогается) →
+   `navigate "{$state.savedUrl}"` с условием `{$state.savedUrl}` ВНУТРИ
+   `params` (пусто — переход пропускается). Дальше работает существующий
+   deep-link-механизм: SSR пересчитывает dataInit/фиды из сохранённой
+   query-строки (§ dataInit), свежий `initialDataFeed` применяется
+   re-apply-эффектом. Повторный navigate на тот же URL дедуплицируется
+   Next.js — зацикливания нет.
 
-Примечание (dev): React StrictMode в dev-режиме дважды исполняет эффект
-монтирования — `events.onLoad` выполняется дважды, поэтому тост
-«Сохранённое состояние восстановлено» показывается два раза и restore-запрос
-уходит дважды (idempotentно — второй прогон перезаписывает state теми же
-данными). В production-сборке исполнение одинарное.
+Конвенция размещения условия: `condition` читается только из `params`
+команды — `executeCommand` принимает `cmd.params`, а `executeSequence` /
+`PageRenderer` / callback-массивы `sendRequest` передают именно его;
+`condition` на уровне команды (рядом с `params`) молча игнорируется.
+Формы: объект `{value, not}` или строка внутри `params` (как в тосте
+`btnApply` карточки чека). На странице все условия — внутри `params`.
 
-Рядом с поиском — два быстрых дропдауна статусов (задача 6 ТЗ «Обновление
-эндпоинтов чеков», вариант Б): «Статус модерации» и «Статус ФНС» —
-`Dropdown` с `options: @state.moderation_quick_options` /
+React StrictMode в dev-режиме дважды исполняет эффект монтирования —
+`onLoad` выполняется дважды, оба navigate дедуплицируются; в
+production-сборке исполнение одинарное.
+
+Рядом с поиском — два быстрых дропдауна статусов: «Статус модерации» и
+«Статус ФНС» — `Dropdown` с `options: @state.moderation_quick_options` /
 `@state.fns_quick_options` (`{id, name}` — словари §4.1/§4.2), `showClear`.
 Response-адаптер `mgmt.receipts.get.response` строит опции из мета фильтров
 списка (`opts` могут быть кодами или русскими именами — сопоставляются оба
 варианта, без фильтра — полный словарь; хелпер `quickStatusOptions` в
-`_shared.js`). Request-адаптер `mgmt.receipts.get.request` подмешивает
-выбранный код в панельный фильтр: options-фильтры `moderation_status`/
-`fns_status` конвертируются из boolean-массива панели (позиции opts,
-контракт FiltersPanel) в кодовый массив значения запроса §5.1
+`_shared.js`). Проводка выбора дропдаунов в запрос (параметры
+`moderation_quick`/`fns_quick` и их подмешивание в панельные фильтры) удалена
+— дропдауны оставлены как UI без `onChange`/`value` до отдельного решения;
+выбор статусов — через панель фильтров/чипы. Request-адаптер
+`mgmt.receipts.get.request` конвертирует options-фильтры `moderation_status`/
+`fns_status` из boolean-массива панели (позиции opts, контракт FiltersPanel)
+в кодовый массив значения запроса §5.1
 (`{"id": "moderation_status", "value": ["pending"]}` — хелпер
-`optionsFilterToCodes` в `_shared.js`), код дропдауна добавляется в тот же
-массив с дедупом (нет фильтра — создаётся; пустые массивы в запрос не
-попадают; панель при открытии видит выбор дропдауна). Словари §4.1/§4.2
+`optionsFilterToCodes` в `_shared.js`), отбрасывает пустые кодовые массивы
+и приводит `first`/`rows`/`sortOrder` (строки из URL-параметров SSR
+dataFeed) к числам. Словари §4.1/§4.2
 (`MODERATION_STATUS_DICT`/`FNS_STATUS_DICT`) живут в `_shared.js`.
 
 #### «Применить и перейти к следующему» (задача 3 ТЗ, обновление 25.11.26)

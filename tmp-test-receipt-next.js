@@ -143,12 +143,12 @@ const nextGet = onSuccess.find(
     c.params.url.indexOf("/next/pending") >= 0,
 );
 check(
-  "saveReceipt: next-GET в onSuccess (url, target, condition goNextReceipt)",
+  "saveReceipt: next-GET в onSuccess (url, target, condition goNextReceipt внутри params)",
   nextGet && {
     url: nextGet.params.url,
     method: nextGet.params.method,
     target: nextGet.params.target,
-    condition: nextGet.condition,
+    condition: nextGet.params.condition,
   },
   {
     url:
@@ -164,7 +164,7 @@ check(
   nextNavigate && {
     type: nextNavigate.type,
     url: nextNavigate.params.url,
-    condition: nextNavigate.condition,
+    condition: nextNavigate.params.condition,
   },
   {
     type: "navigate",
@@ -188,8 +188,8 @@ check(
 );
 const refreshCmd = onSuccess.find((c) => c.type === "refresh");
 check(
-  "saveReceipt: refresh пропускается при переходе (not goNextReceipt)",
-  refreshCmd && refreshCmd.condition,
+  "saveReceipt: refresh пропускается при переходе (not goNextReceipt, внутри params)",
+  refreshCmd && refreshCmd.params.condition,
   { value: "{$state.goNextReceipt}", not: true },
 );
 // GET шапки и requestProducts не задеты (идут после next-GET)
@@ -391,8 +391,8 @@ const resolvedNextGet = resolvedPatch.params.onSuccess.find(
     c.params.url.indexOf("/next/pending") >= 0,
 );
 check(
-  "resolve: condition next-GET переживает резолв",
-  resolvedNextGet && resolvedNextGet.condition,
+  "resolve: condition next-GET переживает резолв (внутри params)",
+  resolvedNextGet && resolvedNextGet.params.condition,
   { value: "{$state.goNextReceipt}" },
 );
 check(

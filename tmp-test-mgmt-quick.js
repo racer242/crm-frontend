@@ -1,10 +1,14 @@
-// tmp-test-mgmt-quick.js — стенд задач 5–7 (список «Модерация чеков»):
+// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальное
+// автосохранение URL + дропдауны статусов):
 //  1) _shared.js — словари §4.1/§4.2 + optionsFilterToCodes + quickStatusOptions;
 //  2) mgmt.receipts.get.response.js — moderation_quick_options/fns_quick_options
 //     из мета фильтров (opts коды/русские/нет фильтра), updated_at проходит;
 //  3) mgmt.receipts.get.request.js — boolean-массивы панели → коды §5.1,
-//     подмешивание дропдаунов, дедуп, пустые отбрасываются, retail_chain не тронут,
-//     SSR JSON-строка фильтров.
+//     строки URL-параметров → числа, пустые отбрасываются, retail_chain не
+//     тронут, SSR JSON-строка фильтров;
+//  4) receipts.json — универсальная схема: requestReceipts сохраняет URL в LS,
+//     onLoad переходит на сохранённый URL, сброс = LS + navigate на чистый URL,
+//     дропдауны статусов оставлены без проводки, condition только внутри params.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -209,7 +213,7 @@ check(
   ],
   [5, 4],
 );
-// ───────────────────── request: коды §5.1 + merge дропдаунов ─────────────────────
+// ───────────── request: коды §5.1, SSR-строки, пагинация ─────────────
 const receiptListRequest = loadAdapter("config/adapters/mgmt.receipts.get.request.js");
 const MOD_OPTS = ["На модерации", "Одобрен", "Отклонен", "Отложен", "Запрос фото"];
 const FNS_OPTS = ["Не проверен", "Ожидает ФНС", "Не найден в ФНС", "Чек корректный"];
@@ -221,99 +225,68 @@ const baseFilters = (modValue, fnsValue) =>
     { id: "promo_products_amount", name: "Сумма акционных", type: "range", value: undefined },
   ].filter((f) => f.value !== undefined);
 
-// a) панель: boolean-массивы → коды; дропдаун подмешивается
+// a) панель: boolean-массивы → коды §5.1
 check(
-  "request: панель approved + дропдаун rejected → ['approved','rejected']",
+  "request: панель approved → ['approved'], retail_chain не тронут",
   receiptListRequest({
     first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
     filters: baseFilters([false, true, false, false, false], undefined),
-    moderation_quick: "rejected",
   }).filters,
   [
-    { id: "moderation_status", value: ["approved", "rejected"] },
+    { id: "moderation_status", value: ["approved"] },
     { id: "retail_chain", value: [false, true] },
   ],
 );
 
-// b) дропдаун без панельного фильтра → фильтр создаётся (append в конец списка)
-check(
-  "request: дропдауны pending/wait без панели → кодовые массивы",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(undefined, undefined),
-    moderation_quick: "pending", fns_quick: "wait",
-  }).filters,
-  [
-    { id: "retail_chain", value: [false, true] },
-    { id: "moderation_status", value: ["pending"] },
-    { id: "fns_status", value: ["wait"] },
-  ],
-);
-
-// c) кодовый массив из сохранённого URL + дедуп дропдауна
-check(
-  "request: кодовый массив + дубликат дропдауна → дедуп",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(["pending"], undefined),
-    moderation_quick: "pending",
-  }).filters.find((f) => f.id === "moderation_status").value,
-  ["pending"],
-);
-
-// d) ничего не выбрано → статусы не уходят, retail_chain не тронут
+// b) ничего не выбрано → статусы отброшены
 check(
   "request: всё пусто → статусы отброшены",
   receiptListRequest({
     first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
     filters: baseFilters([false, false, false, false, false], [false, false, false, false]),
-    moderation_quick: "", fns_quick: "",
   }).filters,
   [{ id: "retail_chain", value: [false, true] }],
 );
 
-// e) дропдаун очищен (null) — панельный выбор остаётся (позиция 3 = «Отложен»)
+// c) кодовый массив из восстановленного URL проходит как есть
 check(
-  "request: дропдаун null → панель без изменений",
+  "request: кодовый массив из URL → как есть",
   receiptListRequest({
     first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([false, false, false, true, false], undefined),
-    moderation_quick: null, fns_quick: null,
+    filters: baseFilters(["pending"], undefined),
   }).filters.find((f) => f.id === "moderation_status").value,
-  ["suspended"],
+  ["pending"],
 );
 
-// f) мусорный код дропдауна (сохранённое состояние) игнорируется
+// d) пустой кодовый массив статуса отбрасывается
 check(
-  "request: неизвестный код дропдауна → игнор",
+  "request: пустой кодовый массив статуса → отброшен",
   receiptListRequest({
     first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: [],
-    moderation_quick: "zzz",
+    filters: baseFilters([], []),
   }).filters,
-  [],
+  [{ id: "retail_chain", value: [false, true] }],
 );
 
-// g) SSR JSON-строка фильтров (URL) + дропдаун
+// e) SSR JSON-строка фильтров (URL) парсится
 check(
   "request: SSR JSON-строка фильтров → парсится и конвертится",
   receiptListRequest({
     first: 10, rows: 10, sortField: "updated_at", sortOrder: -1, search: "REC-1",
     filters: JSON.stringify(baseFilters([true, false, false, false, false], undefined)),
-    moderation_quick: "approved",
   }).filters,
   [
-    { id: "moderation_status", value: ["pending", "approved"] },
+    { id: "moderation_status", value: ["pending"] },
     { id: "retail_chain", value: [false, true] },
   ],
 );
 
-// h) пагинация/сортировка/поиск не задеты (регресс)
+// f) URL-строки пагинации/сортировки → числа + направление
 check(
-  "request: first/limit/sort/direction/search",
+  "request: first/rows/sortOrder из URL (строки) → first/limit/direction",
   (() => {
     const r = receiptListRequest({
-      first: 20, rows: 10, sortField: "updated_at", sortOrder: -1, search: "abc",
+      first: "20", rows: "10", sortField: "updated_at", sortOrder: "-1", search: "abc",
       filters: [],
     });
     return [r.first, r.limit, r.sort, r.direction, r.search];
@@ -321,86 +294,19 @@ check(
   [20, 10, "updated_at", "desc", "abc"],
 );
 
-// i) без quick-полей вовсе (старый вызов dataFeed SSR) — не падает
+// g) без фильтров вовсе (вызовы без filters) — не падает
 check(
-  "request: без moderation_quick/fns_quick (SSR dataFeed)",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([false, true, false, false, false], undefined),
-  }).filters.find((f) => f.id === "moderation_status").value,
-  ["approved"],
+  "request: без filters вовсе → []",
+  receiptListRequest({ first: 0, rows: 10 }).filters,
+  [],
 );
 
-// ───────────── страница: шорткат savePageState + вызовы + ширины ─────────────
+// ───────────── страница: универсальное автосохранение URL в localStorage ─────────────
 const pageRaw = fs.readFileSync(
   path.join(ROOT, "config/pages/crm-management/receipts.json"),
   "utf8",
 );
 const page = JSON.parse(pageRaw);
-
-const SAVE_VALUE = {
-  has_state: true,
-  filters: "{$state.receipts.filters}",
-  sortField: "{$state.receipts.sortField}",
-  sortOrder: "{$state.receipts.sortOrder}",
-  moderation_quick: "{$state.moderation_quick}",
-  fns_quick: "{$state.fns_quick}",
-};
-const sps = page.shortcuts.savePageState;
-const spsC = (i) => (sps ? sps.params.commands[i] : undefined);
-check(
-  "page: шорткат savePageState — флаг-цепочка (OR из 4 условий) + условные save/очистка",
-  sps && {
-    type: sps.type,
-    count: sps.params.commands.length,
-    flagReset: [spsC(0).type, spsC(0).params.target, spsC(0).params.value],
-    orConditions: [1, 2, 3, 4].map(
-      (i) => [spsC(i).params.target, spsC(i).params.value, spsC(i).condition.value],
-    ),
-    lsSave: [spsC(5).type, spsC(5).condition.value, spsC(5).params.value],
-    spSave: [spsC(6).type, spsC(6).params.target, spsC(6).condition.value],
-    lsClean: [spsC(7).type, spsC(7).condition],
-    spClean: [
-      spsC(8).type,
-      spsC(8).params.target,
-      spsC(8).params.value,
-      spsC(8).condition,
-    ],
-  },
-  {
-    type: "sequence",
-    count: 9,
-    flagReset: ["setProperty", "state.pageHasSelection", false],
-    orConditions: [
-      ["state.pageHasSelection", true, "{$state.receipts.filters.length}"],
-      ["state.pageHasSelection", true, "{$state.receipts.sortField}"],
-      ["state.pageHasSelection", true, "{$state.moderation_quick}"],
-      ["state.pageHasSelection", true, "{$state.fns_quick}"],
-    ],
-    lsSave: ["setToLocalStorage", "{$state.pageHasSelection}", SAVE_VALUE],
-    spSave: ["setProperty", "state.savedQuery", "{$state.pageHasSelection}"],
-    lsClean: [
-      "removeFromLocalStorage",
-      { value: "{$state.pageHasSelection}", not: true },
-    ],
-    spClean: [
-      "setProperty",
-      "state.savedQuery",
-      "",
-      { value: "{$state.pageHasSelection}", not: true },
-    ],
-  },
-);
-check(
-  "page: state.pageHasSelection инициализирован false",
-  page.state.pageHasSelection,
-  false,
-);
-check(
-  "page: setToLocalStorage в конфиге ровно один — в шорткате",
-  (pageRaw.match(/"setToLocalStorage"/g) || []).length,
-  1,
-);
 
 function findComponent(node, id) {
   if (Array.isArray(node)) {
@@ -419,25 +325,139 @@ function findComponent(node, id) {
   }
   return null;
 }
-const saveCalls = [
-  ["receiptsModerationQuickFilter", "onChange"],
-  ["receiptsFnsQuickFilter", "onChange"],
-  ["receiptsActiveFilterChips", "onChange"],
-  ["receiptsFilterDrawer", "onChange"],
-  ["receiptsTable", "onSort"],
-].map(([id, ev]) => {
-  const comp = findComponent(page.sections, id);
-  if (!comp) return "missing:" + id;
-  const cmds = (comp.events || []).find((e) => e.type === ev).commands;
-  return cmds.filter((c) => c === "savePageState").length;
-});
+
+// state: savedUrl на месте, легаси-поля удалены (включая quick-параметры)
 check(
-  "page: savePageState вызывается во всех 5 местах автосохранения",
-  saveCalls,
-  [1, 1, 1, 1, 1],
+  "page: state.savedUrl = \"\", легаси-поля удалены",
+  (() => {
+    const s = page.state;
+    return [
+      s.savedUrl,
+      "savedQuery" in s,
+      "restoreReady" in s,
+      "pageHasSelection" in s,
+      "moderation_quick" in s,
+      "fns_quick" in s,
+    ];
+  })(),
+  ["", false, false, false, false, false],
+);
+
+// шортката savePageState больше нет
+check("page: шорткат savePageState удалён", page.shortcuts.savePageState, undefined);
+
+// requestReceipts: [sendRequest, mergeUrlParams, setProperty savedUrl, setToLocalStorage]
+check(
+  "page: requestReceipts — отправка, URL, автосохранение URL в LS",
+  page.shortcuts.requestReceipts.params.commands.map((c) => c.type),
+  ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
 check(
-  "page: onSort/onPage — write-back event в state перед savePageState/requestReceipts",
+  "page: sendRequest data без moderation_quick/fns_quick",
+  (() => {
+    const data = page.shortcuts.requestReceipts.params.commands[0].params.data;
+    return ["moderation_quick" in data, "fns_quick" in data, Object.keys(data)];
+  })(),
+  [
+    false,
+    false,
+    ["event", "first", "rows", "sortField", "sortOrder", "search", "filters"],
+  ],
+);
+check(
+  "page: автосохранение — весь URL, без условий",
+  (() => {
+    const cmds = page.shortcuts.requestReceipts.params.commands;
+    return [
+      [cmds[2].params.target, cmds[2].params.value, "condition" in cmds[2].params],
+      [cmds[3].params.key, cmds[3].params.value, "condition" in cmds[3].params],
+    ];
+  })(),
+  [
+    ["state.savedUrl", "{$location.pathname}{$location.search}", false],
+    ["{$state.pageStateKey}", "{$state.savedUrl}", false],
+  ],
+);
+check(
+  "page: setToLocalStorage в конфиге ровно один — в requestReceipts",
+  (pageRaw.match(/"setToLocalStorage"/g) || []).length,
+  1,
+);
+
+// onLoad: ключ → чтение LS → navigate на сохранённый URL (условие внутри params)
+check(
+  "page: onLoad — переход на сохранённый URL",
+  (() => {
+    const cmds = page.events.find((e) => e.type === "onLoad").commands;
+    const nav = cmds[2];
+    return [
+      cmds.length,
+      [cmds[0].type, cmds[0].params.target],
+      [cmds[1].type, cmds[1].params.target],
+      [nav.type, nav.params.url, nav.params.condition],
+      "condition" in cmds[0].params,
+      "condition" in cmds[1].params,
+    ];
+  })(),
+  [
+    3,
+    ["setProperty", "state.pageStateKey"],
+    ["getFromLocalStorage", "state.savedUrl"],
+    ["navigate", "{$state.savedUrl}", { value: "{$state.savedUrl}" }],
+    false,
+    false,
+  ],
+);
+
+// конвенция движка: у команд нет условий на уровне команды — только внутри params
+check(
+  "page: нет условий на уровне команды (только внутри params)",
+  (() => {
+    const bad = [];
+    const walk = (node) => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      if (
+        typeof node.type === "string" &&
+        node.condition !== undefined &&
+        (node.params === undefined || node.params.condition === undefined)
+      ) {
+        bad.push(node.type);
+      }
+      Object.values(node).forEach(walk);
+    };
+    walk(page);
+    return bad;
+  })(),
+  [],
+);
+
+// цепочки событий: savePageState удалён отовсюду — сохранение только в requestReceipts
+check(
+  "page: savePageState удалён из всех событий",
+  (() => {
+    const ids = [
+      ["receiptsSearchInput", "onChange"],
+      ["receiptsActiveFilterChips", "onChange"],
+      ["receiptsFilterDrawer", "onChange"],
+      ["receiptsTable", "onSort"],
+      ["receiptsTable", "onPage"],
+    ];
+    return ids.map(([id, ev]) => {
+      const comp = findComponent(page.sections, id);
+      const cmds = (comp.events || []).find((e) => e.type === ev).commands;
+      return cmds.filter((c) => c === "savePageState").length;
+    });
+  })(),
+  [0, 0, 0, 0, 0],
+);
+
+// onSort/onPage: write-back события в state сохранён
+check(
+  "page: onSort/onPage — write-back event в state перед requestReceipts",
   (() => {
     const table = findComponent(page.sections, "receiptsTable");
     const onSort = table.events.find((e) => e.type === "onSort").commands;
@@ -454,7 +474,6 @@ check(
     [
       "setProperty|event.sortField|state.receipts.sortField",
       "setProperty|event.sortOrder|state.receipts.sortOrder",
-      "savePageState",
       "requestReceipts",
     ],
     [
@@ -464,68 +483,42 @@ check(
     ],
   ],
 );
+// дропдауны статусов оставлены, но без проводки (без value и onChange)
 check(
-  "page: inline setToLocalStorage больше нигде (дублей нет)",
+  "page: дропдауны статусов — боксы на месте, проводка удалена",
   (() => {
-    const ids = [
-      "receiptsModerationQuickFilter",
-      "receiptsFnsQuickFilter",
-      "receiptsActiveFilterChips",
-      "receiptsFilterDrawer",
+    const mod = findComponent(page.sections, "receiptsModerationQuickFilter");
+    const fns = findComponent(page.sections, "receiptsFnsQuickFilter");
+    return [
+      [!!mod, mod.componentType, mod.props.options, "value" in mod.props, !("events" in mod)],
+      [!!fns, fns.componentType, fns.props.options, "value" in fns.props, !("events" in fns)],
     ];
-    return ids.every((id) => {
-      const comp = findComponent(page.sections, id);
-      return (comp.events || []).every(
-        (e) => !e.commands.some((c) => typeof c === "object" && c.type === "setToLocalStorage"),
-      );
-    });
   })(),
-  true,
+  [
+    [true, "Dropdown", "@state.moderation_quick_options", false, true],
+    [true, "Dropdown", "@state.fns_quick_options", false, true],
+  ],
 );
-// Видимость кнопки сброса — по savedQuery.has_state (savedQuery обновляет шорткат)
+
+// кнопка сброса: видна по @state.savedUrl; клик — LS + navigate на чистый URL
 check(
-  "page: кнопка сброса видна по @state.savedQuery.has_state",
-  (() => {
-    const btn = findComponent(page.sections, "mgmtReceiptsResetStateButton");
-    return btn.visible;
-  })(),
-  { calc: "equals", params: { value: "@state.savedQuery.has_state", equals: true } },
-);
-// Кнопка сброса: детерминированный клиентский сброс без navigate
-check(
-  "page: кнопка сброса — сброс LS/savedQuery/quicks/filters/sort/first/search + requestReceipts",
+  "page: кнопка сброса — visible по savedUrl, сброс = LS + navigate",
   (() => {
     const btn = findComponent(page.sections, "mgmtReceiptsResetStateButton");
     const cmds = btn.events.find((e) => e.type === "onClick").commands;
-    return {
-      navigate: cmds.some(
-        (c) => typeof c === "object" && c.type === "navigate",
-      ),
-      chain: cmds.map((c) =>
-        typeof c === "string"
-          ? c
-          : c.type === "setProperty"
-            ? ["setProperty", c.params.target, JSON.stringify(c.params.value)].join("|")
-            : [c.type, JSON.stringify(c.params)].join("|"),
-      ),
-    };
+    return [
+      btn.visible,
+      cmds.map((c) => c.type),
+      [cmds[1].params.target, cmds[1].params.value, cmds[2].params.url],
+    ];
   })(),
-  {
-    navigate: false,
-    chain: [
-      'removeFromLocalStorage|{"key":"{$state.pageStateKey}"}',
-      'setProperty|state.savedQuery|""',
-      'setProperty|state.moderation_quick|""',
-      'setProperty|state.fns_quick|""',
-      'setProperty|state.receipts.filters|[]',
-      'setProperty|state.receipts.sortField|""',
-      'setProperty|state.receipts.sortOrder|1',
-      'setProperty|state.receipts.first|0',
-      'setProperty|state.receipts.search|""',
-      "requestReceipts",
-    ],
-  },
+  [
+    "@state.savedUrl",
+    ["removeFromLocalStorage", "setProperty", "navigate"],
+    ["state.savedUrl", "", "{$location.pathname}"],
+  ],
 );
+
 // Ширины строки поиска (фикс 3)
 check(
   "page: поиск flex-1 min-w-0, дропдауны inline+w-14rem без min-w-max",
