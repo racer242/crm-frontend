@@ -11,8 +11,8 @@ const adapterPath = path.join(
 );
 const src = fs.readFileSync(adapterPath, "utf8");
 // Как в DataAdapterEngine.applyJs: _shared.js препендируется к адаптеру
-// (с 25.11.26 адаптер использует словари §4.1/§4.2 + optionsFilterToCodes
-// из _shared.js — задача 6, быстрые дропдауны статусов)
+// (адаптер больше не использует из неё ничего — фильтры универсальные,
+// без справочников; препенд сохранён для соответствия движку)
 const shared = fs.readFileSync(
   path.join(__dirname, "config", "adapters", "_shared.js"),
   "utf8",

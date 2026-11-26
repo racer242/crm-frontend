@@ -1,14 +1,19 @@
-// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальное
-// автосохранение URL + дропдауны статусов):
-//  1) _shared.js — словари §4.1/§4.2 + optionsFilterToCodes + quickStatusOptions;
-//  2) mgmt.receipts.get.response.js — moderation_quick_options/fns_quick_options
-//     из мета фильтров (opts коды/русские/нет фильтра), updated_at проходит;
-//  3) mgmt.receipts.get.request.js — boolean-массивы панели → коды §5.1,
-//     строки URL-параметров → числа, пустые отбрасываются, retail_chain не
-//     тронут, SSR JSON-строка фильтров;
-//  4) receipts.json — универсальная схема: requestReceipts сохраняет URL в LS,
-//     onLoad переходит на сохранённый URL, сброс = LS + navigate на чистый URL,
-//     дропдауны статусов оставлены без проводки, condition только внутри params.
+﻿// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальное
+// автосохранение URL + универсальные фильтры БЕЗ справочников и quick):
+//  1) mgmt.receipts.get.request.js — фильтры проходят БЕЗ преобразований
+//     значений: их формы определяет сервер (options — boolean-массивы по
+//     позициям opts, период/range — массивы, checkbox — скаляр); SSR
+//     JSON-строка парсится; first/rows/sortOrder → числа; пустые
+//     значения/массивы отбрасываются; никакой id-специфичной логики;
+//  2) mgmt.receipts.get.response.js — filters проходят как есть, кроме
+//     универсальной нормализации по ФОРМЕ значения (boolean-массив без
+//     единого true и range «весь диапазон» → value: undefined); updated_at,
+//     applyLabels;
+//  3) receipts.json — универсальная схема URL: requestReceipts сохраняет URL
+//     в LS, onLoad переходит на сохранённый URL (guard от зацикливания),
+//     сброс = LS + navigate; дропдауны статусов — голые Dropdown (без
+//     options/value/events — проводка подключается на странице); ни одного
+//     quick-ключа в state и ни одного quick-упоминания в адаптерах.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -38,107 +43,129 @@ function check(name, actual, expected) {
   }
 }
 
-// _shared.js — const'ы не.attach'атся к vm-контексту, вынимаем probe-объектом
-const SH = (() => {
-  const ctx = { console };
-  vm.createContext(ctx);
-  vm.runInContext(
-    SHARED +
-      "\n;__probe = { MODERATION_STATUS_DICT, FNS_STATUS_DICT, optionsFilterToCodes, quickStatusOptions };",
-    ctx,
-  );
-  return ctx.__probe;
-})();
+// ───────── request: фильтры без преобразований значений ─────────
+const receiptListRequest = loadAdapter("config/adapters/mgmt.receipts.get.request.js");
 
-// Эталоны словарей — спека docs/platform updates/CRM-бэкенд API модерации чеков.md §4.1/§4.2
-const MOD_DICT = [
-  { id: "pending", name: "На модерации" },
-  { id: "approved", name: "Одобрен" },
-  { id: "rejected", name: "Отклонен" },
-  { id: "suspended", name: "Отложен" },
-  { id: "need_photo", name: "Запрос фото" },
+// Реальные opts бэкенда «Модерация чеков» (мета фильтров списка)
+const MOD_OPTS = [
+  "На проверке",
+  "Принят",
+  "Отклонён",
+  "Отложен",
+  "Требуется загрузка фото",
+  "Ручная загрузка",
 ];
-const FNS_DICT = [
-  { id: "no_check", name: "Не проверен" },
-  { id: "wait", name: "Ожидает ФНС" },
-  { id: "wrong", name: "Не найден в ФНС" },
-  { id: "correct", name: "Чек корректный" },
-];
+const FNS_OPTS = ["Не проверен", "Ожидает ФНС", "Не найден в ФНС", "Чек корректный"];
 
-// ───────────────────────── _shared.js: словари и хелперы ─────────────────────────
-check(
-  "shared: MODERATION_STATUS_DICT = §4.1 (5 кодов)",
-  SH.MODERATION_STATUS_DICT.map((r) => r.id + "=" + r.name),
-  MOD_DICT.map((r) => r.id + "=" + r.name),
-);
-check(
-  "shared: FNS_STATUS_DICT = §4.2 (4 кода)",
-  SH.FNS_STATUS_DICT.map((r) => r.id + "=" + r.name),
-  FNS_DICT.map((r) => r.id + "=" + r.name),
-);
-check(
-  "shared: optionsFilterToCodes — boolean + русские opts",
-  SH.optionsFilterToCodes(
-    [false, true, false, false, false],
-    ["На модерации", "Одобрен", "Отклонен", "Отложен", "Запрос фото"],
-    SH.MODERATION_STATUS_DICT,
-  ),
-  ["approved"],
-);
-check(
-  "shared: optionsFilterToCodes — boolean + кодовые opts",
-  SH.optionsFilterToCodes([true, true, false, false], ["wait", "correct"], SH.FNS_STATUS_DICT),
-  ["wait", "correct"],
-);
-check(
-  "shared: optionsFilterToCodes — кодовый массив проходит с дедупом",
-  SH.optionsFilterToCodes(["pending", "pending", "unknown"], null, SH.MODERATION_STATUS_DICT),
-  ["pending"],
-);
-check(
-  "shared: optionsFilterToCodes — скаляр",
-  SH.optionsFilterToCodes("Одобрен", null, SH.MODERATION_STATUS_DICT),
-  ["approved"],
-);
-check(
-  "shared: optionsFilterToCodes — пустоты",
+const baseFilters = (modValue, fnsValue) =>
   [
-    SH.optionsFilterToCodes(undefined, null, SH.MODERATION_STATUS_DICT),
-    SH.optionsFilterToCodes(null, null, SH.MODERATION_STATUS_DICT),
-    SH.optionsFilterToCodes("", null, SH.MODERATION_STATUS_DICT),
-    SH.optionsFilterToCodes([false, false], ["a"], SH.MODERATION_STATUS_DICT),
+    { id: "moderation_status", name: "Статус модерации", type: "options", opts: MOD_OPTS, value: modValue },
+    { id: "fns_status", name: "Статус ФНС", type: "options", opts: FNS_OPTS, value: fnsValue },
+    { id: "retail_chain", name: "Торговая сеть", type: "options", opts: ["Другие", "Магнит"], value: [true, false] },
+    { id: "promo_products_amount", name: "Сумма акционных", type: "range", value: undefined },
+  ].filter((f) => f.value !== undefined);
+
+// a) РЕАЛЬНЫЙ КЕЙС: boolean-выбор панели уходит БЕЗ ИЗМЕНЕНИЙ
+check(
+  "request: панель boolean → как есть (никаких конвертаций в коды)",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    filters: baseFilters([true, false, false, false, false, false], undefined),
+  }).filters,
+  [
+    { id: "moderation_status", value: [true, false, false, false, false, false] },
+    { id: "retail_chain", value: [true, false] },
   ],
-  [[], [], [], []],
 );
+
+// b) мульти-выбор панели (два пункта) → как есть
 check(
-  "shared: quickStatusOptions — русские opts (в словарном порядке)",
-  SH.quickStatusOptions(
-    [{ id: "moderation_status", type: "options", opts: ["Одобрен", "На модерации"] }],
-    "moderation_status",
-    SH.MODERATION_STATUS_DICT,
-  ),
-  [MOD_DICT[0], MOD_DICT[1]],
+  "request: мульти-выбор boolean → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    filters: baseFilters([false, true, false, false, false, true], [false, true, false, false]),
+  }).filters,
+  [
+    { id: "moderation_status", value: [false, true, false, false, false, true] },
+    { id: "fns_status", value: [false, true, false, false] },
+    { id: "retail_chain", value: [true, false] },
+  ],
 );
+
+// c) Boolean «ничего не выбрано» (форма эхо сервера) → проходит как есть
 check(
-  "shared: quickStatusOptions — кодовые opts",
-  SH.quickStatusOptions(
-    [{ id: "fns_status", type: "options", opts: ["wait", "correct"] }],
-    "fns_status",
-    SH.FNS_STATUS_DICT,
-  ),
-  [FNS_DICT[1], FNS_DICT[3]],
+  "request: boolean без выбора (форма сервера) → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    filters: baseFilters([false, false, false, false, false, false], undefined),
+  }).filters.find((f) => f.id === "moderation_status").value,
+  [false, false, false, false, false, false],
 );
+
+// d) строковые значения из восстановленного URL проходят как есть
 check(
-  "shared: quickStatusOptions — фильтра нет → полный словарь",
-  SH.quickStatusOptions([], "moderation_status", SH.MODERATION_STATUS_DICT),
-  MOD_DICT,
+  "request: строковые значения из URL → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    filters: baseFilters(["Принят"], ["Ожидает ФНС"]),
+  }).filters,
+  [
+    { id: "moderation_status", value: ["Принят"] },
+    { id: "fns_status", value: ["Ожидает ФНС"] },
+    { id: "retail_chain", value: [true, false] },
+  ],
 );
+
+// e) SSR JSON-строка фильтров (URL) парсится, значения не тронуты
 check(
-  "shared: quickStatusOptions — фильтр без opts → полный словарь",
-  SH.quickStatusOptions([{ id: "moderation_status", type: "options" }], "moderation_status", SH.MODERATION_STATUS_DICT),
-  MOD_DICT,
+  "request: SSR JSON-строка фильтров → парсится, значения как есть",
+  receiptListRequest({
+    first: 10, rows: 10, sortField: "updated_at", sortOrder: -1, search: "REC-1",
+    filters: JSON.stringify(baseFilters([true, false, false, false, false, false], undefined)),
+  }).filters,
+  [
+    { id: "moderation_status", value: [true, false, false, false, false, false] },
+    { id: "retail_chain", value: [true, false] },
+  ],
 );
-// ───────────────────── response: опции дропдаунов + updated_at ─────────────────────
+
+// f) пустые значения отбрасываются, matchMode сохраняется
+check(
+  "request: пустые значения отброшены, matchMode сохранён",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    filters: [
+      { id: "a", value: undefined },
+      { id: "b", value: null },
+      { id: "c", value: "" },
+      { id: "d", value: [] },
+      { id: "e", value: "X", matchMode: "equals" },
+    ],
+  }).filters,
+  [{ id: "e", value: "X", matchMode: "equals" }],
+);
+
+// g) URL-строки пагинации/сортировки → числа + направление
+check(
+  "request: first/rows/sortOrder из URL (строки) → first/limit/direction",
+  (() => {
+    const r = receiptListRequest({
+      first: "20", rows: "10", sortField: "updated_at", sortOrder: "-1", search: "abc",
+      filters: [],
+    });
+    return [r.first, r.limit, r.sort, r.direction, r.search];
+  })(),
+  [20, 10, "updated_at", "desc", "abc"],
+);
+
+// h) без фильтров вовсе — не падает
+check(
+  "request: без filters вовсе → []",
+  receiptListRequest({ first: 0, rows: 10 }).filters,
+  [],
+);
+
+// ───────── response: filters как есть + нормализация по форме значения ─────────
 const receiptListResponse = loadAdapter("config/adapters/mgmt.receipts.get.response.js");
 const SERVER_PAYLOAD = {
   columns: [
@@ -164,144 +191,81 @@ const SERVER_PAYLOAD = {
       id: "moderation_status",
       name: "Статус модерации",
       type: "options",
-      opts: ["На модерации", "Одобрен", "Отклонен", "Отложен", "Запрос фото"],
-      value: undefined,
+      opts: MOD_OPTS,
+      value: [true, false, false, false, false, false],
     },
-    {
-      id: "fns_status",
-      name: "Статус ФНС",
-      type: "options",
-      opts: ["Не проверен", "Ожидает ФНС", "Не найден в ФНС", "Чек корректный"],
-      value: undefined,
-    },
+    { id: "fns_status", name: "Статус ФНС", type: "options", opts: FNS_OPTS, value: undefined },
+    { id: "retail_chain", name: "Торговая сеть", type: "options", opts: ["Другие", "Магнит"], value: [true, false] },
+    { id: "registration_date", name: "Период регистрации", type: "period", opts: null, value: undefined },
+    { id: "promo_products_amount", name: "Сумма акционных", type: "range", opts: [0, 1020], value: [0, 1020] },
+    { id: "has_promo_products", name: "Есть акционные продукты", type: "checkbox", opts: null, value: true },
   ],
 };
-const listResult = receiptListResponse(SERVER_PAYLOAD);
-check(
-  "response: moderation_quick_options — 5 опций §4.1",
-  listResult.moderation_quick_options,
-  MOD_DICT,
-);
-check(
-  "response: fns_quick_options — 4 опции §4.2",
-  listResult.fns_quick_options,
-  FNS_DICT,
-);
-check(
-  "response: updated_at колонка проходит (sortable, dataType date)",
-  listResult.columns.find((c) => c.field === "updated_at"),
-  { field: "updated_at", header: "Обновлён", sortable: true, dataType: "date" },
-);
-check(
-  "response: фильтры-мета уходят в state как есть",
-  listResult.filters.map((f) => f.id),
-  ["moderation_status", "fns_status"],
-);
-check(
-  "response: кодовые opts → те же опции",
-  receiptListResponse({ ...SERVER_PAYLOAD, filters: [
-    { id: "moderation_status", name: "Статус модерации", type: "options", opts: ["pending", "approved", "rejected", "suspended", "need_photo"] },
-    { id: "fns_status", name: "Статус ФНС", type: "options", opts: ["no_check", "wait", "wrong", "correct"] },
-  ] }).moderation_quick_options,
-  MOD_DICT,
-);
-check(
-  "response: пустые filters → полные словари",
-  [
-    receiptListResponse({ ...SERVER_PAYLOAD, filters: [] }).moderation_quick_options.length,
-    receiptListResponse({ ...SERVER_PAYLOAD, filters: undefined }).fns_quick_options.length,
-  ],
-  [5, 4],
-);
-// ───────────── request: коды §5.1, SSR-строки, пагинация ─────────────
-const receiptListRequest = loadAdapter("config/adapters/mgmt.receipts.get.request.js");
-const MOD_OPTS = ["На модерации", "Одобрен", "Отклонен", "Отложен", "Запрос фото"];
-const FNS_OPTS = ["Не проверен", "Ожидает ФНС", "Не найден в ФНС", "Чек корректный"];
-const baseFilters = (modValue, fnsValue) =>
-  [
-    { id: "moderation_status", name: "Статус модерации", type: "options", opts: MOD_OPTS, value: modValue },
-    { id: "fns_status", name: "Статус ФНС", type: "options", opts: FNS_OPTS, value: fnsValue },
-    { id: "retail_chain", name: "Торговая сеть", type: "options", opts: ["Магнит", "Пятёрочка"], value: [false, true] },
-    { id: "promo_products_amount", name: "Сумма акционных", type: "range", value: undefined },
-  ].filter((f) => f.value !== undefined);
 
-// a) панель: boolean-массивы → коды §5.1
+// i) выбранные фильтры проходят как есть (booleans/скаляры не тронуты)
 check(
-  "request: панель approved → ['approved'], retail_chain не тронут",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([false, true, false, false, false], undefined),
-  }).filters,
+  "response: выбор (boolean/скаляр) проходит как есть",
+  receiptListResponse(SERVER_PAYLOAD).filters.map((f) => ({ id: f.id, value: f.value })),
   [
-    { id: "moderation_status", value: ["approved"] },
-    { id: "retail_chain", value: [false, true] },
+    { id: "moderation_status", value: [true, false, false, false, false, false] },
+    { id: "fns_status", value: undefined },
+    { id: "retail_chain", value: [true, false] },
+    { id: "registration_date", value: undefined },
+    { id: "promo_products_amount", value: undefined },
+    { id: "has_promo_products", value: true },
   ],
 );
 
-// b) ничего не выбрано → статусы отброшены
+// j) КЕЙС ПОЛЬЗОВАТЕЛЯ: эхо «ничего не выбрано» ([false×6]) → value undefined
 check(
-  "request: всё пусто → статусы отброшены",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([false, false, false, false, false], [false, false, false, false]),
-  }).filters,
-  [{ id: "retail_chain", value: [false, true] }],
-);
-
-// c) кодовый массив из восстановленного URL проходит как есть
-check(
-  "request: кодовый массив из URL → как есть",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters(["pending"], undefined),
+  "response: boolean-эхо без единого true → value undefined",
+  receiptListResponse({
+    ...SERVER_PAYLOAD,
+    filters: SERVER_PAYLOAD.filters.map((f) =>
+      f.id === "moderation_status" ? { ...f, value: [false, false, false, false, false, false] } : f,
+    ),
   }).filters.find((f) => f.id === "moderation_status").value,
-  ["pending"],
+  undefined,
 );
 
-// d) пустой кодовый массив статуса отбрасывается
+// k) range «весь диапазон» → undefined (универсальная нормализация)
 check(
-  "request: пустой кодовый массив статуса → отброшен",
-  receiptListRequest({
-    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
-    filters: baseFilters([], []),
-  }).filters,
-  [{ id: "retail_chain", value: [false, true] }],
+  "response: range весь диапазон → value undefined",
+  receiptListResponse(SERVER_PAYLOAD).filters.find((f) => f.id === "promo_products_amount").value,
+  undefined,
 );
 
-// e) SSR JSON-строка фильтров (URL) парсится
+// l) частичный range и мульти-boolean не затронуты
 check(
-  "request: SSR JSON-строка фильтров → парсится и конвертится",
-  receiptListRequest({
-    first: 10, rows: 10, sortField: "updated_at", sortOrder: -1, search: "REC-1",
-    filters: JSON.stringify(baseFilters([true, false, false, false, false], undefined)),
-  }).filters,
+  "response: частичный range и boolean с выбором → как есть",
+  receiptListResponse({
+    ...SERVER_PAYLOAD,
+    filters: [
+      { id: "promo_products_amount", name: "Сумма акционных", type: "range", opts: [0, 1020], value: [0, 500] },
+      { id: "moderation_status", name: "Статус модерации", type: "options", opts: MOD_OPTS, value: [false, true, false, false, false, true] },
+    ],
+  }).filters.map((f) => f.value),
   [
-    { id: "moderation_status", value: ["pending"] },
-    { id: "retail_chain", value: [false, true] },
+    [0, 500],
+    [false, true, false, false, false, true],
   ],
 );
 
-// f) URL-строки пагинации/сортировки → числа + направление
+// m) в результате нет никаких quick-ключей
 check(
-  "request: first/rows/sortOrder из URL (строки) → first/limit/direction",
-  (() => {
-    const r = receiptListRequest({
-      first: "20", rows: "10", sortField: "updated_at", sortOrder: "-1", search: "abc",
-      filters: [],
-    });
-    return [r.first, r.limit, r.sort, r.direction, r.search];
-  })(),
-  [20, 10, "updated_at", "desc", "abc"],
-);
-
-// g) без фильтров вовсе (вызовы без filters) — не падает
-check(
-  "request: без filters вовсе → []",
-  receiptListRequest({ first: 0, rows: 10 }).filters,
+  "response: результат без quick-ключей",
+  Object.keys(receiptListResponse(SERVER_PAYLOAD)).filter((k) => /quick/i.test(k)),
   [],
 );
 
-// ───────────── страница: универсальное автосохранение URL в localStorage ─────────────
+// n) updated_at колонка проходит (sortable, dataType date)
+check(
+  "response: updated_at колонка проходит (sortable, dataType date)",
+  receiptListResponse(SERVER_PAYLOAD).columns.find((c) => c.field === "updated_at"),
+  { field: "updated_at", header: "Обновлён", sortable: true, dataType: "date" },
+);
+
+// ───────── страница: универсальное автосохранение URL в localStorage ─────────
 const pageRaw = fs.readFileSync(
   path.join(ROOT, "config/pages/crm-management/receipts.json"),
   "utf8",
@@ -326,7 +290,7 @@ function findComponent(node, id) {
   return null;
 }
 
-// state: savedUrl на месте, легаси-поля удалены (включая quick-параметры)
+// state: savedUrl на месте, легаси-поля удалены
 check(
   "page: state.savedUrl/restoreUrl = \"\", легаси-поля удалены",
   (() => {
@@ -337,11 +301,31 @@ check(
       "savedQuery" in s,
       "restoreReady" in s,
       "pageHasSelection" in s,
-      "moderation_quick" in s,
-      "fns_quick" in s,
     ];
   })(),
-  ["", "", false, false, false, false, false],
+  ["", "", false, false, false],
+);
+
+// НИ ОДНОГО quick-ключа в state (ни на верхнем уровне, ни в receipts.*)
+check(
+  "page: в state нет ни одного quick-ключа",
+  (() => {
+    const hits = [];
+    const walk = (node, pathName) => {
+      if (Array.isArray(node)) {
+        node.forEach((item, i) => walk(item, pathName + "[" + i + "]"));
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      for (const [key, val] of Object.entries(node)) {
+        if (/quick/i.test(key)) hits.push(pathName + "." + key);
+        walk(val, pathName + "." + key);
+      }
+    };
+    walk(page.state, "state");
+    return hits;
+  })(),
+  [],
 );
 
 // шортката savePageState больше нет
@@ -356,19 +340,20 @@ check(
     .map((c) => c.type),
   ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
+
+// sendRequest data — только универсальные поля, без quick
 check(
-  "page: sendRequest data без moderation_quick/fns_quick",
+  "page: sendRequest data без quick-полей",
   (() => {
     const send = page.shortcuts.requestReceipts.params.commands.find(
       (c) => c.type === "sendRequest",
     );
     const data = send.params.data;
-    return ["moderation_quick" in data, "fns_quick" in data, Object.keys(data)];
+    return [Object.keys(data), Object.keys(data).filter((k) => /quick/i.test(k))];
   })(),
   [
-    false,
-    false,
     ["event", "first", "rows", "sortField", "sortOrder", "search", "filters"],
+    [],
   ],
 );
 check(
@@ -468,7 +453,7 @@ check(
   [],
 );
 
-// цепочки событий: savePageState удалён отовсюду — сохранение только в requestReceipts
+// цепочки событий: сохранение только в requestReceipts
 check(
   "page: savePageState удалён из всех событий",
   (() => {
@@ -516,20 +501,21 @@ check(
     ],
   ],
 );
-// дропдауны статусов оставлены, но без проводки (без value и onChange)
+
+// дропдауны статусов — голые Dropdown: без options/value/events (проводка на странице)
 check(
-  "page: дропдауны статусов — боксы на месте, проводка удалена",
+  "page: дропдауны статусов — голые Dropdown, проводки нет",
   (() => {
-    const mod = findComponent(page.sections, "receiptsModerationQuickFilter");
-    const fns = findComponent(page.sections, "receiptsFnsQuickFilter");
+    const mod = findComponent(page.sections, "receiptsModerationStatusDropdown");
+    const fns = findComponent(page.sections, "receiptsFnsStatusDropdown");
     return [
-      [!!mod, mod.componentType, mod.props.options, "value" in mod.props, !("events" in mod)],
-      [!!fns, fns.componentType, fns.props.options, "value" in fns.props, !("events" in fns)],
+      [mod.componentType, "options" in mod.props, "value" in mod.props, !("events" in mod), mod.props.placeholder, mod.props.showClear],
+      [fns.componentType, "options" in fns.props, "value" in fns.props, !("events" in fns), fns.props.placeholder, fns.props.showClear],
     ];
   })(),
   [
-    [true, "Dropdown", "@state.moderation_quick_options", false, true],
-    [true, "Dropdown", "@state.fns_quick_options", false, true],
+    ["Dropdown", false, false, true, "Статус модерации", true],
+    ["Dropdown", false, false, true, "Статус ФНС", true],
   ],
 );
 
@@ -552,13 +538,13 @@ check(
   ],
 );
 
-// Ширины строки поиска (фикс 3)
+// Ширины строки поиска
 check(
   "page: поиск flex-1 min-w-0, дропдауны inline+w-14rem без min-w-max",
   (() => {
     const search = findComponent(page.sections, "receiptsSearchInput");
-    const mod = findComponent(page.sections, "receiptsModerationQuickFilter");
-    const fns = findComponent(page.sections, "receiptsFnsQuickFilter");
+    const mod = findComponent(page.sections, "receiptsModerationStatusDropdown");
+    const fns = findComponent(page.sections, "receiptsFnsStatusDropdown");
     return [
       search.className,
       mod.className,
@@ -580,5 +566,3 @@ check(
 
 console.log("\nPASS: " + pass + ", FAIL: " + fail);
 process.exit(fail > 0 ? 1 : 0);
-
-

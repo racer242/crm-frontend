@@ -19,9 +19,7 @@
     },
     "pageStateKey": "",
     "savedUrl": "",
-    "restoreUrl": "",
-    "moderation_quick_options": [],
-    "fns_quick_options": []
+    "restoreUrl": ""
   },
   "meta": {
     "title": "Модерация чеков — CRM Platform"
@@ -295,29 +293,23 @@
               ]
             },
             {
-              "id": "receiptsModerationQuickFilter",
+              "id": "receiptsModerationStatusDropdown",
               "type": "component",
               "className": "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
               "componentType": "Dropdown",
               "props": {
                 "inline": "true",
-                "options": "@state.moderation_quick_options",
-                "optionLabel": "name",
-                "optionValue": "id",
                 "placeholder": "Статус модерации",
                 "showClear": true
               }
             },
             {
-              "id": "receiptsFnsQuickFilter",
+              "id": "receiptsFnsStatusDropdown",
               "type": "component",
               "className": "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
               "componentType": "Dropdown",
               "props": {
                 "inline": "true",
-                "options": "@state.fns_quick_options",
-                "optionLabel": "name",
-                "optionValue": "id",
                 "placeholder": "Статус ФНС",
                 "showClear": true
               }

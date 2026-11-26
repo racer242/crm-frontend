@@ -38,15 +38,20 @@ function hasText(value) {
 }
 
 /**
- * Нормализация фильтров, приходящих с сервера: range-фильтр, чьё значение
- * покрывает весь opts-диапазон (предвыбор «от min до max»), фактически
- * не выбран — значение сбрасывается в undefined, чтобы фильтр не уходил
- * в запросы (PROMO_AMOUNT_FILTER «BETWEEN 0 AND max») и не показывался
- * чипом. Та же семантика на клиенте — isFilterActive
- * (src/engine/components/filtersUtils.ts). Частичные диапазоны («от null»,
- * «до max», поддиапазон) и фильтры без opts не затрагиваются.
+ * Нормализация фильтров, приходящих с сервера (универсальная, по ФОРМЕ
+ * значения, без привязки к конкретным id):
+ *  - range-фильтр, чьё значение покрывает весь opts-диапазон (предвыбор
+ *    «от min до max»), фактически не выбран — значение сбрасывается в
+ *    undefined (PROMO_AMOUNT_FILTER «BETWEEN 0 AND max», не показывается
+ *    чипом);
+ *  - значение — boolean-массив без единого true («ничего не выбрано» в
+ *    форме сервера, контракт FiltersPanel) — сбрасывается в undefined, как
+ *    это делает на клиенте FiltersPanel (normalizeModel/isFilterActive):
+ *    фильтр не уходит в следующие запросы и не показывается чипом.
+ * Частичные диапазоны («от null», «до max», поддиапазон), boolean-массивы
+ * с выбором и фильтры без opts не затрагиваются.
  * @param {Array} filters - Фильтры из ответа API (FilterItem[])
- * @returns {Array} Те же фильтры с нормализованными range-значениями
+ * @returns {Array} Те же фильтры с нормализованными значениями
  */
 function normalizeFilters(filters) {
   if (!Array.isArray(filters)) return filters;
@@ -72,6 +77,15 @@ function normalizeFilters(filters) {
       if (numeric && from <= min && to >= max) {
         return { ...f, value: undefined };
       }
+    }
+    // Boolean-массив без единого true — «ничего не выбрано» в форме сервера
+    if (
+      Array.isArray(f?.value) &&
+      f.value.length > 0 &&
+      f.value.every((item) => typeof item === "boolean") &&
+      !f.value.some((item) => item === true)
+    ) {
+      return { ...f, value: undefined };
     }
     return f;
   });
@@ -120,24 +134,14 @@ function transform(source) {
   // 3. Преобразуем направление сортировки: asc→1, desc→-1
   const sortOrder = source.meta?.direction === "desc" ? -1 : 1;
 
-  // 4. Формируем итоговый объект (filters: range-предвыбор «весь диапазон»
-  //    с сервера нормализуется в value: undefined — см. normalizeFilters).
-  //    Опции быстрых дропдаунов статусов: из мета фильтров списка +
-  //    словари §4.1/§4.2 (_shared.js)
+  // 4. Формируем итоговый объект. Фильтры проходят с сервера как есть —
+  //    кроме универсальной нормализации по ФОРМЕ значения (см.
+  //    normalizeFilters: range «весь диапазон» и boolean-массив без
+  //    единого true → value: undefined).
   return {
     value,
     columns,
     filters: normalizeFilters(source.filters),
-    moderation_quick_options: quickStatusOptions(
-      source.filters,
-      "moderation_status",
-      MODERATION_STATUS_DICT,
-    ),
-    fns_quick_options: quickStatusOptions(
-      source.filters,
-      "fns_status",
-      FNS_STATUS_DICT,
-    ),
     totalRecords: source.meta?.total_count ?? value.length,
     rows: source.meta?.limit ?? value.length,
     first: source.meta?.first ?? 0,

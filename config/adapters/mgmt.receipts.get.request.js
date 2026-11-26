@@ -1,10 +1,14 @@
 /**
  * Трансформирует состояние таблицы + событие в параметры API-запроса.
- * Панельные options-фильтры статусов приходят boolean-массивами по позициям
- * opts (контракт FiltersPanel) — конвертируются в кодовые массивы §5.1
- * (словари §4.1/§4.2 из _shared.js); пустые (ничего не выбрано) не уходят
- * в запрос. first/rows/sortOrder приходят и числами (client state), и
- * строками (URL-параметры SSR dataFeed) — приводятся к числам.
+ * Фильтры проходят БЕЗ ПРЕОБРАЗОВАНИЙ: форма значений определяется сервером
+ * (мета фильтров списка) — options-фильтры уходят boolean-массивами по
+ * позициям opts (контракт FiltersPanel) ровно в том виде, в котором сервер
+ * возвращает их в эхо, период/range — массивами, checkbox — скаляром.
+ * Адаптер только парсит JSON-строку фильтров (SSR dataFeed: URL-параметры
+ * приходят строками) и отбрасывает пустые значения и пустые массивы.
+ * Никаких справочников и привязки к конкретным id — универсально.
+ * first/rows/sortOrder приходят и числами (client state), и строками
+ * (URL-параметры SSR dataFeed) — приводятся к числам.
  * @param {Object} params - Объект с полями состояния и вложенным event
  * @returns {Object} Параметры для GET-запроса к API
  */
@@ -34,9 +38,8 @@ function transform(params = {}) {
       : "asc"
     : null;
 
-  // 4. Фильтры: объект → массив; статусы — boolean-массивы → коды §4.1/§4.2;
-  //    пустые кодовые массивы отбрасываются
-  const filters = normalizeStatusFilters(transformFilters(merged.filters)).filter(
+  // 4. Фильтры: без преобразований значений; пустые массивы отбрасываются
+  const filters = transformFilters(merged.filters).filter(
     (f) => !(Array.isArray(f?.value) && f.value.length === 0),
   );
 
@@ -54,7 +57,10 @@ function transform(params = {}) {
 }
 
 /**
- * Преобразует фильтры PrimeReact → формат API
+ * Преобразует фильтры PrimeReact → формат API.
+ * Значения проходят без изменений (их формы определяет сервер); адаптер
+ * только парсит JSON-строку (SSR dataFeed) и отбрасывает фильтры без
+ * значения (undefined/null/"").
  */
 function transformFilters(prFilters) {
   // The URL: the SSR dataFeed resolves {$location.params.filters} into a raw
@@ -86,29 +92,6 @@ function transformFilters(prFilters) {
       if (matchMode) result.matchMode = matchMode;
       return result;
     });
-}
-
-/**
- * Options-фильтры статусов: boolean-массив по позициям opts → кодовый массив
- * §4.1/§4.2 (значение запроса §5.1). Остальные фильтры (retail_chain и т.д.)
- * уходят как есть — их формы значений определяет сервер.
- */
-function normalizeStatusFilters(filters) {
-  return filters.map((f) => {
-    if (f && f.id === "moderation_status") {
-      return {
-        ...f,
-        value: optionsFilterToCodes(f.value, f.opts, MODERATION_STATUS_DICT),
-      };
-    }
-    if (f && f.id === "fns_status") {
-      return {
-        ...f,
-        value: optionsFilterToCodes(f.value, f.opts, FNS_STATUS_DICT),
-      };
-    }
-    return f;
-  });
 }
 
 
