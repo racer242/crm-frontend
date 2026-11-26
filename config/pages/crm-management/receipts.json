@@ -240,6 +240,41 @@
           }
         ]
       }
+    },
+    "savePageState": {
+      "type": "sequence",
+      "params": {
+        "commands": [
+          {
+            "type": "setToLocalStorage",
+            "params": {
+              "key": "{$state.pageStateKey}",
+              "value": {
+                "has_state": true,
+                "filters": "{$state.receipts.filters}",
+                "sortField": "{$state.receipts.sortField}",
+                "sortOrder": "{$state.receipts.sortOrder}",
+                "moderation_quick": "{$state.moderation_quick}",
+                "fns_quick": "{$state.fns_quick}"
+              }
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedQuery",
+              "value": {
+                "has_state": true,
+                "filters": "{$state.receipts.filters}",
+                "sortField": "{$state.receipts.sortField}",
+                "sortOrder": "{$state.receipts.sortOrder}",
+                "moderation_quick": "{$state.moderation_quick}",
+                "fns_quick": "{$state.fns_quick}"
+              }
+            }
+          }
+        ]
+      }
     }
   },
   "sections": [
@@ -346,7 +381,7 @@
             {
               "id": "receiptsSearchInput",
               "type": "component",
-              "className": "w-full p-inputtext-sm mb-0",
+              "className": "flex-1 min-w-0 p-inputtext-sm mb-0",
               "componentType": "InputTextWithThrottle",
               "props": {
                 "placeholder": "Быстрый поиск...",
@@ -372,9 +407,10 @@
             {
               "id": "receiptsModerationQuickFilter",
               "type": "component",
-              "className": "min-w-max flex-grow-0 p-inputtext-sm mb-0",
+              "className": "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
               "componentType": "Dropdown",
               "props": {
+                "inline": "true",
                 "options": "@state.moderation_quick_options",
                 "optionLabel": "name",
                 "optionValue": "id",
@@ -393,20 +429,7 @@
                         "target": "state.moderation_quick"
                       }
                     },
-                    {
-                      "type": "setToLocalStorage",
-                      "params": {
-                        "key": "{$state.pageStateKey}",
-                        "value": {
-                          "has_state": true,
-                          "filters": "{$state.receipts.filters}",
-                          "sortField": "{$state.receipts.sortField}",
-                          "sortOrder": "{$state.receipts.sortOrder}",
-                          "moderation_quick": "{$state.moderation_quick}",
-                          "fns_quick": "{$state.fns_quick}"
-                        }
-                      }
-                    },
+                    "savePageState",
                     "requestReceipts"
                   ]
                 }
@@ -415,9 +438,10 @@
             {
               "id": "receiptsFnsQuickFilter",
               "type": "component",
-              "className": "min-w-max flex-grow-0 p-inputtext-sm mb-0",
+              "className": "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
               "componentType": "Dropdown",
               "props": {
+                "inline": "true",
                 "options": "@state.fns_quick_options",
                 "optionLabel": "name",
                 "optionValue": "id",
@@ -436,20 +460,7 @@
                         "target": "state.fns_quick"
                       }
                     },
-                    {
-                      "type": "setToLocalStorage",
-                      "params": {
-                        "key": "{$state.pageStateKey}",
-                        "value": {
-                          "has_state": true,
-                          "filters": "{$state.receipts.filters}",
-                          "sortField": "{$state.receipts.sortField}",
-                          "sortOrder": "{$state.receipts.sortOrder}",
-                          "moderation_quick": "{$state.moderation_quick}",
-                          "fns_quick": "{$state.fns_quick}"
-                        }
-                      }
-                    },
+                    "savePageState",
                     "requestReceipts"
                   ]
                 }
@@ -508,20 +519,7 @@
                         "target": "state.receipts.filters"
                       }
                     },
-                    {
-                      "type": "setToLocalStorage",
-                      "params": {
-                        "key": "{$state.pageStateKey}",
-                        "value": {
-                          "has_state": true,
-                          "filters": "{$state.receipts.filters}",
-                          "sortField": "{$state.receipts.sortField}",
-                          "sortOrder": "{$state.receipts.sortOrder}",
-                          "moderation_quick": "{$state.moderation_quick}",
-                          "fns_quick": "{$state.fns_quick}"
-                        }
-                      }
-                    },
+                    "savePageState",
                     "requestReceipts"
                   ]
                 }
@@ -548,20 +546,7 @@
                         "target": "state.receipts.filters"
                       }
                     },
-                    {
-                      "type": "setToLocalStorage",
-                      "params": {
-                        "key": "{$state.pageStateKey}",
-                        "value": {
-                          "has_state": true,
-                          "filters": "{$state.receipts.filters}",
-                          "sortField": "{$state.receipts.sortField}",
-                          "sortOrder": "{$state.receipts.sortOrder}",
-                          "moderation_quick": "{$state.moderation_quick}",
-                          "fns_quick": "{$state.fns_quick}"
-                        }
-                      }
-                    },
+                    "savePageState",
                     {
                       "type": "toggleProperty",
                       "params": {
@@ -681,20 +666,7 @@
                 {
                   "type": "onSort",
                   "commands": [
-                    {
-                      "type": "setToLocalStorage",
-                      "params": {
-                        "key": "{$state.pageStateKey}",
-                        "value": {
-                          "has_state": true,
-                          "filters": "{$state.receipts.filters}",
-                          "sortField": "{$state.receipts.sortField}",
-                          "sortOrder": "{$state.receipts.sortOrder}",
-                          "moderation_quick": "{$state.moderation_quick}",
-                          "fns_quick": "{$state.fns_quick}"
-                        }
-                      }
-                    },
+                    "savePageState",
                     "requestReceipts"
                   ]
                 },

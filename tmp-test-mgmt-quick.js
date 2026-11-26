@@ -331,6 +331,149 @@ check(
   ["approved"],
 );
 
+// ───────────── страница: шорткат savePageState + вызовы + ширины ─────────────
+const pageRaw = fs.readFileSync(
+  path.join(ROOT, "config/pages/crm-management/receipts.json"),
+  "utf8",
+);
+const page = JSON.parse(pageRaw);
+
+const SAVE_VALUE = {
+  has_state: true,
+  filters: "{$state.receipts.filters}",
+  sortField: "{$state.receipts.sortField}",
+  sortOrder: "{$state.receipts.sortOrder}",
+  moderation_quick: "{$state.moderation_quick}",
+  fns_quick: "{$state.fns_quick}",
+};
+const sps = page.shortcuts.savePageState;
+check(
+  "page: шорткат savePageState — setToLocalStorage + setProperty state.savedQuery",
+  sps && {
+    type: sps.type,
+    ls: sps.params.commands[0].type,
+    lsKey: sps.params.commands[0].params.key,
+    lsValue: sps.params.commands[0].params.value,
+    sp: sps.params.commands[1].type,
+    spTarget: sps.params.commands[1].params.target,
+    spValue: sps.params.commands[1].params.value,
+  },
+  {
+    type: "sequence",
+    ls: "setToLocalStorage",
+    lsKey: "{$state.pageStateKey}",
+    lsValue: SAVE_VALUE,
+    sp: "setProperty",
+    spTarget: "state.savedQuery",
+    spValue: SAVE_VALUE,
+  },
+);
+check(
+  "page: setToLocalStorage в конфиге ровно один — в шорткате",
+  (pageRaw.match(/"setToLocalStorage"/g) || []).length,
+  1,
+);
+
+function findComponent(node, id) {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findComponent(item, id);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (node && typeof node === "object") {
+    if (node.id === id) return node;
+    for (const key of Object.keys(node)) {
+      const found = findComponent(node[key], id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+const saveCalls = [
+  ["receiptsModerationQuickFilter", "onChange"],
+  ["receiptsFnsQuickFilter", "onChange"],
+  ["receiptsActiveFilterChips", "onChange"],
+  ["receiptsFilterDrawer", "onChange"],
+  ["receiptsTable", "onSort"],
+].map(([id, ev]) => {
+  const comp = findComponent(page.sections, id);
+  if (!comp) return "missing:" + id;
+  const cmds = (comp.events || []).find((e) => e.type === ev).commands;
+  return cmds.filter((c) => c === "savePageState").length;
+});
+check(
+  "page: savePageState вызывается во всех 5 местах автосохранения",
+  saveCalls,
+  [1, 1, 1, 1, 1],
+);
+check(
+  "page: onSort = [savePageState, requestReceipts]; onPage не задет",
+  (() => {
+    const table = findComponent(page.sections, "receiptsTable");
+    const onSort = table.events.find((e) => e.type === "onSort").commands;
+    const onPage = table.events.find((e) => e.type === "onPage").commands;
+    return [onSort, onPage];
+  })(),
+  [
+    ["savePageState", "requestReceipts"],
+    ["requestReceipts"],
+  ],
+);
+check(
+  "page: inline setToLocalStorage больше нигде (дублей нет)",
+  (() => {
+    const ids = [
+      "receiptsModerationQuickFilter",
+      "receiptsFnsQuickFilter",
+      "receiptsActiveFilterChips",
+      "receiptsFilterDrawer",
+    ];
+    return ids.every((id) => {
+      const comp = findComponent(page.sections, id);
+      return (comp.events || []).every(
+        (e) => !e.commands.some((c) => typeof c === "object" && c.type === "setToLocalStorage"),
+      );
+    });
+  })(),
+  true,
+);
+// Видимость кнопки сброса — по savedQuery.has_state (savedQuery обновляет шорткат)
+check(
+  "page: кнопка сброса видна по @state.savedQuery.has_state",
+  (() => {
+    const btn = findComponent(page.sections, "mgmtReceiptsResetStateButton");
+    return btn.visible;
+  })(),
+  { calc: "equals", params: { value: "@state.savedQuery.has_state", equals: true } },
+);
+// Ширины строки поиска (фикс 3)
+check(
+  "page: поиск flex-1 min-w-0, дропдауны inline+w-14rem без min-w-max",
+  (() => {
+    const search = findComponent(page.sections, "receiptsSearchInput");
+    const mod = findComponent(page.sections, "receiptsModerationQuickFilter");
+    const fns = findComponent(page.sections, "receiptsFnsQuickFilter");
+    return [
+      search.className,
+      mod.className,
+      mod.props.inline,
+      fns.className,
+      fns.props.inline,
+      [search.className, mod.className, fns.className].join(" ").includes("min-w-max"),
+    ];
+  })(),
+  [
+    "flex-1 min-w-0 p-inputtext-sm mb-0",
+    "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
+    "true",
+    "flex-grow-0 flex-shrink-0 w-14rem p-inputtext-sm mb-0",
+    "true",
+    false,
+  ],
+);
+
 console.log("\nPASS: " + pass + ", FAIL: " + fail);
 process.exit(fail > 0 ? 1 : 0);
 

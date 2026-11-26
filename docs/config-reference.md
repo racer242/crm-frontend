@@ -462,19 +462,25 @@ UI-компонент PrimeReact.
 1. `state`: прежние `pageStateKey`/`savedQuery` + `restoreReady: false`,
    `moderation_quick: ""`, `fns_quick: ""`,
    `moderation_quick_options: []`, `fns_quick_options: []`.
-2. Автосохранение: после каждого изменения чипов (`ActiveFiltersBar.onChange`),
-   панели фильтров (`FiltersPanel.onChange`), быстрых дропдаунов статусов и
-   сортировки таблицы (`onSort`) выполняется `setToLocalStorage` с ключом
-   `pageState_…` и **объектом**
+2. Автосохранение — единый шорткат `savePageState` (последовательность:
+   `setToLocalStorage` с ключом `pageState_…` и **объектом**
    `{has_state: true, filters, sortField, sortOrder, moderation_quick,
-   fns_quick}` (фильтры — полный FilterItem[] с opts; поиск и пагинация не
-   сохраняются). Макросы `{$state.*}` внутри объекта-значения резолвятся
-   рекурсивно, типы сохраняются.
+   fns_quick}` — фильтры полный FilterItem[] с opts; поиск и пагинация не
+   сохраняются; макросы `{$state.*}` внутри объекта-значения резолвятся
+   рекурсивно, типы сохраняются — и `setProperty state.savedQuery` с тем же
+   объектом, чтобы кнопка сброса появлялась без перезагрузки страницы).
+   Шорткат вызывается строкой-ссылкой из пяти мест: чипы
+   (`ActiveFiltersBar.onChange`), панель фильтров (`FiltersPanel.onChange`),
+   оба быстрых дропдауна статусов (`onChange`) и сортировка таблицы
+   (`onSort`); после каждого вызова — шорткат `requestReceipts` (в панели —
+   ещё и `toggleProperty filtersVisible`).
 3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) видна при
    наличии сохранения — `visible` как calc-выражение
-   `equals(@state.savedQuery.has_state, true)`; клик: `removeFromLocalStorage`
-   + `navigate` на чистый `/mgmt/receipts` (страница пересоздаётся с
-   дефолтным состоянием).
+   `equals(@state.savedQuery.has_state, true)`; благодаря
+   `setProperty state.savedQuery` в шорткате `savePageState` появляется
+   сразу после первого изменения, не дожидаясь перезагрузки. Клик:
+   `removeFromLocalStorage` + `navigate` на чистый `/mgmt/receipts`
+   (страница пересоздаётся с дефолтным состоянием).
 4. Восстановление — `events.onLoad`: после `getFromLocalStorage` →
    `state.savedQuery` собирается флаг `state.restoreReady` (AND из двух
    условий — «URL-поиск пуст» и «сохранение есть»; у команд нет вложенных
@@ -488,6 +494,12 @@ UI-компонент PrimeReact.
    через `page.shortcuts`) и тост. Deep-link с `?search=…` (быстрый переход
    с карточки чека) приоритетен — при непустом URL-поиске восстановление не
    выполняется.
+
+Примечание (dev): React StrictMode в dev-режиме дважды исполняет эффект
+монтирования — `events.onLoad` выполняется дважды, поэтому тост
+«Сохранённое состояние восстановлено» показывается два раза и restore-запрос
+уходит дважды (idempotentно — второй прогон перезаписывает state теми же
+данными). В production-сборке исполнение одинарное.
 
 Рядом с поиском — два быстрых дропдауна статусов (задача 6 ТЗ «Обновление
 эндпоинтов чеков», вариант Б): «Статус модерации» и «Статус ФНС» —
