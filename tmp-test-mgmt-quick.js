@@ -328,11 +328,12 @@ function findComponent(node, id) {
 
 // state: savedUrl на месте, легаси-поля удалены (включая quick-параметры)
 check(
-  "page: state.savedUrl = \"\", легаси-поля удалены",
+  "page: state.savedUrl/restoreUrl = \"\", легаси-поля удалены",
   (() => {
     const s = page.state;
     return [
       s.savedUrl,
+      s.restoreUrl,
       "savedQuery" in s,
       "restoreReady" in s,
       "pageHasSelection" in s,
@@ -340,7 +341,7 @@ check(
       "fns_quick" in s,
     ];
   })(),
-  ["", false, false, false, false, false],
+  ["", "", false, false, false, false, false],
 );
 
 // шортката savePageState больше нет
@@ -384,28 +385,50 @@ check(
   1,
 );
 
-// onLoad: ключ → чтение LS → navigate на сохранённый URL (условие внутри params)
+// onLoad: ключ → чтение LS → guard от зацикливания → navigate
 check(
-  "page: onLoad — переход на сохранённый URL",
+  "page: onLoad — переход на сохранённый URL с защитой от зацикливания",
   (() => {
     const cmds = page.events.find((e) => e.type === "onLoad").commands;
-    const nav = cmds[2];
+    const copy = cmds[2];
+    const guard = cmds[3];
+    const nav = cmds[4];
     return [
       cmds.length,
       [cmds[0].type, cmds[0].params.target],
       [cmds[1].type, cmds[1].params.target],
+      [
+        copy.type,
+        copy.params.target,
+        copy.params.value,
+        copy.params.condition,
+      ],
+      [
+        guard.type,
+        guard.params.value,
+        guard.params.condition.value,
+        guard.params.condition.equals,
+      ],
       [nav.type, nav.params.url, nav.params.condition],
-      "condition" in cmds[0].params,
-      "condition" in cmds[1].params,
     ];
   })(),
   [
-    3,
+    5,
     ["setProperty", "state.pageStateKey"],
     ["getFromLocalStorage", "state.savedUrl"],
-    ["navigate", "{$state.savedUrl}", { value: "{$state.savedUrl}" }],
-    false,
-    false,
+    [
+      "setProperty",
+      "state.restoreUrl",
+      "{$state.savedUrl}",
+      { value: "{$location.search}", not: true },
+    ],
+    [
+      "setProperty",
+      "",
+      "{$state.restoreUrl}",
+      "{$location.pathname}{$location.search}",
+    ],
+    ["navigate", "{$state.restoreUrl}", { value: "{$state.restoreUrl}" }],
   ],
 );
 

@@ -19,6 +19,7 @@
     },
     "pageStateKey": "",
     "savedUrl": "",
+    "restoreUrl": "",
     "moderation_quick_options": [],
     "fns_quick_options": []
   },
@@ -65,10 +66,29 @@
           }
         },
         {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "{$state.savedUrl}",
+            "condition": { "value": "{$location.search}", "not": true }
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "",
+            "condition": {
+              "value": "{$state.restoreUrl}",
+              "equals": "{$location.pathname}{$location.search}"
+            }
+          }
+        },
+        {
           "type": "navigate",
           "params": {
-            "url": "{$state.savedUrl}",
-            "condition": { "value": "{$state.savedUrl}" }
+            "url": "{$state.restoreUrl}",
+            "condition": { "value": "{$state.restoreUrl}" }
           }
         }
       ]

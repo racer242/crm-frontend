@@ -478,23 +478,35 @@ UI-компонент PrimeReact.
    `state.receipts.*` перезаписывается мерджем результата фида — фильтры/
    сортировка/пагинация/поиск сбрасываются). При уже чистом URL navigate
    дедуплицируется — безвредно (клиентский state и так дефолтный).
-4. Восстановление — `events.onLoad`, ровно 3 команды (PageRenderer исполняет
+4. Восстановление — `events.onLoad`, 5 команд (PageRenderer исполняет
    onLoad-команды напрямую, без резолва строк-шорткатов — все команды
    объекты): `setProperty pageStateKey` → `getFromLocalStorage`
    (`target: state.savedUrl`; сохранения нет — target не трогается) →
-   `navigate "{$state.savedUrl}"` с условием `{$state.savedUrl}` ВНУТРИ
-   `params` (пусто — переход пропускается). Дальше работает существующий
-   deep-link-механизм: SSR пересчитывает dataInit/фиды из сохранённой
-   query-строки (§ dataInit), свежий `initialDataFeed` применяется
-   re-apply-эффектом. Повторный navigate на тот же URL дедуплицируется
-   Next.js — зацикливания нет.
+   `setProperty state.restoreUrl = "{$state.savedUrl}"` с условием
+   `{value: "{$location.search}", not: true}` (копия только при пустом
+   URL-поиске — deep-link приоритетен; после restore-навигации URL всегда
+   с параметрами, поэтому повторный onLoad не навигирует) → защитная
+   очистка `restoreUrl` при совпадении с действительным URL
+   (`condition {value: "{$state.restoreUrl}", equals:
+   "{$location.pathname}{$location.search}"}` — **равенство** в объектном
+   условии: движок сравнивает резолвы строково) → `navigate
+   "{$state.restoreUrl}"` с условием `{$state.restoreUrl}` (пусто —
+   переход пропускается; совпадает с текущим URL — отсечён guard'ом).
+   Rationale: Next в этой версии не дедуплицирует push того же адреса —
+   без сравнения restore-переход зацикливался (navigate → onLoad →
+   navigate → …). Дальше работает существующий deep-link-механизм: SSR
+   пересчитывает dataInit/фиды из сохранённой query-строки (§ dataInit),
+   свежий `initialDataFeed` применяется re-apply-эффектом.
 
 Конвенция размещения условия: `condition` читается только из `params`
 команды — `executeCommand` принимает `cmd.params`, а `executeSequence` /
 `PageRenderer` / callback-массивы `sendRequest` передают именно его;
 `condition` на уровне команды (рядом с `params`) молча игнорируется.
-Формы: объект `{value, not}` или строка внутри `params` (как в тосте
-`btnApply` карточки чека). На странице все условия — внутри `params`.
+Формы: объект `{value, not, equals}` или строка внутри `params` (как в
+тосте `btnApply` карточки чека). `equals` (обновление 26.11.26) — строгое
+строковое сравнение резолва `value` с резолвом `equals` (результат —
+true/false, инвертируется `not`); без него равенство двух значений в
+конфиге не выразить. На странице все условия — внутри `params`.
 
 React StrictMode в dev-режиме дважды исполняет эффект монтирования —
 `onLoad` выполняется дважды, оба navigate дедуплицируются; в

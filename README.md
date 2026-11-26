@@ -239,13 +239,16 @@ URL — дефолт не затирается). Данные таблицы п�
 `savedUrl=""`, `navigate` на чистый `{$location.pathname}` — SSR отдаёт
 дефолт, `state.receipts.*` (фильтры, сортировка, пагинация, поиск)
 перезаписывается мерджем результата фида. Восстановление — `events.onLoad`
-(3 команды): `setProperty pageStateKey` → `getFromLocalStorage` →
-`state.savedUrl` → `navigate "{$state.savedUrl}"` с условием внутри `params`
-(сохранения нет — переход пропускается). Дальше работает существующий
-deep-link-механизм: SSR пересчитывает dataInit/фиды из сохранённой
-query-строки; повторная навигация на тот же URL дедуплицируется Next.js —
-зацикливания нет, тостов нет (StrictMode в dev дважды исполняет onLoad —
-безвредно). Рядом с поиском — два быстрых дропдауна статусов («Статус
+(5 команд): `setProperty pageStateKey` → `getFromLocalStorage` →
+`state.savedUrl` → копия в `state.restoreUrl` (только при пустом URL-поиске —
+deep-link приоритетен, а после restore-навигации URL всегда с параметрами) →
+защитная очистка `restoreUrl`, если он совпал с действительным URL
+(`condition {value, equals}`) → `navigate "{$state.restoreUrl}"` только при
+непустом restoreUrl. Раньше navigate на тот же URL выполнялся повторно и
+страница зацикливалась (Next в этой версии не дедуплицирует push того же
+адреса). Дальше работает существующий deep-link-механизм: SSR пересчитывает
+dataInit/фиды из сохранённой query-строки. Тостов нет (StrictMode в dev
+дважды исполняет onLoad — оба navigate отсечены guard'ом — безвредно). Рядом с поиском — два быстрых дропдауна статусов («Статус
 модерации», «Статус ФНС», фиксированная ширина `w-14rem` — `"inline": "true"`
 + `flex-grow-0 flex-shrink-0` снимают движковый `field w-full`, тянется
 только строка поиска `flex-1 min-w-0`) с опциями из

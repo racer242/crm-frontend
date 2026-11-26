@@ -1333,12 +1333,24 @@ export class CommandExecutor {
         typeof params.condition === "object" &&
         !Array.isArray(params.condition)
       ) {
-        // Объектный формат: { value: "...", not: true }
+        // Объектный формат: { value: "...", not: true, equals: "..." }
         conditionValue = this.macroEngine.apply(
           params.condition.value,
           0,
           extraSources,
         );
+        // equals (обновление 26.11.26): строгое строковое сравнение резолва
+        // value с резолвом equals — результат true/false (инвертируется not).
+        // Нужен для защиты от повтора навигации на тот же URL (restore onLoad):
+        // в конфиге равенство двух значений иначе не выразить.
+        if (params.condition.equals !== undefined) {
+          const equalsValue = this.macroEngine.apply(
+            params.condition.equals,
+            0,
+            extraSources,
+          );
+          conditionValue = String(conditionValue) === String(equalsValue);
+        }
         invertResult = !!params.condition.not;
       } else {
         // Строковый формат (как было)
