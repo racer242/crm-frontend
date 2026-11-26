@@ -348,15 +348,21 @@ check(
 check("page: шорткат savePageState удалён", page.shortcuts.savePageState, undefined);
 
 // requestReceipts: [sendRequest, mergeUrlParams, setProperty savedUrl, setToLocalStorage]
+// (отладочная команда "log" в начале цепочки допускается и игнорируется)
 check(
   "page: requestReceipts — отправка, URL, автосохранение URL в LS",
-  page.shortcuts.requestReceipts.params.commands.map((c) => c.type),
+  page.shortcuts.requestReceipts.params.commands
+    .filter((c) => c.type !== "log")
+    .map((c) => c.type),
   ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
 check(
   "page: sendRequest data без moderation_quick/fns_quick",
   (() => {
-    const data = page.shortcuts.requestReceipts.params.commands[0].params.data;
+    const send = page.shortcuts.requestReceipts.params.commands.find(
+      (c) => c.type === "sendRequest",
+    );
+    const data = send.params.data;
     return ["moderation_quick" in data, "fns_quick" in data, Object.keys(data)];
   })(),
   [
@@ -369,9 +375,13 @@ check(
   "page: автосохранение — весь URL, без условий",
   (() => {
     const cmds = page.shortcuts.requestReceipts.params.commands;
+    const saved = cmds.find(
+      (c) => c.type === "setProperty" && c.params.target === "state.savedUrl",
+    );
+    const ls = cmds.find((c) => c.type === "setToLocalStorage");
     return [
-      [cmds[2].params.target, cmds[2].params.value, "condition" in cmds[2].params],
-      [cmds[3].params.key, cmds[3].params.value, "condition" in cmds[3].params],
+      [saved.params.target, saved.params.value, "condition" in saved.params],
+      [ls.params.key, ls.params.value, "condition" in ls.params],
     ];
   })(),
   [
