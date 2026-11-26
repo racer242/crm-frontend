@@ -117,6 +117,41 @@ function buildFilterOptions(filters) {
   return map;
 }
 
+/**
+ * Значение дропдауна «Статус модерации» из эхо применённых фильтров:
+ * имя опции (opts[позиция]) ПЕРВОГО выбранного пункта boolean-массива.
+ * Мульти-выбор панели → первый выбранный; ничего не выбрано / фильтра нет /
+ * opts нет → "" (дропдаун пуст — плейсхолдер). Строковое значение (если эхо
+ * пришло строкой) возвращается как есть.
+ * @param {Array} filters - Фильтры из ответа API (после normalizeFilters)
+ * @returns {string} Имя опции или ""
+ */
+function moderationStatusValue(filters) {
+  const filter = (Array.isArray(filters) ? filters : []).find(
+    (item) => item && item.id === "moderation_status",
+  );
+  const value = filter ? filter.value : undefined;
+  if (Array.isArray(value)) {
+    const position = value.findIndex((item) => item === true);
+    if (
+      position >= 0 &&
+      filter &&
+      Array.isArray(filter.opts) &&
+      filter.opts[position] !== undefined &&
+      filter.opts[position] !== null &&
+      filter.opts[position] !== ""
+    ) {
+      return String(filter.opts[position]);
+    }
+    const firstText = value.find(
+      (item) => typeof item === "string" && item !== "",
+    );
+    return firstText !== undefined ? firstText : "";
+  }
+  if (typeof value === "string" && value !== "") return value;
+  return "";
+}
+
 function transform(source) {
   // 1. Преобразуем колонки: id→field, title→header, оставляем sortable
   //    UUID-поля (§5.1 ТЗ: receipt_id, user_id) помечаем dataType:"uuid" —
@@ -166,11 +201,16 @@ function transform(source) {
   //    единого true → value: undefined). filter_options — универсальный
   //    источник опций дропдаунов: opts всех options-фильтров по их id
   //    (например @state.receipts.filter_options.moderation_status).
+  //    moderation_status_value — значение дропдауна «Статус модерации»:
+  //    имя опции первого выбранного пункта фильтра панели (мульти-выбор →
+  //    первый); пусто → "" (дропдаун пуст).
+  const normalizedFilters = normalizeFilters(source.filters);
   return {
     value,
     columns,
-    filters: normalizeFilters(source.filters),
+    filters: normalizedFilters,
     filter_options: buildFilterOptions(source.filters),
+    moderation_status_value: moderationStatusValue(normalizedFilters),
     totalRecords: source.meta?.total_count ?? value.length,
     rows: source.meta?.limit ?? value.length,
     first: source.meta?.first ?? 0,

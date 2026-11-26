@@ -15,7 +15,8 @@
       "sortField": "",
       "sortOrder": 1,
       "filters": [],
-      "search": ""
+      "search": "",
+      "moderation_status_value": ""
     },
     "pageStateKey": "",
     "savedUrl": "",
@@ -116,7 +117,9 @@
                 "sortField": "{$state.receipts.sortField}",
                 "sortOrder": "{$state.receipts.sortOrder}",
                 "search": "{$state.receipts.search}",
-                "filters": "{$state.receipts.filters}"
+                "moderation_status_value": "{$state.receipts.moderation_status_value}",
+                "filters": "{$state.receipts.filters}",
+                "filters_raw": "{$state.receipts.filters}"
               },
               "format": { "$ref": "../../system/list-request-format.json" }
             }
@@ -301,8 +304,24 @@
                 "inline": "true",
                 "options": "@state.receipts.filter_options.moderation_status",
                 "placeholder": "Статус модерации",
-                "showClear": true
-              }
+                "showClear": true,
+                "value": "@state.receipts.moderation_status_value"
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.value",
+                        "target": "state.receipts.moderation_status_value"
+                      }
+                    },
+                    "requestReceipts"
+                  ]
+                }
+              ]
             },
             {
               "id": "receiptsFnsStatusDropdown",
@@ -314,7 +333,23 @@
                 "options": "@state.receipts.filter_options.fns_status",
                 "placeholder": "Статус ФНС",
                 "showClear": true
-              }
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "log",
+                      "params": {
+                        "level": "info",
+                        "message": {
+                          "event": "{$event}"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
             },
             {
               "id": "receiptsToggleFilters",
@@ -388,6 +423,15 @@
                 {
                   "type": "onChange",
                   "commands": [
+                    {
+                      "type": "log",
+                      "params": {
+                        "level": "info",
+                        "message": {
+                          "event": "{$event}"
+                        }
+                      }
+                    },
                     {
                       "type": "setProperty",
                       "params": {

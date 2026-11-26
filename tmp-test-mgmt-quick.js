@@ -1,20 +1,29 @@
-﻿// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальное
-// автосохранение URL + универсальные фильтры БЕЗ справочников и quick):
+﻿// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальные
+// фильтры БЕЗ справочников и quick + проводка дропдауна «Статус модерации»):
 //  1) mgmt.receipts.get.request.js — фильтры проходят БЕЗ преобразований
 //     значений: их формы определяет сервер (options — boolean-массивы по
 //     позициям opts, период/range — массивы, checkbox — скаляр); SSR
 //     JSON-строка парсится; first/rows/sortOrder → числа; пустые
-//     значения/массивы отбрасываются; никакой id-специфичной логики;
+//     значения/массивы отбрасываются. ЕДИНСТВЕННОЕ исключение — на событии
+//     дропдауна (event.value — строка, равная moderation_status_value из
+//     state) выбранное имя опции подставляется в фильтр moderation_status
+//     как boolean-позиция opts из сырного набора filters_raw (формат
+//     вырезает opts из filters до адаптера); события панели/чипов/
+//     сортировки/пагинации/поиска/SSR проходят как есть — мульти-выбор
+//     панели не трогается;
 //  2) mgmt.receipts.get.response.js — filters проходят как есть, кроме
 //     универсальной нормализации по ФОРМЕ значения (boolean-массив без
-//     единого true и range «весь диапазон» → value: undefined); updated_at,
-//     applyLabels;
+//     единого true и range «весь диапазон» → value: undefined);
+//     moderation_status_value — имя опции ПЕРВОГО выбранного пункта эхо
+//     (мульти-выбор → первый; пусто/фильтра нет → ""); filter_options,
+//     updated_at, applyLabels;
 //  3) receipts.json — универсальная схема URL: requestReceipts сохраняет URL
 //     в LS, onLoad переходит на сохранённый URL (guard от зацикливания),
 //     сброс = LS + navigate; дропдауны статусов берут опции из
-//     state.receipts.filter_options (map opts всех options-фильтров,
-//     строит response-адаптер), без value/events — проводка подключения
-//     на странице; ни одного quick-ключа в state и ни одного
+//     state.receipts.filter_options; у moderation-дропдауна value =
+//     state.receipts.moderation_status_value, onChange пишет выбор в тот же
+//     state и дергает requestReceipts (в data — moderation_status_value и
+//     сырный filters_raw); ни одного quick-ключа в state и ни одного
 //     quick-упоминания в адаптерах.
 const fs = require("fs");
 const path = require("path");
@@ -167,6 +176,95 @@ check(
   [],
 );
 
+// Компактная база после list-request-format: [{id, value}] без name/type/opts
+const compactFilters = (modValue, fnsValue) =>
+  baseFilters(modValue, fnsValue).map(({ id, value }) => ({ id, value }));
+
+// h2) КЕЙС: выбор в дропдауне → имя опции подставляется boolean-позицией.
+// Эхо имело «Отклонён» (позиция 2), в дропдауне выбрали «Принят» (позиция 1):
+// entry moderation_status компактной базы заменяется in-place, retail_chain
+// сохраняется
+check(
+  "request: событие дропдауна → имя опции подставляется boolean-позицией",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Принят",
+    filters: compactFilters([false, false, true, false, false, false], undefined),
+    filters_raw: baseFilters([false, false, true, false, false, false], undefined),
+    event: { value: "Принят" },
+  }).filters,
+  [
+    { id: "moderation_status", value: [false, true, false, false, false, false] },
+    { id: "retail_chain", value: [true, false] },
+  ],
+);
+
+// h3) событие панели (event.value — массив фильтров) → подстановки НЕТ,
+// мульти-выбор панели проходит как есть («дропбокс на него не влияет»)
+check(
+  "request: событие панели (массив) → как есть, мульти не тронут",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Принят",
+    filters: compactFilters([true, false, true, false, false, false], undefined),
+    filters_raw: baseFilters([true, false, true, false, false, false], undefined),
+    event: { value: [{ id: "moderation_status", value: [true, false, true, false, false, false] }] },
+  }).filters.find((f) => f.id === "moderation_status").value,
+  [true, false, true, false, false, false],
+);
+
+// h4) событие сортировки/пагинации (event без value) → подстановки нет
+check(
+  "request: событие сортировки (без value) → как есть",
+  receiptListRequest({
+    first: 10, rows: 10, sortField: "updated_at", sortOrder: -1, search: "",
+    moderation_status_value: "Принят",
+    filters: compactFilters([false, false, true, false, false, false], undefined),
+    filters_raw: baseFilters([false, false, true, false, false, false], undefined),
+    event: { sortField: "updated_at", sortOrder: -1 },
+  }).filters.find((f) => f.id === "moderation_status").value,
+  [false, false, true, false, false, false],
+);
+
+// h5) SSR dataFeed: event и filters_raw нет → подстановки нет, строка парсится
+check(
+  "request: SSR (event/filters_raw нет) → как есть",
+  receiptListRequest({
+    first: "0", rows: "10", sortField: "", sortOrder: "1", search: "",
+    filters: JSON.stringify(compactFilters([true, false, false, false, false, false], undefined)),
+  }).filters,
+  [
+    { id: "moderation_status", value: [true, false, false, false, false, false] },
+    { id: "retail_chain", value: [true, false] },
+  ],
+);
+
+// h6) событие дропдауна, но значения нет в opts (устаревшее) → как есть
+check(
+  "request: значения нет в opts → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "",
+    moderation_status_value: "Нет такого",
+    filters: compactFilters([false, false, true, false, false, false], undefined),
+    filters_raw: baseFilters([false, false, true, false, false, false], undefined),
+    event: { value: "Нет такого" },
+  }).filters.find((f) => f.id === "moderation_status").value,
+  [false, false, true, false, false, false],
+);
+
+// h7) поиск: event.value — строка, но не равна moderation_status_value → как есть
+check(
+  "request: поиск (строка ≠ moderation_status_value) → как есть",
+  receiptListRequest({
+    first: 0, rows: 10, sortField: "", sortOrder: 1, search: "Принят",
+    moderation_status_value: "На проверке",
+    filters: compactFilters([true, false, false, false, false, false], undefined),
+    filters_raw: baseFilters([true, false, false, false, false, false], undefined),
+    event: { value: "Принят" },
+  }).filters.find((f) => f.id === "moderation_status").value,
+  [true, false, false, false, false, false],
+);
+
 // ───────── response: filters как есть + нормализация по форме значения ─────────
 const receiptListResponse = loadAdapter("config/adapters/mgmt.receipts.get.response.js");
 const SERVER_PAYLOAD = {
@@ -301,6 +399,56 @@ check(
   ],
 );
 
+// m3) moderation_status_value: эхо выбора → имя опции (первый true)
+check(
+  "response: moderation_status_value — имя опции первого true",
+  receiptListResponse(SERVER_PAYLOAD).moderation_status_value,
+  "На проверке",
+);
+
+// m4) мульти-выбор → ПЕРВЫЙ выбранный
+check(
+  "response: moderation_status_value — мульти-выбор → первый выбранный",
+  receiptListResponse({
+    ...SERVER_PAYLOAD,
+    filters: SERVER_PAYLOAD.filters.map((f) =>
+      f.id === "moderation_status" ? { ...f, value: [false, true, false, false, false, true] } : f,
+    ),
+  }).moderation_status_value,
+  "Принят",
+);
+
+// m5) ничего не выбрано / фильтра нет / opts нет → "" (дропдаун пуст)
+check(
+  "response: moderation_status_value — пусто/нет фильтра/нет opts → \"\"",
+  [
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: SERVER_PAYLOAD.filters.map((f) =>
+        f.id === "moderation_status" ? { ...f, value: [false, false, false, false, false, false] } : f,
+      ),
+    }).moderation_status_value,
+    receiptListResponse({ ...SERVER_PAYLOAD, filters: [] }).moderation_status_value,
+    receiptListResponse({
+      ...SERVER_PAYLOAD,
+      filters: SERVER_PAYLOAD.filters.filter((f) => f.id !== "moderation_status"),
+    }).moderation_status_value,
+  ],
+  ["", "", ""],
+);
+
+// m6) строковое эхо (дефензивно) → строка как есть
+check(
+  "response: moderation_status_value — строковое эхо → как есть",
+  receiptListResponse({
+    ...SERVER_PAYLOAD,
+    filters: SERVER_PAYLOAD.filters.map((f) =>
+      f.id === "moderation_status" ? { ...f, value: ["Принят"] } : f,
+    ),
+  }).moderation_status_value,
+  "Принят",
+);
+
 // n) updated_at колонка проходит (sortable, dataType date)
 check(
   "response: updated_at колонка проходит (sortable, dataType date)",
@@ -349,6 +497,13 @@ check(
   ["", "", false, false, false],
 );
 
+// state.receipts: значение дропдауна «Статус модерации» инициализировано пустым
+check(
+  "page: state.receipts.moderation_status_value = \"\"",
+  page.state.receipts.moderation_status_value,
+  "",
+);
+
 // НИ ОДНОГО quick-ключа в state (ни на верхнем уровне, ни в receipts.*)
 check(
   "page: в state нет ни одного quick-ключа",
@@ -384,19 +539,38 @@ check(
   ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
 );
 
-// sendRequest data — только универсальные поля, без quick
+// sendRequest data — универсальные поля + value дропдауна и сырный набор
+// фильтров для подстановки (filters_raw; формат на него правил не имеет),
+// без quick
 check(
-  "page: sendRequest data без quick-полей",
+  "page: sendRequest data — поля, value дропдауна, filters_raw, без quick",
   (() => {
     const send = page.shortcuts.requestReceipts.params.commands.find(
       (c) => c.type === "sendRequest",
     );
     const data = send.params.data;
-    return [Object.keys(data), Object.keys(data).filter((k) => /quick/i.test(k))];
+    return [
+      Object.keys(data),
+      Object.keys(data).filter((k) => /quick/i.test(k)),
+      data.moderation_status_value,
+      data.filters_raw,
+    ];
   })(),
   [
-    ["event", "first", "rows", "sortField", "sortOrder", "search", "filters"],
+    [
+      "event",
+      "first",
+      "rows",
+      "sortField",
+      "sortOrder",
+      "search",
+      "moderation_status_value",
+      "filters",
+      "filters_raw",
+    ],
     [],
+    "{$state.receipts.moderation_status_value}",
+    "{$state.receipts.filters}",
   ],
 );
 check(
@@ -545,19 +719,30 @@ check(
   ],
 );
 
-// дропдауны статусов — Dropdown с опциями из filter_options, без value/events (проводка на странице)
+// дропдауны статусов — опции из filter_options; у moderation — value-биндинг
+// и onChange (запись выбора в state.receipts.moderation_status_value +
+// requestReceipts), у fns — проводки запроса пока нет (value нет; отладочный
+// log не в счёт)
 check(
-  "page: дропдауны статусов — options из filter_options, value/events нет",
+  "page: дропдауны статусов — options из filter_options; moderation — value/onChange, fns — без проводки",
   (() => {
     const mod = findComponent(page.sections, "receiptsModerationStatusDropdown");
     const fns = findComponent(page.sections, "receiptsFnsStatusDropdown");
+    const modChain = (mod.events || []).find((e) => e.type === "onChange")
+      .commands;
+    const fnsHasRequest =
+      JSON.stringify(fns.events || []).indexOf("requestReceipts") !== -1;
     return [
       [
         mod.componentType,
         mod.props.options,
         "optionLabel" in mod.props,
-        "value" in mod.props,
-        !("events" in mod),
+        mod.props.value,
+        modChain.map((c) =>
+          typeof c === "string"
+            ? c
+            : [c.type, c.params.source, c.params.target].join("|"),
+        ),
         mod.props.placeholder,
         mod.props.showClear,
       ],
@@ -566,15 +751,34 @@ check(
         fns.props.options,
         "optionLabel" in fns.props,
         "value" in fns.props,
-        !("events" in fns),
+        !fnsHasRequest,
         fns.props.placeholder,
         fns.props.showClear,
       ],
     ];
   })(),
   [
-    ["Dropdown", "@state.receipts.filter_options.moderation_status", false, false, true, "Статус модерации", true],
-    ["Dropdown", "@state.receipts.filter_options.fns_status", false, false, true, "Статус ФНС", true],
+    [
+      "Dropdown",
+      "@state.receipts.filter_options.moderation_status",
+      false,
+      "@state.receipts.moderation_status_value",
+      [
+        "setProperty|event.value|state.receipts.moderation_status_value",
+        "requestReceipts",
+      ],
+      "Статус модерации",
+      true,
+    ],
+    [
+      "Dropdown",
+      "@state.receipts.filter_options.fns_status",
+      false,
+      false,
+      true,
+      "Статус ФНС",
+      true,
+    ],
   ],
 );
 
