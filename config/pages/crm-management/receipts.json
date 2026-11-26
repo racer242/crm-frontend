@@ -15,7 +15,9 @@
       "sortField": "",
       "sortOrder": 1,
       "filters": [],
-      "search": ""
+      "search": "",
+      "moderation_quick": "",
+      "fns_quick": ""
     },
     "pageStateKey": "",
     "savedUrl": "",
@@ -112,7 +114,9 @@
                 "sortField": "{$state.receipts.sortField}",
                 "sortOrder": "{$state.receipts.sortOrder}",
                 "search": "{$state.receipts.search}",
-                "filters": "{$state.receipts.filters}"
+                "filters": "{$state.receipts.filters}",
+                "moderation_quick": "{$state.receipts.moderation_quick}",
+                "fns_quick": "{$state.receipts.fns_quick}"
               },
               "format": { "$ref": "../../system/list-request-format.json" }
             }
@@ -298,9 +302,25 @@
                 "options": "@state.moderation_quick_options",
                 "optionLabel": "name",
                 "optionValue": "id",
+                "value": "@state.receipts.moderation_quick",
                 "placeholder": "Статус модерации",
                 "showClear": true
-              }
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.value",
+                        "target": "state.receipts.moderation_quick"
+                      }
+                    },
+                    "requestReceipts"
+                  ]
+                }
+              ]
             },
             {
               "id": "receiptsFnsQuickFilter",
@@ -312,9 +332,25 @@
                 "options": "@state.fns_quick_options",
                 "optionLabel": "name",
                 "optionValue": "id",
+                "value": "@state.receipts.fns_quick",
                 "placeholder": "Статус ФНС",
                 "showClear": true
-              }
+              },
+              "events": [
+                {
+                  "type": "onChange",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "source": "event.value",
+                        "target": "state.receipts.fns_quick"
+                      }
+                    },
+                    "requestReceipts"
+                  ]
+                }
+              ]
             },
             {
               "id": "receiptsToggleFilters",

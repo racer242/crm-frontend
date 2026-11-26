@@ -123,7 +123,11 @@ function transform(source) {
   // 4. Формируем итоговый объект (filters: range-предвыбор «весь диапазон»
   //    с сервера нормализуется в value: undefined — см. normalizeFilters).
   //    Опции быстрых дропдаунов статусов: из мета фильтров списка +
-  //    словари §4.1/§4.2 (_shared.js)
+  //    словари §4.1/§4.2 (_shared.js). Значения быстрых дропдаунов
+  //    (moderation_quick / fns_quick) синхронизируются с эхо применённых
+  //    фильтров: после любого ответа (запрос, панель, чипы, SSR-восстановление
+  //    URL) дропдаун отражает фактический фильтр — единая модель с панелью
+  //    и чипами.
   return {
     value,
     columns,
@@ -134,6 +138,16 @@ function transform(source) {
       MODERATION_STATUS_DICT,
     ),
     fns_quick_options: quickStatusOptions(
+      source.filters,
+      "fns_status",
+      FNS_STATUS_DICT,
+    ),
+    moderation_quick: quickStatusValue(
+      source.filters,
+      "moderation_status",
+      MODERATION_STATUS_DICT,
+    ),
+    fns_quick: quickStatusValue(
       source.filters,
       "fns_status",
       FNS_STATUS_DICT,

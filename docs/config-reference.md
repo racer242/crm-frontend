@@ -514,14 +514,26 @@ production-сборке исполнение одинарное.
 
 Рядом с поиском — два быстрых дропдауна статусов: «Статус модерации» и
 «Статус ФНС» — `Dropdown` с `options: @state.moderation_quick_options` /
-`@state.fns_quick_options` (`{id, name}` — словари §4.1/§4.2), `showClear`.
+`@state.fns_quick_options` (`{id, name}` — словари §4.1/§4.2), `showClear`,
+`value: "@state.receipts.moderation_quick"` / `@state.receipts.fns_quick`.
 Response-адаптер `mgmt.receipts.get.response` строит опции из мета фильтров
 списка (`opts` могут быть кодами или русскими именами — сопоставляются оба
 варианта, без фильтра — полный словарь; хелпер `quickStatusOptions` в
-`_shared.js`). Проводка выбора дропдаунов в запрос (параметры
-`moderation_quick`/`fns_quick` и их подмешивание в панельные фильтры) удалена
-— дропдауны оставлены как UI без `onChange`/`value` до отдельного решения;
-выбор статусов — через панель фильтров/чипы. Request-адаптер
+`_shared.js`) и **синхронизирует значения** `moderation_quick`/`fns_quick`
+с эхо применённых фильтров (первый код фильтра, валидный по словарю —
+хелпер `quickStatusValue`): после любого ответа (запрос, панель, чипы,
+SSR-восстановление URL) дропдаун отражает фактический фильтр — единая
+модель с панелью и чипами. Проводка выбора: `onChange` дропдауна →
+`setProperty state.receipts.moderation_quick`/`fns_quick` ← `event.value`
+→ шорткат `requestReceipts`; параметры `moderation_quick`/`fns_quick`
+едут в `sendRequest.data`, request-адаптер `mgmt.receipts.get.request`
+подмешивает коды дропдаунов в те же панельные фильтры (вариант Б:
+`mergeQuickFilters`/`attachQuick`, код валидируется по словарю — мусор
+из сохранённых состояний в запрос не попадает, дедуп с панельным
+выбором, пустые кодовые массивы отбрасываются). Выбор сохраняется в URL
+через эхо-фильтры (отдельных URL-параметров у дропдаунов нет). Сброс
+выбора дропдауна (`showClear` → `null`) лишь перестаёт подмешивать код —
+панельный фильтр остаётся. Request-адаптер
 `mgmt.receipts.get.request` конвертирует options-фильтры `moderation_status`/
 `fns_status` из boolean-массива панели (позиции opts, контракт FiltersPanel)
 в кодовый массив значения запроса §5.1
