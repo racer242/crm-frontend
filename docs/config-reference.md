@@ -612,6 +612,58 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    true}` (GET шапки и `requestProducts` безвредны, их правки не касались)
    — SSR-перезапуск карточки не нужен, её перезагружает navigate.
 
+#### Карточка mgmt-чека: продукция на REST, display-«Информация о чеке», фото с превью и «Редактировать фискальные данные» (обновление 26.11.26)
+
+По фидбэку карточка `/mgmt/receipts/[id]` возвращена к рабочему виду
+(движок и адаптеры не тронуты — только `crm-management/receipt.json`):
+
+1. **Список продукции — классический REST.** `dataFeed` — GET
+   `/api/mgmt/receipts/{$location.routeParams.receipt_id}/products` →
+   `state.products`: response-адаптер маршрута
+   (`mgmt.receipt-products.response`) возвращает `value/columns/filters/
+   totalRecords`, поэтому в state `columns: []` и `filters: []` (колонки
+   и фильтр приходят с сервера). Шорткат `requestProducts` — GET с
+   `format: {"$ref": "../../system/list-request-format.json"}` +
+   `mergeUrlParams` (PopIfHasNullProps / RemoveProps для фильтров).
+   Таблица lazy (`onPage`/`onSort` → `requestProducts`, rowsPerPageOptions),
+   поиск `InputTextWithThrottle`, чипы `ActiveFiltersBar` и `FiltersPanel`
+   — как до переделки; попап редактирования продукта и `saveProduct`
+   без изменений. Execute-фид `ops/receipts-card/products/execute` со
+   страницы снят (маршрут и stats-адаптеры остаются зарегистрированными —
+   стенд `tmp-test-receipt-card.js` зелёный).
+2. **«Информация о чеке» — display-only** (все поля `Text`/`Tag`,
+   input'ы из панели убраны), порядок по ТЗ: ID чека (пром.),
+   **«Статус модерации»** (Tag; переименование с «Статус»), «Статус ФНС»,
+   Дата регистрации, Сумма акционных продуктов, ИНН магазина, Адрес
+   магазина, **QR** — строка `QrCode` (`value:
+   "@state.receiptExtra.fiscal_qr"`, `visible:
+   "@state.receiptExtra.fiscal_qr_ready"` на группе; отдельная панель
+   «QR чека» удалена), **Дата покупки** одной строкой —
+   `value: "{$state.receiptData.purchase_date} {$state.receiptData.purchase_time}"`
+   (composed-макрос без `dataType: date` — DateCell отбросил бы время;
+   бэнд отдаёт ГГГГ-ММ-ДД и ЧЧ:ММ раздельно), **«Сумма общая»**
+   (переименование с «Сумма на чеке», display из `total_amount_label`),
+   ФН/ФД/ФП (display из `fiscal_data.*`), «Причина отклонения»
+   (visible по `show_decline_reason`). Строки «Отпечаток дубля (md5)»,
+   «Дата как прислал клиент» и Z-warning убраны (state-поля
+   `receiptExtra` сохранены).
+3. **Правая колонка** (порядок): «Модерация» (первая, содержимое без
+   изменений) → «Участник» (без изменений) → **«Фото чека»** — DataTable
+   без заголовков (`columns: []` + одна `customColumns`-колонка `photo` с
+   `Image`: `preview: true`, `imageStyle: {"width": "100%"}`,
+   `src: "{#row.url}"` — фото в размер панели, клик открывает
+   встроенный полноэкранный просмотр PrimeReact Image; download-кнопки
+   убраны, `emptyMessage: "Фото отсутствуют"`) → **«Редактировать
+   фискальные данные»** (новая панель: `InputText` «Дата на чеке» /
+   «Время на чеке», `InputNumber` «Сумма на чеке», `InputText` ФН/ФД/ФП —
+   биндинги в `state.receiptData.*` (purchase_date / purchase_time /
+   total_amount / fiscal_data.*) с `onChange → setProperty`; кнопка
+   «Применить» — строка-шорткат `saveReceipt` + тост по
+   `{$state.sentSuccessfully}`, `loading: "@state.saving"`) → «Модератор»
+   → «Розыгрыш». PATCH task-4 уже нормализует реквизиты
+   (`mgmt.receipt.patch.request`: пустые поля не отправляются, запятая →
+   точка) — новых адаптеров и шорткатов не потребовалось.
+
 ### Источники данных (source)
 
 | Формат                    | Описание                        |
