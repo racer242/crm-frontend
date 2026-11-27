@@ -457,6 +457,132 @@ check(
   ],
 );
 
+// ─── mgmt продукция: тумблер «Акционный» вместо попапа (обновление 27.11.26) ───
+const productsMgmt = loadPlain("config/adapters/mgmt.receipt-products.response.js");
+
+check(
+  "mgmt.products.response: _index по позиции страницы, иконок is_promo больше нет",
+  productsMgmt({
+    columns: [],
+    rows: [
+      { id: "r1", values: { gtin: "046", product_name: "Молоко", is_promo: true } },
+      { id: "r2", values: { gtin: null, product_name: "Хлеб", is_promo: false } },
+    ],
+    meta: { total_count: 2, first: 0, limit: 10 },
+  }).value.map((r) => [r._index, r._rowId, r.is_promo_icon, r.is_promo_severity]),
+  [
+    [0, "r1", undefined, undefined],
+    [1, "r2", undefined, undefined],
+  ],
+);
+
+check(
+  "mgmt.patch: products-накопитель ({gtin: is_promo}) → массив §5.4",
+  patchRequest({
+    moderation_status: "CHECKING",
+    products: { "046": true, "": false, "047": "false" },
+  }),
+  {
+    moderation_status: "CHECKING",
+    products: [
+      { gtin: "046", is_promo: true },
+      { gtin: "047", is_promo: false },
+    ],
+  },
+);
+
+check(
+  "mgmt.patch: пустой накопитель → products в теле нет",
+  patchRequest({ moderation_status: "CHECKING", products: {} }),
+  { moderation_status: "CHECKING" },
+);
+
+check(
+  "mgmt.patch: без products → тело как есть",
+  patchRequest({ moderation_status: "CHECKING" }),
+  { moderation_status: "CHECKING" },
+);
+
+check(
+  "mgmt.get: productsChanged: {} в выходе (накопитель тумблера)",
+  [typeof getUpper.productsChanged, Object.keys(getUpper.productsChanged).length],
+  ["object", 0],
+);
+
+// ── mgmt страница: структура конфига (тумблер, демонтаж попапа, PATCH) ──
+const cardPage = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "config/pages/crm-management/receipt.json"), "utf8"),
+);
+function findInTree(node, id) {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findInTree(item, id);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (node.id === id) return node;
+  for (const value of Object.values(node)) {
+    const found = findInTree(value, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+check(
+  "page: колонка is_promo — InputSwitch (visibleRow gtin, биндинг строки, 2 записи)",
+  (() => {
+    const sw = findInTree(cardPage, "promoSwitch");
+    return (
+      sw && {
+        componentType: sw.componentType,
+        visibleRow: sw.visibleRow,
+        value: sw.props.value,
+        targetMap: sw.events[0].commands[0].params.target,
+        targetRow: sw.events[0].commands[1].params.target,
+        source: sw.events[0].commands[0].params.source,
+      }
+    );
+  })(),
+  {
+    componentType: "InputSwitch",
+    visibleRow: "{#row.gtin}",
+    value: "@state.products.value.{#row._index}.is_promo",
+    targetMap: "state.receiptData.productsChanged.{#row.gtin}",
+    targetRow: "state.products.value.{#row._index}.is_promo",
+    source: "event.value",
+  },
+);
+
+check(
+  "page: попап продукции демонтирован (секция, шорткаты, state)",
+  [
+    findInTree(cardPage, "productEditDialogSection"),
+    findInTree(cardPage, "productEditDialog"),
+    cardPage.shortcuts.saveProduct,
+    cardPage.shortcuts.closeProductEdit,
+    cardPage.state.productsEdit,
+    cardPage.state.productsEditVisible,
+    cardPage.state.savingProduct,
+    cardPage.state.productSaveResult,
+  ],
+  [null, null, undefined, undefined, undefined, undefined, undefined, undefined],
+);
+
+check(
+  "page: PATCH data несёт products-накопитель",
+  cardPage.shortcuts.saveReceipt.params.commands.find((c) => c.type === "sendRequest")
+    .params.data.products,
+  "{$state.receiptData.productsChanged}",
+);
+
+check(
+  "page: state.receiptData.productsChanged дефолт = {}",
+  cardPage.state.receiptData.productsChanged,
+  {},
+);
+
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);
 process.exit(failed === 0 ? 0 : 1);
 

@@ -2,15 +2,17 @@
  * Request-адаптер PATCH /api/receipts/[id] — модерация чека (канал management).
  *
  * Через один маршрут идут два сценария:
- * 1. «Применить» (шорткат saveReceipt) — тело без products: реквизиты чека
- *    (обновление 11.25, задача 4 «Изменение данных чека») + статус/сеть/
- *    комментарий/причина;
- * 2. «Редактирование продукта» (шорткат saveProduct, попап в таблице продукции) —
- *    тело с products[]: каждый элемент нормализуется —
- *    - gtin: строка (сопоставление по gtin, §5.4);
- *    - is_promo: строго boolean (макросы из конфига могут прийти строкой "true"/"false");
+ * 1. «Применить» / «Применить и перейти к следующему» (шорткат saveReceipt) —
+ *    реквизиты чека (обновление 11.25, задача 4 «Изменение данных чека») +
+ *    статус/сеть/комментарий/причина + **products** — накопитель переключений
+ *    тумблера «Акционный» в таблице продукции
+ *    (state.receiptData.productsChanged: {gtin: is_promo} — только позиции,
+ *    переключённые модератором; пустой накопитель → ключ в тело не попадает);
+ *    - is_promo: строго boolean (макросы из конфига могут прийти строкой
+ *      "true"/"false");
  *    - product_status не отправляется: статус продукта вычисляется программно
- *      (из статуса чека и is_promo, «Изменение продукта чека» §4.3) и не принимается API.
+ *      (из статуса чека и is_promo, «Изменение продукта чека» §4.3) и не
+ *      принимается API.
  *
  * Реквизиты чека (задача 4): purchase_date (ГГГГ-ММ-ДД), purchase_time (ЧЧ:ММ),
  * total_amount (рубли, число) и fiscal_data {fiscal_number, fiscal_document_number,
@@ -76,7 +78,26 @@ function transform(data) {
     }
   }
 
-  if (!Array.isArray(out.products)) return out;
+  // products: накопитель тумблера «Акционный» приходит ОБЪЕКТОМ
+  // {gtin: is_promo} (state.receiptData.productsChanged — только переключённые
+  // модератором позиции) → конвертируется в массив контракта §5.4;
+  // пустой объект / отсутствие ключа → продукты в тело не попадают.
+  // Историческая форма массивом [{gtin, is_promo}] тоже поддерживается.
+  if (
+    out.products &&
+    !Array.isArray(out.products) &&
+    typeof out.products === "object"
+  ) {
+    out.products = Object.entries(out.products).map(([gtin, isPromo]) => ({
+      gtin,
+      is_promo: isPromo,
+    }));
+  }
+
+  if (!Array.isArray(out.products) || out.products.length === 0) {
+    if ("products" in out) delete out.products;
+    return out;
+  }
 
   const products = out.products
     .filter(

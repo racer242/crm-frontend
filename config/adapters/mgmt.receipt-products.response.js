@@ -51,14 +51,16 @@ function transform(data) {
   // Преобразуем строки: из { id, values: {...} } в плоские объекты.
   //    Кодовый статус продукта (product_status/status) заменяется читаемым
   //    названием из status_label — см. applyLabels
-  const value = (data.rows || []).map((row) => {
+  const value = (data.rows || []).map((row, index) => {
     const values = applyLabels({ ...row.values });
     return {
       ...values,
       ...(row.id && { _rowId: row.id }),
-      // Добавляем кастомные поля для иконки is_promo (Prime Icons + severity)
-      is_promo_icon: values.is_promo ? "pi pi-check-circle" : "",
-      is_promo_severity: values.is_promo ? "success" : "secondary",
+      // Позиция строки в текущей странице — адрес тумблера «Акционный»:
+      // чтение @state.products.value.{_index}.is_promo и запись обратно
+      // (setProperty state.products.value.{_index}.is_promo) обновляют
+      // значение без перезагрузки списка.
+      _index: index,
     };
   });
 

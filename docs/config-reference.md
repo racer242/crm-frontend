@@ -616,7 +616,9 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 
 По фидбэку карточка `/mgmt/receipts/[id]` возвращена к рабочему виду
 (движок и адаптеры не тронуты — только `crm-management/receipt.json`), после
-чего левая часть перегруппирована в панели (обновление 27.11.26 — п. 4):
+чего левая часть перегруппирована в панели (обновление 27.11.26 — п. 4),
+попап продукции заменён тумблером «Акционный» (п. 5 — тронуты и адаптеры
+`mgmt.receipt.*`):
 
 1. **Список продукции — классический REST.** `dataFeed` — GET
    `/api/mgmt/receipts/{$location.routeParams.receipt_id}/products` →
@@ -628,8 +630,8 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `mergeUrlParams` (PopIfHasNullProps / RemoveProps для фильтров).
    Таблица lazy (`onPage`/`onSort` → `requestProducts`, rowsPerPageOptions),
    поиск `InputTextWithThrottle`, чипы `ActiveFiltersBar` и `FiltersPanel`
-   — как до переделки; попап редактирования продукта и `saveProduct`
-   без изменений. Execute-фид `ops/receipts-card/products/execute` со
+   — как до переделки; попап редактирования продукта заменён тумблером «Акционный» (см. п. 5)
+   Execute-фид `ops/receipts-card/products/execute` со
    страницы снят (маршрут и stats-адаптеры остаются зарегистрированными —
    стенд `tmp-test-receipt-card.js` зелёный).
 2. **«Информация о чеке» — display-only** (все поля `Text`/`Tag`,
@@ -673,8 +675,8 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    чипы активных фильтров + дровер (`productsActiveFilterLayout`),
    lazy-таблица (`productsTable`) перенесены из прежних секций verbatim
    (биндинги `state.products.*` не тронуты; секции
-   `productsFilters`/`productsTableSection` из `sections` удалены — попап
-   `productEditDialogSection` и `buttonsSection` остаются) →
+   `productsFilters`/`productsTableSection` из `sections` удалены;
+   попап `productEditDialogSection` демонтирован — см. п. 5) →
    **«Фискальные данные»** (QR visible по `fiscal_qr_ready`; Дата покупки —
    `Text` `dataType: date` + `dateFormat: "DD.MM.YYYY"`; Время покупки —
    plain `Text` из `purchase_time` (бэнд отдаёт дату и время раздельно —
@@ -692,6 +694,38 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `/ops/raffles/{@state.receiptExtra.raffle_id}`, visible по `raffle_id`).
    В `state.receiptExtra` добавлены дефолты `promo_products_count`,
    `load_type`, `interface` ("—" — до прихода stats-фида).
+5. **Тумблер «Акционный» вместо попапа (обновление 27.11.26).** В колонке
+   `is_promo` таблицы продукции вместо бейджа — `InputSwitch`; попап
+   `productEditDialogSection`, колонка `edit`, шорткаты
+   `closeProductEdit`/`saveProduct` и state-ключи `productsEdit*`,
+   `savingProduct`, `productSaveResult` удалены (−299 строк конфига).
+   Тумблер виден только у строк с GTIN (`visibleRow: "{#row.gtin}"` —
+   контракт PATCH сопоставляет по gtin), значение
+   `"{@state.products.value.{#row._index}.is_promo}"` — `_index` строкам
+   добавляет response-адаптер `mgmt.receipt-products.response` (заодно из
+   фида убраны `is_promo_icon`/`is_promo_severity`). `onChange` — два
+   `setProperty`: `state.receiptData.productsChanged.{#row.gtin}` ←
+   `event.value` (динамический `target` с `{#row.*}` резолвится
+   `resolveRowBindings` по всему дереву кастом-колонки, включая
+   `params.target` команд — сам `setProperty.target` макросами не
+   обрабатывается) и `state.products.value.{#row._index}.is_promo` ←
+   `event.value` (мгновенное отображение без перезагрузки списка).
+   Накопитель `productsChanged` (map `{gtin: is_promo}`) лежит внутри
+   `receiptData` намеренно: GET-фид шапки заменяет `receiptData` целиком —
+   накопитель сбрасывается при загрузке карточки и переходе к следующему
+   чеку (page-state переживает navigate), но переживает пагинацию/
+   сортировку/поиск (они трогают только `state.products`). Сохранение —
+   без отдельного запроса: кнопки «Применить» и «Применить и перейти» шлют
+   штатный PATCH `saveReceipt`, в `data` добавлен
+   `"products": "{$state.receiptData.productsChanged}"`; адаптер
+   `mgmt.receipt.patch.request` конвертирует map → массив
+   `[{gtin, is_promo: boolean}]` (строки с пустым gtin отбрасываются;
+   пустой/отсутствующий накопитель — ключ `products` в тело не попадает).
+   После перезагрузки списка тумблеры показывают серверные значения —
+   несохранённые переключения остаются в map и уходят при ближайшем
+   «Применить». В get-адаптере `mgmt.receipt.get.response` в выход добавлен
+   дефолт `productsChanged: {}`.
+
 
 ### Источники данных (source)
 

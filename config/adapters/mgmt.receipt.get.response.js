@@ -87,5 +87,11 @@ function transform(data) {
     store_inn_label: data.store_inn || "—",
     store_address_label: data.store_address || "—",
     retail_chains: retailChains,
+    // Накопитель переключений «Акционный» ({gtin: is_promo}) — пишет тумблер
+    // в таблице продукции (state.products не трогает отправку); лежит внутри
+    // receiptData, чтобы заменяться целиком при каждой загрузке карточки
+    // (refresh/navigate к следующему чеку) — изменения не протекают между
+    // чеками, при этом переживают пагинацию/сортировку/поиск продукции.
+    productsChanged: {},
   };
 }
