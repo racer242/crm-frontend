@@ -615,7 +615,8 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 #### Карточка mgmt-чека: продукция на REST, display-«Информация о чеке», фото с превью и «Редактировать фискальные данные» (обновление 26.11.26)
 
 По фидбэку карточка `/mgmt/receipts/[id]` возвращена к рабочему виду
-(движок и адаптеры не тронуты — только `crm-management/receipt.json`):
+(движок и адаптеры не тронуты — только `crm-management/receipt.json`), после
+чего левая часть перегруппирована в панели (обновление 27.11.26 — п. 4):
 
 1. **Список продукции — классический REST.** `dataFeed` — GET
    `/api/mgmt/receipts/{$location.routeParams.receipt_id}/products` →
@@ -632,21 +633,14 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    страницы снят (маршрут и stats-адаптеры остаются зарегистрированными —
    стенд `tmp-test-receipt-card.js` зелёный).
 2. **«Информация о чеке» — display-only** (все поля `Text`/`Tag`,
-   input'ы из панели убраны), порядок по ТЗ: ID чека (пром.),
-   **«Статус модерации»** (Tag; переименование с «Статус»), «Статус ФНС»,
-   Дата регистрации, Сумма акционных продуктов, ИНН магазина, Адрес
-   магазина, **QR** — строка `QrCode` (`value:
-   "@state.receiptExtra.fiscal_qr"`, `visible:
-   "@state.receiptExtra.fiscal_qr_ready"` на группе; отдельная панель
-   «QR чека» удалена), **Дата покупки** одной строкой —
-   `value: "{$state.receiptData.purchase_date} {$state.receiptData.purchase_time}"`
-   (composed-макрос без `dataType: date` — DateCell отбросил бы время;
-   бэнд отдаёт ГГГГ-ММ-ДД и ЧЧ:ММ раздельно), **«Сумма общая»**
-   (переименование с «Сумма на чеке», display из `total_amount_label`),
-   ФН/ФД/ФП (display из `fiscal_data.*`), «Причина отклонения»
-   (visible по `show_decline_reason`). Строки «Отпечаток дубля (md5)»,
-   «Дата как прислал клиент» и Z-warning убраны (state-поля
-   `receiptExtra` сохранены).
+   input'ы из панели убраны): **«Статус модерации»** (Tag; переименование
+   с «Статус»), «Статус ФНС», Дата регистрации, Сумма акционных продуктов,
+   «Причина отклонения» (visible по `show_decline_reason`). Строки
+   «Отпечаток дубля (md5)», «Дата как прислал клиент» и Z-warning убраны
+   (state-поля `receiptExtra` сохранены). QR, Дата/Время покупки, «Сумма»
+   и ФН/ФД/ФП после перегруппировки живут в панели «Фискальные данные»,
+   ИНН/Адрес — в панели «Магазин», ID чека (пром.) — в «Дополнительно»
+   (см. п. 4).
 3. **Правая колонка** (порядок): «Модерация» (первая, содержимое без
    изменений) → «Участник» (без изменений) → **«Фото чека»** — DataTable
    без заголовков (`columns: []` + одна `customColumns`-колонка `photo` с
@@ -660,9 +654,36 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    total_amount / fiscal_data.*) с `onChange → setProperty`; кнопка
    «Применить» — строка-шорткат `saveReceipt` + тост по
    `{$state.sentSuccessfully}`, `loading: "@state.saving"`) → «Модератор»
-   → «Розыгрыш». PATCH task-4 уже нормализует реквизиты
+   → «Сырой ответ ФНС». PATCH task-4 уже нормализует реквизиты
    (`mgmt.receipt.patch.request`: пустые поля не отправляются, запятая →
-   точка) — новых адаптеров и шорткатов не потребовалось.
+   точка) — новых адаптеров и шорткатов не потребовалось. Панель
+   `chanceRafflePanel` («Шанс и розыгрыш») из правой колонки удалена
+   (raffle-поля уходят вместе с ней).
+4. **Перегруппировка левой части (обновление 27.11.26).** Плоский стек
+   внутри `receiptDetailsBlock` заменён на вертикальный `LayoutGroup`
+   `leftColumnLayout` (`className: "flex flex-column gap-3"`) из панелей
+   `Panel` (`className: "w-full"`) — сверху вниз: **«Информация о чеке»**
+   (refresh-кнопка `mgmtReceiptRefreshButton` из прежней wrapper-панели
+   перенесена в `headerComponents`; строки см. п. 2) → **продукция без
+   панели-обёртки** — поиск + кнопка «Фильтры» (`productsSearchLayout`),
+   чипы активных фильтров + дровер (`productsActiveFilterLayout`),
+   lazy-таблица (`productsTable`) перенесены из прежних секций verbatim
+   (биндинги `state.products.*` не тронуты; секции
+   `productsFilters`/`productsTableSection` из `sections` удалены — попап
+   `productEditDialogSection` и `buttonsSection` остаются) →
+   **«Фискальные данные»** (QR visible по `fiscal_qr_ready`; Дата покупки —
+   `Text` `dataType: date` + `dateFormat: "DD.MM.YYYY"`; Время покупки —
+   plain `Text` из `purchase_time` (бэнд отдаёт дату и время раздельно —
+   две строки вместо composed-макроса одной строкой); «Сумма» — display из
+   `total_amount_label`; ФН/ФД/ФП с `wrap-anywhere`) → **«Магазин»**
+   (ИНН, Адрес) → **«Дополнительно»** (ID чека (пром.); НОВАЯ кнопка
+   «Перейти к чеку в Промо-инстанс» — navigate
+   `/ops/receipts/{@state.receiptData.receipt_id}`, макрос `{@state...}` в
+   navigate-URL — как у кнопки участника
+   `/ops/users/{@state.receiptData.user_id}`; Статус шанса (Tag) и
+   Выигрышный — строки шанса, visible по `chance_id`; кнопка «Перейти к
+   розыгрышу» — navigate `/ops/raffles/{@state.receiptExtra.raffle_id}`,
+   visible по `raffle_id`).
 
 ### Источники данных (source)
 

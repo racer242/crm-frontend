@@ -627,353 +627,761 @@
         {
           "id": "receiptDetailsBlock",
           "type": "block",
-          "wrapper": {
-            "component": "Panel",
-            "props": {
-              "header": "Информация о чеке",
-              "headerComponents": [
-                {
-                  "id": "mgmtReceiptRefreshButton",
-                  "type": "component",
-                  "componentType": "Button",
-                  "className": "-m-3",
-                  "props": {
-                    "icon": "pi pi-refresh",
-                    "rounded": true,
-                    "text": true,
-                    "severity": "secondary",
-                    "size": "small",
-                    "aria-label": "Обновить",
-                    "tooltip": "Обновить",
-                    "tooltipOptions": {
-                      "position": "left"
-                    }
-                  },
-                  "events": [
-                    {
-                      "type": "onClick",
-                      "commands": [
+          "className": "w-full",
+          "components": [
+            {
+              "id": "leftColumnLayout",
+              "type": "component",
+              "componentType": "LayoutGroup",
+              "className": "flex flex-column gap-3",
+              "props": {
+                "components": [
+                  {
+                    "id": "receiptInfoPanel",
+                    "type": "component",
+                    "componentType": "Panel",
+                    "className": "w-full",
+                    "props": {
+                      "header": "Информация о чеке",
+                      "headerComponents": [
                         {
-                          "type": "refresh",
-                          "params": {}
+                          "id": "mgmtReceiptRefreshButton",
+                          "type": "component",
+                          "componentType": "Button",
+                          "className": "-m-3",
+                          "props": {
+                            "icon": "pi pi-refresh",
+                            "rounded": true,
+                            "text": true,
+                            "severity": "secondary",
+                            "size": "small",
+                            "aria-label": "Обновить",
+                            "tooltip": "Обновить",
+                            "tooltipOptions": {
+                              "position": "left"
+                            }
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "refresh",
+                                  "params": {}
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "components": [
+                        {
+                          "id": "registrationDateGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата регистрации",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "registrationDate",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.registration_date",
+                                  "dataType": "date"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "receiptModerationStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус модерации",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "receiptModerationStatusTag",
+                                "type": "component",
+                                "componentType": "Tag",
+                                "props": {
+                                  "value": "@state.receiptData.moderationStatusLabel",
+                                  "severity": "@state.receiptData.moderationStatusSeverity"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "fnsStatusGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Статус ФНС",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "fnsStatusTag",
+                                "type": "component",
+                                "componentType": "Tag",
+                                "className": "text-sm px-2 py-1",
+                                "props": {
+                                  "value": "@state.receiptData.fns_status_label",
+                                  "severity": "@state.receiptData.fns_status_severity"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "promoAmountGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Сумма акционных продуктов",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "promoAmount",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.promo_products_amount_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "declineReasonGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "visible": "@state.receiptData.show_decline_reason",
+                          "props": {
+                            "label": "Причина отклонения",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "declineReasonText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.decline_reason_label"
+                                }
+                              }
+                            ]
+                          }
                         }
                       ]
                     }
-                  ]
-                }
-              ]
-            }
-          },
-          "className": "flex flex-column gap-3",
-          "components": [
-            {
-              "id": "receiptIdGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "ID чека (пром.)",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
+                  },
                   {
-                    "id": "receiptIdText",
+                    "id": "productsSearchLayout",
                     "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
+                    "componentType": "LayoutGroup",
+                    "className": "w-full flex gap-3",
                     "props": {
-                      "value": "@state.receiptData.receipt_id"
+                      "components": [
+                      {
+                        "id": "productsSearchInput",
+                        "type": "component",
+                        "className": "w-full p-inputtext-sm mb-0",
+                        "componentType": "InputTextWithThrottle",
+                        "props": {
+                          "placeholder": "Быстрый поиск...",
+                          "throttleDelay": 500,
+                          "value": "@state.products.search"
+                        },
+                        "events": [
+                          {
+                            "type": "onChange",
+                            "commands": [
+                              {
+                                "type": "setProperty",
+                                "params": {
+                                  "source": "event.value",
+                                  "target": "state.products.search"
+                                }
+                              },
+                              "requestProducts"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "productsToggleFilters",
+                        "type": "component",
+                        "componentType": "Button",
+                        "className": "min-w-max flex-grow-0 px-3",
+                        "props": {
+                          "icon": "pi pi-filter",
+                          "severity": "primary",
+                          "outlined": true,
+                          "size": "small",
+                          "label": "Фильтры"
+                        },
+                        "events": [
+                          {
+                            "type": "onClick",
+                            "commands": [
+                              {
+                                "type": "toggleProperty",
+                                "params": {
+                                  "target": "state.filtersVisible"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                      ]
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "receiptModerationStatusGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Статус модерации",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
+                  },
                   {
-                    "id": "receiptModerationStatusTag",
+                    "id": "productsActiveFilterLayout",
                     "type": "component",
-                    "componentType": "Tag",
+                    "componentType": "LayoutGroup",
+                    "className": "w-full",
                     "props": {
-                      "value": "@state.receiptData.moderationStatusLabel",
-                      "severity": "@state.receiptData.moderationStatusSeverity"
+                      "components": [
+                      {
+                        "id": "productsActiveFilterChips",
+                        "type": "component",
+                        "componentType": "ActiveFiltersBar",
+                        "props": {
+                          "value": "@state.products.filters"
+                        },
+                        "events": [
+                          {
+                            "type": "onChange",
+                            "commands": [
+                              {
+                                "type": "setProperty",
+                                "params": {
+                                  "source": "event.value",
+                                  "target": "state.products.filters"
+                                }
+                              },
+                              "requestProducts"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "productsFilterDrawer",
+                        "type": "component",
+                        "componentType": "FiltersPanel",
+                        "props": {
+                          "value": "@state.products.filters",
+                          "visible": "@state.filtersVisible",
+                          "position": "right",
+                          "header": "Фильтры"
+                        },
+                        "events": [
+                          {
+                            "type": "onChange",
+                            "commands": [
+                              {
+                                "type": "setProperty",
+                                "params": {
+                                  "source": "event.value",
+                                  "target": "state.products.filters"
+                                }
+                              },
+                              {
+                                "type": "toggleProperty",
+                                "params": {
+                                  "target": "state.filtersVisible"
+                                }
+                              },
+                              "requestProducts"
+                            ]
+                          },
+                          {
+                            "type": "onHide",
+                            "commands": [
+                              {
+                                "type": "toggleProperty",
+                                "params": {
+                                  "target": "state.filtersVisible"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                      ]
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "fnsStatusGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Статус ФНС",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
+                  },
                   {
-                    "id": "fnsStatusTag",
+                    "id": "productsTable",
                     "type": "component",
-                    "componentType": "Tag",
-                    "className": "text-sm px-2 py-1",
+                    "componentType": "DataTable",
                     "props": {
-                      "value": "@state.receiptData.fns_status_label",
-                      "severity": "@state.receiptData.fns_status_severity"
+                      "value": "@state.products.value",
+                      "columns": "@state.products.columns",
+                      "totalRecords": "@state.products.totalRecords",
+                      "rows": "@state.products.rows",
+                      "first": "@state.products.first",
+                      "sortField": "@state.products.sortField",
+                      "sortOrder": "@state.products.sortOrder",
+                      "paginator": true,
+                      "lazy": true,
+                      "size": "small",
+                      "rowsPerPageOptions": [5, 10, 25, 50],
+                      "customColumns": [
+                        {
+                          "field": "is_promo",
+                          "body": [
+                            {
+                              "componentType": "Button",
+                              "className": "pointer-events-none -m-2",
+                              "props": {
+                                "icon": "{#row.is_promo_icon}",
+                                "severity": "{#row.is_promo_severity}",
+                                "text": true,
+                                "rounded": true,
+                                "size": "large"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "field": "edit",
+                          "header": "",
+                          "body": [
+                            {
+                              "componentType": "Button",
+                              "props": {
+                                "icon": "pi pi-pencil",
+                                "severity": "secondary",
+                                "text": true,
+                                "rounded": true,
+                                "size": "large"
+                              },
+                              "events": [
+                                {
+                                  "type": "onClick",
+                                  "commands": [
+                                    {
+                                      "type": "setProperty",
+                                      "params": {
+                                        "target": "state.productsEdit.gtin",
+                                        "value": "{#row.gtin}"
+                                      }
+                                    },
+                                    {
+                                      "type": "setProperty",
+                                      "params": {
+                                        "target": "state.productsEdit.product_name",
+                                        "value": "{#row.product_name}"
+                                      }
+                                    },
+                                    {
+                                      "type": "setProperty",
+                                      "params": {
+                                        "target": "state.productsEdit.is_promo",
+                                        "value": "{#row.is_promo}"
+                                      }
+                                    },
+                                    {
+                                      "type": "setProperty",
+                                      "params": {
+                                        "target": "state.productsEditVisible",
+                                        "value": true
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "events": [
+                      {
+                        "type": "onPage",
+                        "commands": ["requestProducts"]
+                      },
+                      {
+                        "type": "onSort",
+                        "commands": ["requestProducts"]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "receiptFiscalPanel",
+                    "type": "component",
+                    "componentType": "Panel",
+                    "className": "w-full",
+                    "props": {
+                      "header": "Фискальные данные",
+                      "components": [
+                        {
+                          "id": "receiptQrGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "visible": "@state.receiptExtra.fiscal_qr_ready",
+                          "props": {
+                            "label": "QR",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "receiptQrCode",
+                                "type": "component",
+                                "componentType": "QrCode",
+                                "className": "flex justify-content-center",
+                                "props": {
+                                  "value": "@state.receiptExtra.fiscal_qr",
+                                  "size": 128
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "purchaseDateGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Дата покупки",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "purchaseDate",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.purchase_date",
+                                  "dataType": "date",
+                                  "dateFormat": "DD.MM.YYYY"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "purchaseTimeGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Время покупки",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "purchaseTime",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.purchase_time"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "totalAmountGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Сумма",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "totalAmount",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.total_amount_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "receiptFnGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ФН",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "receiptFnText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg wrap-anywhere",
+                                "props": {
+                                  "value": "@state.receiptData.fiscal_data.fiscal_number"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "receiptFdGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ФД",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "receiptFdText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg wrap-anywhere",
+                                "props": {
+                                  "value": "@state.receiptData.fiscal_data.fiscal_document_number"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "receiptFpGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ФП",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "receiptFpText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg wrap-anywhere",
+                                "props": {
+                                  "value": "@state.receiptData.fiscal_data.fiscal_sign"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "registrationDateGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Дата регистрации",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
+                  },
                   {
-                    "id": "registrationDate",
+                    "id": "receiptStorePanel",
                     "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
+                    "componentType": "Panel",
+                    "className": "w-full",
                     "props": {
-                      "value": "@state.receiptData.registration_date",
-                      "dataType": "date"
+                      "header": "Магазин",
+                      "components": [
+                        {
+                          "id": "storeInnGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "ИНН магазина",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "storeInnText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.store_inn_label"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "storeAddressGroup",
+                          "type": "component",
+                          "componentType": "LabelledGroup",
+                          "className": "w-full grid align-items-center mb-2",
+                          "props": {
+                            "label": "Адрес магазина",
+                            "labelClassName": "text-sm col-4 text-right",
+                            "containerClassName": "col-8",
+                            "components": [
+                              {
+                                "id": "storeAddressText",
+                                "type": "component",
+                                "componentType": "Text",
+                                "className": "m-0 font-bold text-lg",
+                                "props": {
+                                  "value": "@state.receiptData.store_address_label"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "promoAmountGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Сумма акционных продуктов",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
+                  },
                   {
-                    "id": "promoAmount",
+                    "id": "receiptExtraPanel",
                     "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
+                    "componentType": "Panel",
+                    "className": "w-full",
                     "props": {
-                      "value": "@state.receiptData.promo_products_amount_label"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "storeInnGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "ИНН магазина",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "storeInnText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.receiptData.store_inn_label"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "storeAddressGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Адрес магазина",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "storeAddressText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.receiptData.store_address_label"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "receiptQrGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "visible": "@state.receiptExtra.fiscal_qr_ready",
-              "props": {
-                "label": "QR",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "receiptQrCode",
-                    "type": "component",
-                    "componentType": "QrCode",
-                    "className": "flex justify-content-center",
-                    "props": {
-                      "value": "@state.receiptExtra.fiscal_qr",
-                      "size": 128
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "purchaseDateTimeGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Дата покупки",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "purchaseDateTime",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "{$state.receiptData.purchase_date} {$state.receiptData.purchase_time}"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "totalAmountGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "Сумма общая",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "totalAmount",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.receiptData.total_amount_label"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "receiptFnGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "ФН",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "receiptFnText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg wrap-anywhere",
-                    "props": {
-                      "value": "@state.receiptData.fiscal_data.fiscal_number"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "receiptFdGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "ФД",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "receiptFdText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg wrap-anywhere",
-                    "props": {
-                      "value": "@state.receiptData.fiscal_data.fiscal_document_number"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "receiptFpGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "props": {
-                "label": "ФП",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "receiptFpText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg wrap-anywhere",
-                    "props": {
-                      "value": "@state.receiptData.fiscal_data.fiscal_sign"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "id": "declineReasonGroup",
-              "type": "component",
-              "componentType": "LabelledGroup",
-              "className": "w-full grid align-items-center mb-2",
-              "visible": "@state.receiptData.show_decline_reason",
-              "props": {
-                "label": "Причина отклонения",
-                "labelClassName": "text-sm col-4 text-right",
-                "containerClassName": "col-8",
-                "components": [
-                  {
-                    "id": "declineReasonText",
-                    "type": "component",
-                    "componentType": "Text",
-                    "className": "m-0 font-bold text-lg",
-                    "props": {
-                      "value": "@state.receiptData.decline_reason_label"
+                      "header": "Дополнительно",
+                      "components": [
+                      {
+                        "id": "receiptIdGroup",
+                        "type": "component",
+                        "componentType": "LabelledGroup",
+                        "className": "w-full grid align-items-center mb-2",
+                        "props": {
+                          "label": "ID чека (пром.)",
+                          "labelClassName": "text-sm col-4 text-right",
+                          "containerClassName": "col-8",
+                          "components": [
+                            {
+                              "id": "receiptIdText",
+                              "type": "component",
+                              "componentType": "Text",
+                              "className": "m-0 font-bold text-lg",
+                              "props": {
+                                "value": "@state.receiptData.receipt_id"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "receiptPromoGoButton",
+                        "type": "component",
+                        "componentType": "Button",
+                        "className": "mt-2",
+                        "props": {
+                          "label": "Перейти к чеку в Промо-инстанс",
+                          "icon": "pi pi-arrow-right",
+                          "iconPos": "right",
+                          "severity": "secondary",
+                          "outlined": true,
+                          "size": "small"
+                        },
+                        "events": [
+                          {
+                            "type": "onClick",
+                            "commands": [
+                              {
+                                "type": "navigate",
+                                "params": {
+                                  "url": "/ops/receipts/{@state.receiptData.receipt_id}"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "chanceStatusGroup",
+                        "type": "component",
+                        "componentType": "LabelledGroup",
+                        "className": "w-full grid align-items-center mb-2",
+                        "visible": "@state.receiptExtra.chance_id",
+                        "props": {
+                          "label": "Статус шанса",
+                          "labelClassName": "text-sm col-4 text-right",
+                          "containerClassName": "col-8",
+                          "components": [
+                            {
+                              "id": "chanceStatusTag",
+                              "type": "component",
+                              "componentType": "Tag",
+                              "props": {
+                                "value": "@state.receiptExtra.chance_status_label",
+                                "severity": "@state.receiptExtra.chance_status_severity"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "chanceWinningGroup",
+                        "type": "component",
+                        "componentType": "LabelledGroup",
+                        "className": "w-full grid align-items-center mb-2",
+                        "visible": "@state.receiptExtra.chance_id",
+                        "props": {
+                          "label": "Выигрышный",
+                          "labelClassName": "text-sm col-4 text-right",
+                          "containerClassName": "col-8",
+                          "components": [
+                            {
+                              "id": "chanceWinningText",
+                              "type": "component",
+                              "componentType": "Text",
+                              "className": "m-0",
+                              "props": {
+                                "value": "@state.receiptExtra.chance_is_winning_label"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "raffleGoButton",
+                        "type": "component",
+                        "componentType": "Button",
+                        "visible": "@state.receiptExtra.raffle_id",
+                        "className": "mt-2",
+                        "props": {
+                          "label": "Перейти к розыгрышу",
+                          "icon": "pi pi-arrow-right",
+                          "iconPos": "right",
+                          "severity": "secondary",
+                          "outlined": true,
+                          "size": "small"
+                        },
+                        "events": [
+                          {
+                            "type": "onClick",
+                            "commands": [
+                              {
+                                "type": "navigate",
+                                "params": {
+                                  "url": "/ops/raffles/{@state.receiptExtra.raffle_id}"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                      ]
                     }
                   }
                 ]
@@ -1751,160 +2159,6 @@
                     }
                   },
                   {
-                    "id": "chanceRafflePanel",
-                    "type": "component",
-                    "visible": "@state.receiptExtra.chance_id",
-                    "componentType": "Panel",
-                    "className": "w-full",
-                    "props": {
-                      "header": "Шанс и розыгрыш",
-                      "components": [
-                        {
-                          "id": "chanceStatusGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Статус шанса",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "chanceStatusTag",
-                                "type": "component",
-                                "componentType": "Tag",
-                                "props": {
-                                  "value": "@state.receiptExtra.chance_status_label",
-                                  "severity": "@state.receiptExtra.chance_status_severity"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "chanceWinningGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Выигрышный",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "chanceWinningText",
-                                "type": "component",
-                                "componentType": "Text",
-                                "className": "m-0",
-                                "props": {
-                                  "value": "@state.receiptExtra.chance_is_winning_label"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "raffleNameGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "visible": "@state.receiptExtra.raffle_id",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Розыгрыш",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "raffleNameText",
-                                "type": "component",
-                                "componentType": "Text",
-                                "className": "m-0 font-semibold",
-                                "props": {
-                                  "value": "@state.receiptExtra.raffle_name"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "raffleStatusGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "visible": "@state.receiptExtra.raffle_id",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Статус",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "raffleStatusTag",
-                                "type": "component",
-                                "componentType": "Tag",
-                                "props": {
-                                  "value": "@state.receiptExtra.raffle_status_label",
-                                  "severity": "@state.receiptExtra.raffle_status_severity"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "raffleDrawnAtGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "visible": "@state.receiptExtra.raffle_id",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Дата розыгрыша",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "raffleDrawnAtText",
-                                "type": "component",
-                                "componentType": "Text",
-                                "className": "m-0",
-                                "props": {
-                                  "value": "@state.receiptExtra.raffle_drawn_at",
-                                  "dataType": "date"
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "raffleGoButton",
-                          "type": "component",
-                          "componentType": "Button",
-                          "visible": "@state.receiptExtra.raffle_id",
-                          "className": "mt-2",
-                          "props": {
-                            "label": "Перейти к розыгрышу",
-                            "icon": "pi pi-arrow-right",
-                            "iconPos": "right",
-                            "severity": "secondary",
-                            "outlined": true,
-                            "size": "small"
-                          },
-                          "events": [
-                            {
-                              "type": "onClick",
-                              "commands": [
-                                {
-                                  "type": "navigate",
-                                  "params": {
-                                    "url": "/ops/raffles/{@state.receiptExtra.raffle_id}"
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
                     "id": "rawJsonPanel",
                     "type": "component",
                     "visible": "@state.receiptExtra.raw_json",
@@ -1933,257 +2187,6 @@
                   }
                 ]
               }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "productsFilters",
-      "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
-      "blocks": [
-        {
-          "id": "productsSearchBlock",
-          "type": "block",
-          "className": "w-full flex gap-3",
-          "components": [
-            {
-              "id": "productsSearchInput",
-              "type": "component",
-              "className": "w-full p-inputtext-sm mb-0",
-              "componentType": "InputTextWithThrottle",
-              "props": {
-                "placeholder": "Быстрый поиск...",
-                "throttleDelay": 500,
-                "value": "@state.products.search"
-              },
-              "events": [
-                {
-                  "type": "onChange",
-                  "commands": [
-                    {
-                      "type": "setProperty",
-                      "params": {
-                        "source": "event.value",
-                        "target": "state.products.search"
-                      }
-                    },
-                    "requestProducts"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "productsToggleFilters",
-              "type": "component",
-              "componentType": "Button",
-              "className": "min-w-max flex-grow-0 px-3",
-              "props": {
-                "icon": "pi pi-filter",
-                "severity": "primary",
-                "outlined": true,
-                "size": "small",
-                "label": "Фильтры"
-              },
-              "events": [
-                {
-                  "type": "onClick",
-                  "commands": [
-                    {
-                      "type": "toggleProperty",
-                      "params": {
-                        "target": "state.filtersVisible"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "productsActiveFilterBlock",
-          "type": "block",
-          "wrapper": {
-            "className": "w-full"
-          },
-          "components": [
-            {
-              "id": "productsActiveFilterChips",
-              "type": "component",
-              "componentType": "ActiveFiltersBar",
-              "props": {
-                "value": "@state.products.filters"
-              },
-              "events": [
-                {
-                  "type": "onChange",
-                  "commands": [
-                    {
-                      "type": "setProperty",
-                      "params": {
-                        "source": "event.value",
-                        "target": "state.products.filters"
-                      }
-                    },
-                    "requestProducts"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "productsFilterDrawer",
-              "type": "component",
-              "componentType": "FiltersPanel",
-              "props": {
-                "value": "@state.products.filters",
-                "visible": "@state.filtersVisible",
-                "position": "right",
-                "header": "Фильтры"
-              },
-              "events": [
-                {
-                  "type": "onChange",
-                  "commands": [
-                    {
-                      "type": "setProperty",
-                      "params": {
-                        "source": "event.value",
-                        "target": "state.products.filters"
-                      }
-                    },
-                    {
-                      "type": "toggleProperty",
-                      "params": {
-                        "target": "state.filtersVisible"
-                      }
-                    },
-                    "requestProducts"
-                  ]
-                },
-                {
-                  "type": "onHide",
-                  "commands": [
-                    {
-                      "type": "toggleProperty",
-                      "params": {
-                        "target": "state.filtersVisible"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "productsTableSection",
-      "type": "section",
-      "blocks": [
-        {
-          "id": "productsTableBlock",
-          "type": "block",
-          "className": "w-full",
-          "components": [
-            {
-              "id": "productsTable",
-              "type": "component",
-              "componentType": "DataTable",
-              "props": {
-                "value": "@state.products.value",
-                "columns": "@state.products.columns",
-                "totalRecords": "@state.products.totalRecords",
-                "rows": "@state.products.rows",
-                "first": "@state.products.first",
-                "sortField": "@state.products.sortField",
-                "sortOrder": "@state.products.sortOrder",
-                "paginator": true,
-                "lazy": true,
-                "size": "small",
-                "rowsPerPageOptions": [5, 10, 25, 50],
-                "customColumns": [
-                  {
-                    "field": "is_promo",
-                    "body": [
-                      {
-                        "componentType": "Button",
-                        "className": "pointer-events-none -m-2",
-                        "props": {
-                          "icon": "{#row.is_promo_icon}",
-                          "severity": "{#row.is_promo_severity}",
-                          "text": true,
-                          "rounded": true,
-                          "size": "large"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "field": "edit",
-                    "header": "",
-                    "body": [
-                      {
-                        "componentType": "Button",
-                        "props": {
-                          "icon": "pi pi-pencil",
-                          "severity": "secondary",
-                          "text": true,
-                          "rounded": true,
-                          "size": "large"
-                        },
-                        "events": [
-                          {
-                            "type": "onClick",
-                            "commands": [
-                              {
-                                "type": "setProperty",
-                                "params": {
-                                  "target": "state.productsEdit.gtin",
-                                  "value": "{#row.gtin}"
-                                }
-                              },
-                              {
-                                "type": "setProperty",
-                                "params": {
-                                  "target": "state.productsEdit.product_name",
-                                  "value": "{#row.product_name}"
-                                }
-                              },
-                              {
-                                "type": "setProperty",
-                                "params": {
-                                  "target": "state.productsEdit.is_promo",
-                                  "value": "{#row.is_promo}"
-                                }
-                              },
-                              {
-                                "type": "setProperty",
-                                "params": {
-                                  "target": "state.productsEditVisible",
-                                  "value": true
-                                }
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              "events": [
-                {
-                  "type": "onPage",
-                  "commands": ["requestProducts"]
-                },
-                {
-                  "type": "onSort",
-                  "commands": ["requestProducts"]
-                }
-              ]
             }
           ]
         }
@@ -2396,4 +2399,5 @@
     }
   ]
 }
+
 
