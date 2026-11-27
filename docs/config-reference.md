@@ -635,14 +635,18 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 2. **«Информация о чеке» — display-only** (все поля `Text`/`Tag`,
    input'ы из панели убраны): **«Статус модерации»** (Tag; переименование
    с «Статус»), «Статус ФНС», Дата регистрации, Сумма акционных продуктов,
-   «Причина отклонения» (visible по `show_decline_reason`). Строки
+   «Количество акционных продуктов» (`receiptExtra.promo_products_count` —
+   mgmt-API GET /receipts/{id} счётчик не отдаёт, значение приходит из
+   stats-фида с «—»-фолбэком), «Причина отклонения» (visible по
+   `show_decline_reason`). Строки
    «Отпечаток дубля (md5)», «Дата как прислал клиент» и Z-warning убраны
    (state-поля `receiptExtra` сохранены). QR, Дата/Время покупки, «Сумма»
    и ФН/ФД/ФП после перегруппировки живут в панели «Фискальные данные»,
    ИНН/Адрес — в панели «Магазин», ID чека (пром.) — в «Дополнительно»
    (см. п. 4).
 3. **Правая колонка** (порядок): «Модерация» (первая, содержимое без
-   изменений) → «Участник» (без изменений) → **«Фото чека»** — DataTable
+   изменений) → «Участник» (первой строкой добавлен «Код участника» —
+   `receiptExtra.participant_code`) → **«Фото чека»** — DataTable
    без заголовков (`columns: []` + одна `customColumns`-колонка `photo` с
    `Image`: `preview: true`, `imageStyle: {"width": "100%"}`,
    `src: "{#row.url}"` — фото в размер панели, клик открывает
@@ -680,10 +684,14 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    «Перейти к чеку в Промо-инстанс» — navigate
    `/ops/receipts/{@state.receiptData.receipt_id}`, макрос `{@state...}` в
    navigate-URL — как у кнопки участника
-   `/ops/users/{@state.receiptData.user_id}`; Статус шанса (Tag) и
-   Выигрышный — строки шанса, visible по `chance_id`; кнопка «Перейти к
-   розыгрышу» — navigate `/ops/raffles/{@state.receiptExtra.raffle_id}`,
-   visible по `raffle_id`).
+   `/ops/users/{@state.receiptData.user_id}`; «Способ загрузки»
+   (`receiptExtra.load_type`) и «Интерфейс» (`receiptExtra.interface`) —
+   из stats-фида, значения отдаются как есть (§21 .prompts/receipt.md);
+   Статус шанса (Tag) и Выигрышный — строки шанса, visible по
+   `chance_id`; кнопка «Перейти к розыгрышу» — navigate
+   `/ops/raffles/{@state.receiptExtra.raffle_id}`, visible по `raffle_id`).
+   В `state.receiptExtra` добавлены дефолты `promo_products_count`,
+   `load_type`, `interface` ("—" — до прихода stats-фида).
 
 ### Источники данных (source)
 
