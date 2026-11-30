@@ -6,8 +6,11 @@ import { Linkage } from "@/core";
 
 /**
  * Рекурсивно разрешает shortcut строки в командах.
- * Если команда — строка, заменяет на соответствующий shortcut из объекта.
- * Если команда — объект с commands (sequence), рекурсивно обрабатывает его commands.
+ * Если команда — строка, заменяет на соответствующий shortcut из объекта
+ * и рекурсивно обрабатывает его внутренности (вложенные callback'и и
+ * sequence.commands — строки-ссылки работают на любом уровне).
+ * Если команда — объект, рекурсивно обрабатывает его params.commands и
+ * callback-массивы (onSuccess/onError/onConfirm/onCancel).
  */
 function resolveShortcutCommands(
   commands: (string | Command)[],
@@ -15,61 +18,53 @@ function resolveShortcutCommands(
 ): (Command | null)[] {
   return commands.map((cmd): Command | null => {
     if (typeof cmd === "string") {
-      // Строка — это ссылка на shortcut
-      return shortcutsMap[cmd] || null;
-    } else if (typeof cmd === "object" && cmd !== null) {
-      const result: Command = { ...cmd };
-      if (result.params) {
-        // Проверяем callback поля которые могут содержать команды
-        for (const cbKey of ["onSuccess", "onError", "onConfirm", "onCancel"]) {
-          if (result.params?.[cbKey] && Array.isArray(result.params[cbKey])) {
-            result.params = {
-              ...result.params,
-              [cbKey]: result.params[cbKey]
-                .map((subCmd: string | Command) => {
-                  if (typeof subCmd === "string") {
-                    return shortcutsMap[subCmd] || null;
-                  }
-                  // Рекурсивно для nested объектов (на случай вложенных sequence)
-                  if (
-                    typeof subCmd === "object" &&
-                    subCmd.params?.commands &&
-                    Array.isArray(subCmd.params.commands)
-                  ) {
-                    const resolvedNested = resolveShortcutCommands(
-                      subCmd.params.commands,
-                      shortcutsMap,
-                    );
-                    return {
-                      ...subCmd,
-                      params: {
-                        ...subCmd.params,
-                        commands: resolvedNested.filter(Boolean) as Command[],
-                      },
-                    };
-                  }
-                  return subCmd as Command;
-                })
-                .filter(Boolean) as Command[],
-            };
-          }
-        }
-        // Обрабатываем params.commands для sequence команд
-        if (result.params.commands && Array.isArray(result.params.commands)) {
-          const resolvedNested = resolveShortcutCommands(
-            result.params.commands,
-            shortcutsMap,
-          );
-          result.params = {
-            ...result.params,
-            commands: resolvedNested.filter(Boolean) as Command[],
-          };
-        }
-      }
-      return result;
+      // Строка — это ссылка на shortcut: разворачиваем и его внутренности
+      const resolved = shortcutsMap[cmd];
+      if (!resolved) return null;
+      return resolveShortcutObject(resolved, shortcutsMap);
+    }
+    if (typeof cmd === "object" && cmd !== null) {
+      return resolveShortcutObject(cmd, shortcutsMap);
     }
     return cmd as Command;
   });
+}
+
+/**
+ * Рекурсивная обработка одной команды-объекта: callback-массивы
+ * (onSuccess/onError/onConfirm/onCancel) и params.commands
+ * (sequence/parallel) тоже прогоняются через резолв строк-шорткатов.
+ */
+function resolveShortcutObject(
+  cmd: Command,
+  shortcutsMap: Record<string, Command>,
+): Command {
+  const result: Command = { ...cmd };
+  if (result.params) {
+    // Проверяем callback поля которые могут содержать команды
+    for (const cbKey of ["onSuccess", "onError", "onConfirm", "onCancel"]) {
+      if (result.params?.[cbKey] && Array.isArray(result.params[cbKey])) {
+        result.params = {
+          ...result.params,
+          [cbKey]: resolveShortcutCommands(
+            result.params[cbKey] as (string | Command)[],
+            shortcutsMap,
+          ).filter(Boolean) as Command[],
+        };
+      }
+    }
+    // Обрабатываем params.commands для sequence/parallel команд
+    if (result.params.commands && Array.isArray(result.params.commands)) {
+      result.params = {
+        ...result.params,
+        commands: resolveShortcutCommands(
+          result.params.commands,
+          shortcutsMap,
+        ).filter(Boolean) as Command[],
+      };
+    }
+  }
+  return result;
 }
 import { useComponentContext } from "../ComponentContext";
 import { useCommandExecutor } from "./useCommandExecutor";
@@ -84,6 +79,54 @@ export interface ComponentBindings {
     commands: (string | Command)[],
     eventValue?: any,
   ) => Promise<void>;
+}
+
+/**
+ * Пропсы-шаблоны: поддеревья props, чьи биндинги резолвятся НА УРОВНЕ СТРОКИ
+ * DataTable (resolveRowBindings), а не на уровне компонента.
+ *
+ * customColumns — per-row шаблоны колонок: внутри них живут и {#row.*}-токены,
+ * и @state-биндинги (тумблер «Акционный» на карточке чека:
+ * value "@state.products.value.{#row._index}.is_promo"). Если позволить
+ * resolveDeep уровня таблицы спуститься внутрь, он «съест» @state-строку до
+ * подстановки {#row.*}: путь с литералом "{#row._index}" в state не существует
+ * → undefined, и биндинг значения теряется навсегда (тумблер всегда выключен
+ * и не переключается). Поэтому шаблон уходит в DataTable raw: сначала
+ * resolveRowBindings подставляет строку, затем ячеечный useComponentBindings
+ * резолвит @state-биндинги обычным порядком.
+ */
+const TEMPLATE_PROP_KEYS = ["customColumns"] as const;
+
+function splitTemplateProps(
+  props: Record<string, any> | undefined,
+): {
+  templateProps: Record<string, any>;
+  resolvableProps: Record<string, any>;
+} {
+  if (!props) return { templateProps: {}, resolvableProps: {} };
+  const templateProps: Record<string, any> = {};
+  const resolvableProps: Record<string, any> = {};
+  let hasTemplates = false;
+  for (const [key, value] of Object.entries(props)) {
+    if ((TEMPLATE_PROP_KEYS as readonly string[]).includes(key)) {
+      templateProps[key] = value;
+      hasTemplates = true;
+    } else {
+      resolvableProps[key] = value;
+    }
+  }
+  return hasTemplates
+    ? { templateProps, resolvableProps }
+    : { templateProps: {}, resolvableProps: props };
+}
+
+function mergeTemplateProps(
+  resolved: Record<string, any>,
+  templateProps: Record<string, any>,
+): Record<string, any> {
+  return Object.keys(templateProps).length
+    ? { ...resolved, ...templateProps }
+    : resolved;
 }
 
 export function useComponentBindings({
@@ -105,6 +148,14 @@ export function useComponentBindings({
     if (!stateManager || !pageId) return null;
     return new Linkage(stateManager, pageId);
   }, [stateManager, pageId]);
+
+  // Шаблонные поддеревья props (customColumns) выносим из резолва уровня
+  // компонента — их биндинги живут на уровне строки таблицы (см.
+  // splitTemplateProps выше).
+  const { templateProps, resolvableProps } = useMemo(
+    () => splitTemplateProps(component.props),
+    [component.props],
+  );
 
   // Собираем все binding-строки из props и config-level visible
   const allBindings = useMemo(() => {
@@ -130,18 +181,18 @@ export function useComponentBindings({
     }
 
     if (component.props) {
-      collectBindings(component.props);
+      collectBindings(resolvableProps);
     }
 
     return bindings;
-  }, [component.visible, component.props]);
+  }, [component.visible, resolvableProps]);
 
   // Синхронное разрешение всех линковок на этапе рендера (без useEffect)
   // Позволяет избежать пустого первого рендера с {} в resolvedProps
   const initiallyResolved = useMemo(() => {
     if (!linkage) return component.props || {};
-    return linkage.resolveDeep(component.props) || {};
-  }, [linkage, component.props]);
+    return mergeTemplateProps(linkage.resolveDeep(resolvableProps) || {}, templateProps);
+  }, [linkage, resolvableProps, templateProps, component.props]);
 
   // Инициализируем состояние сразу разрешёнными пропсами
   const [resolvedProps, setResolvedProps] =
@@ -177,14 +228,14 @@ export function useComponentBindings({
     if (!linkage) return;
 
     const unsubscribe = linkage.subscribe(allBindings, () => {
-      const propsWithValues = linkage.resolveDeep(component.props) || {};
+      const propsWithValues = mergeTemplateProps(linkage.resolveDeep(resolvableProps) || {}, templateProps);
       setResolvedProps(propsWithValues);
 
       setIsVisible(computeVisible());
     });
 
     return unsubscribe;
-  }, [linkage, allBindings, component.props, component.visible, computeVisible]);
+  }, [linkage, allBindings, resolvableProps, templateProps, component.visible, computeVisible]);
 
   // /**
   //  * Выполнить команды из component.events по типу события

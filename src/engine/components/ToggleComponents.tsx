@@ -14,14 +14,17 @@ export function renderCheckbox({
   style,
   handleEvent,
 }: ComponentRendererProps) {
+  // inline — движковый флаг компоновки обёртки, компоненту не принадлежит:
+  // со спредом утекает в DOM (подробнее — комментарий в renderInputSwitch)
+  const { inline, ...restProps } = props;
   const checkboxProps = {
-    ...props,
+    ...restProps,
     checked: props.value ?? props.checked ?? false,
   };
 
   return (
     <div
-      className={`${props?.inline ? "" : "field"} flex align-items-center ${className || ""}`}
+      className={`${inline ? "" : "field"} flex align-items-center ${className || ""}`}
     >
       <Checkbox
         {...checkboxProps}
@@ -39,15 +42,18 @@ export function renderRadioButton({
   style,
   handleEvent,
 }: ComponentRendererProps) {
+  // inline — движковый флаг компоновки обёртки, компоненту не принадлежит:
+  // со спредом утекает в DOM (подробнее — комментарий в renderInputSwitch)
+  const { inline, ...restProps } = props;
   const radioButtonProps = {
-    ...props,
+    ...restProps,
     value: props.value,
   };
   const inputId = props.inputId;
 
   return (
     <div
-      className={`${props?.inline ? "" : "field"} flex align-items-center ${className || ""}`}
+      className={`${inline ? "" : "field"} flex align-items-center ${className || ""}`}
     >
       <RadioButton
         {...radioButtonProps}
@@ -69,14 +75,20 @@ export function renderInputSwitch({
   style,
   handleEvent,
 }: ComponentRendererProps) {
+  // inline — движковый флаг компоновки (снимает класс field у обёртки),
+  // самому компоненту он не принадлежит: со спредом он утекает в DOM
+  // (PrimeReact прокидывает неизвестные пропсы на корневой элемент), и
+  // React в dev роняет гидратацию ошибкой
+  // «Received true for a non-boolean attribute inline».
+  const { inline, ...restProps } = props;
   const inputSwitchProps = {
-    ...props,
+    ...restProps,
     checked: props.value ?? props.checked ?? false,
   };
 
   return (
     <div
-      className={`${props?.inline ? "" : "field"} flex align-items-center ${className || ""}`}
+      className={`${inline ? "" : "field"} flex align-items-center ${className || ""}`}
     >
       <InputSwitch
         {...inputSwitchProps}
@@ -97,15 +109,18 @@ export function renderSlider({
   style,
   handleEvent,
 }: ComponentRendererProps) {
+  // inline — движковый флаг компоновки обёртки, компоненту не принадлежит:
+  // со спредом утекает в DOM (подробнее — комментарий в renderInputSwitch)
+  const { inline, ...restProps } = props;
   const sliderProps = {
-    ...props,
+    ...restProps,
     value: props.value,
   };
 
   return (
     <Slider
       {...sliderProps}
-      className={`${props?.inline ? "" : "field"} w-full ${className || ""}`}
+      className={`${inline ? "" : "field"} w-full ${className || ""}`}
       style={style}
       onChange={(e) => handleEvent("onChange", { value: e.value })}
     />

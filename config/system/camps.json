@@ -37,6 +37,24 @@
   },
   {
     "id": 22,
+    "name": "ТЕСТ Монарх Зима 2026",
+    "base_api_url": "https://dev.ssd26.srv08.ru/api/v2/9176",
+    "crm_api_url": "https://stage.jdecoffee-ny.ru",
+    "crm_key_id": "crm-test",
+    "crm_signature": "f1e95e9e0f8a02fba34a95e7675d43e1f25d55aeca8d8ccdc9d0d17fa319b680",
+    "features": {
+      "user_docs": true,
+      "receipts": true,
+      "products": true,
+      "prizes": true,
+      "points": true,
+      "messages": true,
+      "raffles": true,
+      "moderation": true
+    }
+  },
+  {
+    "id": 23,
     "name": "Монарх Зима 2026",
     "base_api_url": "https://dev.ssd26.srv08.ru/api/v2/9176",
     "crm_api_url": "https://www.jdecoffee-ny.ru",

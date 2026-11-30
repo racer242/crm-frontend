@@ -305,58 +305,37 @@ check(
 function resolveShortcutCommands(commands, shortcutsMap) {
   return commands.map((cmd) => {
     if (typeof cmd === "string") {
-      return shortcutsMap[cmd] || null;
-    } else if (typeof cmd === "object" && cmd !== null) {
-      const result = { ...cmd };
-      if (result.params) {
-        for (const cbKey of ["onSuccess", "onError", "onConfirm", "onCancel"]) {
-          if (result.params[cbKey] && Array.isArray(result.params[cbKey])) {
-            result.params = {
-              ...result.params,
-              [cbKey]: result.params[cbKey]
-                .map((subCmd) => {
-                  if (typeof subCmd === "string") {
-                    return shortcutsMap[subCmd] || null;
-                  }
-                  if (
-                    typeof subCmd === "object" &&
-                    subCmd.params &&
-                    subCmd.params.commands &&
-                    Array.isArray(subCmd.params.commands)
-                  ) {
-                    const resolvedNested = resolveShortcutCommands(
-                      subCmd.params.commands,
-                      shortcutsMap,
-                    );
-                    return {
-                      ...subCmd,
-                      params: {
-                        ...subCmd.params,
-                        commands: resolvedNested.filter(Boolean),
-                      },
-                    };
-                  }
-                  return subCmd;
-                })
-                .filter(Boolean),
-            };
-          }
-        }
-        if (result.params.commands && Array.isArray(result.params.commands)) {
-          const resolvedNested = resolveShortcutCommands(
-            result.params.commands,
-            shortcutsMap,
-          );
-          result.params = {
-            ...result.params,
-            commands: resolvedNested.filter(Boolean),
-          };
-        }
-      }
-      return result;
+      const resolved = shortcutsMap[cmd];
+      if (!resolved) return null;
+      return resolveShortcutObject(resolved, shortcutsMap);
+    }
+    if (typeof cmd === "object" && cmd !== null) {
+      return resolveShortcutObject(cmd, shortcutsMap);
     }
     return cmd;
   });
+}
+// Рекурсивная обработка команды-объекта (27.11.26: резолвнутый шорткат
+// тоже прогоняется через обработку — строки работают на любом уровне)
+function resolveShortcutObject(cmd, shortcutsMap) {
+  const result = { ...cmd };
+  if (result.params) {
+    for (const cbKey of ["onSuccess", "onError", "onConfirm", "onCancel"]) {
+      if (result.params[cbKey] && Array.isArray(result.params[cbKey])) {
+        result.params = {
+          ...result.params,
+          [cbKey]: resolveShortcutCommands(result.params[cbKey], shortcutsMap).filter(Boolean),
+        };
+      }
+    }
+    if (result.params.commands && Array.isArray(result.params.commands)) {
+      result.params = {
+        ...result.params,
+        commands: resolveShortcutCommands(result.params.commands, shortcutsMap).filter(Boolean),
+      };
+    }
+  }
+  return result;
 }
 const resolved = resolveShortcutCommands(nextOnClick, page.shortcuts);
 const resolvedSave = resolved[1];

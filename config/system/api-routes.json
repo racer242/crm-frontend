@@ -74,6 +74,16 @@
     "note": "Операционные данные: Призы участника (список, выбор приза в форме акта)"
   },
   {
+    "path": "ops/users/[user_id]/prizes",
+    "method": "POST",
+    "url": "/api/v1/crm/users/{$location.routeParams.user_id}/prizes",
+    "channel": "instance",
+    "adapter": {
+      "request": "user-prizes.assign.request"
+    },
+    "note": "Операционные данные: Назначить приз участнику (§7.5; body prize_id + optional raffle_id; обновление 27.11.26)"
+  },
+  {
     "path": "ops/users/[user_id]/prizes/[prize_id]",
     "method": "DELETE",
     "url": "/api/v1/crm/users/{$location.routeParams.user_id}/prizes/{$location.routeParams.prize_id}",

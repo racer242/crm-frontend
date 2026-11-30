@@ -95,6 +95,10 @@
     "type": "js",
     "script": "./config/adapters/user-prizes.response.js"
   },
+  "user-prizes.assign.request": {
+    "type": "js",
+    "script": "./config/adapters/user-prizes.assign.request.js"
+  },
   "user-receipts.response": {
     "type": "js",
     "script": "./config/adapters/user-receipts.response.js"

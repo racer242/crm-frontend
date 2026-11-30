@@ -590,12 +590,14 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 3. В `saveReceipt.onSuccess` после штатного набора (task-4/6) добавлен
    условный GET `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending`,
    `target: state.nextReceipt`, `condition {$state.goNextReceipt}`. Это
-   инлайн-команда, не шорткат: строковые ссылки на шорткаты резолвятся
-   только на верхнем уровне `onClick` (`resolveShortcutCommands` в
-   `useComponentBindings`), вложенные callback-массивы
-   (`sendRequest.onSuccess/onError`) исполняются `CommandExecutor`'ом
-   напрямую и строку-шорткат там не резолвят — команды внутри должны быть
-   объектами. Маршрут `mgmt/receipts/[receipt_id]/next/[status]`
+   инлайн-команда, не шорткат (конфиг остался в этой исторической форме):
+   с 27.11.26 `resolveShortcutCommands` в `useComponentBindings`
+   разворачивает строки-шорткаты рекурсивно — включая вложенные
+   callback-массивы (`sendRequest.onSuccess/onError`, `confirm.onConfirm`)
+   и внутренности резолвнутого шортката; раньше строка резолвилась только
+   на верхнем уровне `onClick`, внутри callback'ов попадала в
+   `CommandExecutor` сырой и падала «Command type not implemented:
+   undefined». Маршрут `mgmt/receipts/[receipt_id]/next/[status]`
    (`api-routes.json`, `channel: "management"`): `{camp_id}` в пути v2
    даёт `base_api_url` канала кампании, правки движка не нужны.
 4. `onSuccess` next-GET: `navigate` на `/mgmt/receipts/{$event.result.receipt_id}`
@@ -701,7 +703,7 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `savingProduct`, `productSaveResult` удалены (−299 строк конфига).
    Тумблер виден только у строк с GTIN (`visibleRow: "{#row.gtin}"` —
    контракт PATCH сопоставляет по gtin), значение
-   `"{@state.products.value.{#row._index}.is_promo}"` — `_index` строкам
+   `"@state.products.value.{#row._index}.is_promo"` — `_index` строкам
    добавляет response-адаптер `mgmt.receipt-products.response` (заодно из
    фида убраны `is_promo_icon`/`is_promo_severity`). `onChange` — два
    `setProperty`: `state.receiptData.productsChanged.{#row.gtin}` ←
@@ -725,6 +727,53 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    несохранённые переключения остаются в map и уходят при ближайшем
    «Применить». В get-адаптере `mgmt.receipt.get.response` в выход добавлен
    дефолт `productsChanged: {}`.
+   Движок (27.11.26, по живой проверке): `useComponentBindings` не резолвит
+   биндинги внутри `props.customColumns` на уровне таблицы — поддерево
+   уходит в DataTable raw (`splitTemplateProps`), `{#row.*}` подставляет
+   `resolveRowBindings` по строке, затем ячейка резолвит
+   `@state.products.value.<N>.is_promo` обычным порядком (раньше таблица
+   «съедала» @state-строку с литералом `{#row._index}` до подстановки
+   строки — значение навсегда undefined: тумблеры все выключены и не
+   переключаются). Флаг `inline` тогглов вырезан из спреда на
+   PrimeReact-компонент (булев пропс утекал в DOM и ронял гидратацию
+   «non-boolean attribute `inline`» — таблица продукции попадает в
+   серверный HTML через SSR-фид); в конфиге тумблера — `"inline": "true"`.
+6. **Карточка приза `/ops/prizes/[prize_id]`: действия с владельцем
+   (обновление 27.11.26).** В панели «Владелец» две кнопки: «Отозвать»
+   (`btnRevokePrize`, `visible: "@state.prizeData.has_owner"` — флаг добавлен
+   в response-адаптер `stats.prize-details.execute.response` рядом с
+   `user_go_disabled`, в `emptyState()` — `false`) — шорткат `revokePrize`:
+   confirm → DELETE
+   `/api/ops/users/{$state.prizeData.user_id}/prizes/{$location.routeParams.prize_id}`
+   (существующий маршрут `ops/users/[user_id]/prizes/[prize_id]`, channel
+   instance, без адаптеров; path-параметр `user_id` подставляется прокси из
+   URL запроса) → тост + `refresh`; «Назначить» (`btnAssignPrize`,
+   `visible: "@state.prizeData.user_go_disabled"` — только у приза без
+   владельца) → диалог `assignOwnerDialog` (отдельная секция
+   `ownerDialogSection` после `mainLayout`; `visible` ↔ `state.assignVisible`,
+   `modal`/`closable`, `onHide` → `assignVisible=false`) с InputText
+   (`value` ↔ `state.assignOwnerId`, `onChange` → `setProperty` со значением
+   `"{$event.value}"`; второй InputText — необязательный
+   `state.assignRaffleId`, «ID розыгрыша (необязательно)») и кнопками
+   «Отмена» (закрыть) / «Далее»
+   (`assignPrizeRequest`: флаг `assignOwnerIdMissing` — при пустом UUID
+   warn-тост «Введите ID участника» и попап остаётся открытым — условные
+   `setProperty`/`showToast`/`confirm` по truthiness-условию; при
+   заполненном — confirm «…Проверьте правильность ID участника и ID
+   розыгрыша», закрытие диалога и `assignPrize` в `onConfirm`) →
+   `assignPrize`: POST
+   `/api/ops/users/{$state.assignOwnerId}/prizes`, body
+   `{prize_id: "{$location.routeParams.prize_id}",
+   raffle_id: "{$state.assignRaffleId}"}` — **новый маршрут**
+   `ops/users/[user_id]/prizes` POST → `/api/v1/crm/users/{…}/prizes`
+   (§7.5; request-адаптер `user-prizes.assign.request` — пустой
+   `raffle_id` ключ не попадает в тело: приз без розыгрыша; GET того же
+   пути не задет) → тост + `refresh`. state: `has_owner` в
+   `prizeData`, `assignVisible`/`assignOwnerId`/`assignRaffleId`/
+   `assignOwnerIdMissing`/`ownerActionSaving`; обе
+   кнопки `disabled: "@state.ownerActionSaving"` (сброс в onSuccess/onError);
+   confirm-команда рендерится модальным ConfirmDialog (AppEngine); ошибки —
+   тост с `{$event.error.message}` без `refresh` (данные не менялись).
 
 
 ### Источники данных (source)

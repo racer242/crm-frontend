@@ -37,7 +37,8 @@
       "owner_balance": "—",
       "owner_total_earned": "—",
       "owner_registered_at": null,
-      "user_go_disabled": true
+      "user_go_disabled": true,
+      "has_owner": false
     },
     "statusOptions": [
       {
@@ -134,7 +135,12 @@
       "act_scan_uploaded_at": null,
       "act_file_present_label": "—"
     },
-    "saveResult": null
+    "saveResult": null,
+    "assignVisible": false,
+    "assignOwnerId": "",
+    "assignRaffleId": "",
+    "assignOwnerIdMissing": false,
+    "ownerActionSaving": false
   },
   "meta": {
     "title": "Приз — CRM Platform"
@@ -166,6 +172,186 @@
     }
   ],
   "shortcuts": {
+    "revokePrize": {
+      "type": "sequence",
+      "params": {
+        "commands": [
+          {
+            "type": "confirm",
+            "params": {
+              "message": "Отозвать приз у участника {$state.prizeData.full_name}? Приз станет свободным (без владельца); состояние экземпляра в пуле не меняется, списанные баллы не возвращаются.",
+              "onConfirm": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.ownerActionSaving",
+                    "value": true
+                  }
+                },
+                {
+                  "type": "sendRequest",
+                  "params": {
+                    "url": "/api/ops/users/{$state.prizeData.user_id}/prizes/{$location.routeParams.prize_id}",
+                    "method": "DELETE",
+                    "target": "state.saveResult",
+                    "onSuccess": [
+                      {
+                        "type": "setProperty",
+                        "params": {
+                          "target": "state.ownerActionSaving",
+                          "value": false
+                        }
+                      },
+                      {
+                        "type": "showToast",
+                        "params": {
+                          "severity": "success",
+                          "summary": "Успешно",
+                          "message": "Приз отозван у участника"
+                        }
+                      },
+                      {
+                        "type": "refresh"
+                      }
+                    ],
+                    "onError": [
+                      {
+                        "type": "setProperty",
+                        "params": {
+                          "target": "state.ownerActionSaving",
+                          "value": false
+                        }
+                      },
+                      {
+                        "type": "showToast",
+                        "params": {
+                          "severity": "error",
+                          "summary": "Ошибка",
+                          "message": "Не удалось отозвать приз: {$event.error.message}"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "onCancel": []
+            }
+          }
+        ]
+      }
+    },
+    "assignPrizeRequest": {
+      "type": "sequence",
+      "params": {
+        "commands": [
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.assignOwnerIdMissing",
+              "value": true
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.assignOwnerIdMissing",
+              "value": false,
+              "condition": "{$state.assignOwnerId}"
+            }
+          },
+          {
+            "type": "showToast",
+            "params": {
+              "severity": "warn",
+              "summary": "Проверка ввода",
+              "message": "Введите ID участника",
+              "condition": "{$state.assignOwnerIdMissing}"
+            }
+          },
+          {
+            "type": "confirm",
+            "params": {
+              "condition": "{$state.assignOwnerId}",
+              "message": "Назначить приз участнику {$state.assignOwnerId}? Проверьте правильность ID участника и ID розыгрыша.",
+              "onConfirm": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.assignVisible",
+                    "value": false
+                  }
+                },
+                "assignPrize"
+              ],
+              "onCancel": []
+            }
+          }
+        ]
+      }
+    },
+    "assignPrize": {
+      "type": "sequence",
+      "params": {
+        "commands": [
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.ownerActionSaving",
+              "value": true
+            }
+          },
+          {
+            "type": "sendRequest",
+            "params": {
+              "url": "/api/ops/users/{$state.assignOwnerId}/prizes",
+              "method": "POST",
+              "target": "state.saveResult",
+              "data": {
+                "prize_id": "{$location.routeParams.prize_id}",
+                "raffle_id": "{$state.assignRaffleId}"
+              },
+              "onSuccess": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.ownerActionSaving",
+                    "value": false
+                  }
+                },
+                {
+                  "type": "showToast",
+                  "params": {
+                    "severity": "success",
+                    "summary": "Успешно",
+                    "message": "Приз назначен участнику"
+                  }
+                },
+                {
+                  "type": "refresh"
+                }
+              ],
+              "onError": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.ownerActionSaving",
+                    "value": false
+                  }
+                },
+                {
+                  "type": "showToast",
+                  "params": {
+                    "severity": "error",
+                    "summary": "Ошибка",
+                    "message": "Не удалось назначить приз: {$event.error.message}"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     "changePrizeStatus": {
       "type": "sequence",
       "params": {
@@ -260,10 +446,7 @@
       "type": "section",
       "className": "flex mb-5",
       "grid": {
-        "cols": [
-          "col-12 lg:col-8",
-          "col-12 lg:col-4"
-        ],
+        "cols": ["col-12 lg:col-8", "col-12 lg:col-4"],
         "padding": "p-2"
       },
       "blocks": [
@@ -1362,9 +1545,7 @@
                           "events": [
                             {
                               "type": "onClick",
-                              "commands": [
-                                "changePrizeStatus"
-                              ]
+                              "commands": ["changePrizeStatus"]
                             }
                           ]
                         }
@@ -1630,6 +1811,70 @@
                               ]
                             }
                           ]
+                        },
+                        {
+                          "id": "btnRevokePrize",
+                          "type": "component",
+                          "componentType": "Button",
+                          "className": "mt-2",
+                          "visible": "@state.prizeData.has_owner",
+                          "props": {
+                            "label": "Отозвать",
+                            "icon": "pi pi-times",
+                            "severity": "danger",
+                            "outlined": true,
+                            "size": "small",
+                            "disabled": "@state.ownerActionSaving"
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": ["revokePrize"]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "btnAssignPrize",
+                          "type": "component",
+                          "componentType": "Button",
+                          "className": "mt-2",
+                          "visible": "@state.prizeData.user_go_disabled",
+                          "props": {
+                            "label": "Назначить",
+                            "icon": "pi pi-user-plus",
+                            "severity": "success",
+                            "outlined": true,
+                            "size": "small",
+                            "disabled": "@state.ownerActionSaving"
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignOwnerId",
+                                    "value": ""
+                                  }
+                                },
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignRaffleId",
+                                    "value": ""
+                                  }
+                                },
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignVisible",
+                                    "value": true
+                                  }
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1821,6 +2066,180 @@
                               }
                             ]
                           }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ownerDialogSection",
+      "type": "section",
+      "blocks": [
+        {
+          "id": "ownerDialogBlock",
+          "type": "block",
+          "components": [
+            {
+              "id": "assignOwnerDialog",
+              "type": "component",
+              "componentType": "Dialog",
+              "events": [
+                {
+                  "type": "onHide",
+                  "commands": [
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.assignVisible",
+                        "value": false
+                      }
+                    }
+                  ]
+                }
+              ],
+              "style": {
+                "width": "36rem"
+              },
+              "props": {
+                "header": "Назначение владельца",
+                "visible": "@state.assignVisible",
+                "modal": true,
+                "closable": true,
+                "components": [
+                  {
+                    "id": "assignOwnerIdGroup",
+                    "type": "component",
+                    "componentType": "LabelledGroup",
+                    "className": "w-full grid align-items-center mb-2",
+                    "props": {
+                      "label": "ID владельца (UUID)",
+                      "labelClassName": "text-sm col-4 text-right",
+                      "containerClassName": "col-8",
+                      "components": [
+                        {
+                          "id": "assignOwnerIdInput",
+                          "type": "component",
+                          "componentType": "InputText",
+                          "props": {
+                            "value": "@state.assignOwnerId",
+                            "placeholder": "UUID участника"
+                          },
+                          "events": [
+                            {
+                              "type": "onChange",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignOwnerId",
+                                    "value": "{$event.value}"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "assignRaffleIdGroup",
+                    "type": "component",
+                    "componentType": "LabelledGroup",
+                    "className": "w-full grid align-items-center mb-2",
+                    "props": {
+                      "label": "ID розыгрыша (необязательно)",
+                      "labelClassName": "text-sm col-4 text-right",
+                      "containerClassName": "col-8",
+                      "components": [
+                        {
+                          "id": "assignRaffleIdInput",
+                          "type": "component",
+                          "componentType": "InputText",
+                          "props": {
+                            "value": "@state.assignRaffleId",
+                            "placeholder": "UUID розыгрыша"
+                          },
+                          "events": [
+                            {
+                              "type": "onChange",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignRaffleId",
+                                    "value": "{$event.value}"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "assignDialogHint",
+                    "type": "component",
+                    "componentType": "Text",
+                    "props": {
+                      "value": "Приз будет назначен участнику; ID розыгрыша необязателен — без него приз останется без розыгрыша. Далее — подтверждение действия."
+                    }
+                  },
+                  {
+                    "id": "assignDialogButtons",
+                    "type": "component",
+                    "componentType": "LayoutGroup",
+                    "className": "flex justify-content-end gap-2",
+                    "props": {
+                      "components": [
+                        {
+                          "id": "assignCancelBtn",
+                          "type": "component",
+                          "componentType": "Button",
+                          "props": {
+                            "label": "Отмена",
+                            "severity": "secondary",
+                            "outlined": true,
+                            "size": "small"
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.assignVisible",
+                                    "value": false
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "assignNextBtn",
+                          "type": "component",
+                          "componentType": "Button",
+                          "props": {
+                            "label": "Далее",
+                            "icon": "pi pi-arrow-right",
+                            "iconPos": "right",
+                            "size": "small"
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": ["assignPrizeRequest"]
+                            }
+                          ]
                         }
                       ]
                     }

@@ -146,6 +146,7 @@ function emptyState() {
     owner_total_earned: "—",
     owner_registered_at: null,
     user_go_disabled: true,
+    has_owner: false,
   };
 }
 
@@ -217,5 +218,6 @@ function mapRow(row, ctx) {
     owner_registered_at: out.owner_registered_at !== undefined ? out.owner_registered_at : null,
     // «Перейти к владельцу» неактивна, если приз свободен
     user_go_disabled: !out.user_id,
+    has_owner: !!out.user_id,
   };
 }

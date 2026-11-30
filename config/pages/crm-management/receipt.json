@@ -872,7 +872,7 @@
                               "visibleRow": "{#row.gtin}",
                               "className": "mb-0",
                               "props": {
-                                "inline": true,
+                                "inline": "true",
                                 "value": "@state.products.value.{#row._index}.is_promo"
                               },
                               "events": [
