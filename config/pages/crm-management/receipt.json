@@ -869,7 +869,7 @@
                               "id": "promoSwitch",
                               "type": "component",
                               "componentType": "InputSwitch",
-                              "visibleRow": "{#row.item_id}",
+                              "visibleRow": "{#row.position_id}",
                               "className": "mb-0",
                               "props": {
                                 "inline": "true",
@@ -880,22 +880,9 @@
                                   "type": "onChange",
                                   "commands": [
                                     {
-                                      "type": "log",
-                                      "params": {
-                                        "message": {
-                                          "diag_row": {
-                                            "item_id": "{#row.item_id}",
-                                            "_index": "{#row._index}",
-                                            "gtin": "{#row.gtin}"
-                                          },
-                                          "event": "{$event.value}"
-                                        }
-                                      }
-                                    },
-                                    {
                                       "type": "setProperty",
                                       "params": {
-                                        "target": "state.receiptData.productsChanged.{#row.item_id}",
+                                        "target": "state.receiptData.productsChanged.{#row.position_id}",
                                         "source": "event.value"
                                       }
                                     },
@@ -904,16 +891,6 @@
                                       "params": {
                                         "target": "state.products.value.{#row._index}.is_promo",
                                         "source": "event.value"
-                                      }
-                                    },
-                                    {
-                                      "type": "log",
-                                      "params": {
-                                        "message": {
-                                          "diag_changed_value": "{$state.receiptData.productsChanged.{#row.item_id}}",
-                                          "diag_index_value": "{$state.products.value.{#row._index}.is_promo}",
-                                          "productsChanged": "{$state.receiptData.productsChanged}"
-                                        }
                                       }
                                     }
                                   ]

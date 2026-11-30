@@ -701,21 +701,23 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `productEditDialogSection`, колонка `edit`, шорткаты
    `closeProductEdit`/`saveProduct` и state-ключи `productsEdit*`,
    `savingProduct`, `productSaveResult` удалены (−299 строк конфига).
-   Тумблер виден у строк с `item_id` (`visibleRow: "{#row.item_id}"` —
-   идентификация позиции только по ID продукта; обновление 30.11.26 — gtin
-   из цепочки тумблера убран: не все акционные продукты его имеют), значение
+   Тумблер виден у строк с `position_id` (`visibleRow: "{#row.position_id}"` —
+   идентификация позиции только по ID позиции; обновление 30.11.26 — gtin
+   из цепочки тумблера убран: не все акционные продукты его имеют, а ID
+   позиции в живых строках products называется `position_id` — `item_id` в
+   ответе нет), значение
    `"@state.products.value.{#row._index}.is_promo"` — `_index` строкам
    добавляет response-адаптер `mgmt.receipt-products.response` (заодно из
    фида убраны `is_promo_icon`/`is_promo_severity`; там же `is_promo`
    нормализуется в строго boolean — строка "false" иначе дала бы
    truthy-checked). `onChange` — два
-   `setProperty`: `state.receiptData.productsChanged.{#row.item_id}` ←
+   `setProperty`: `state.receiptData.productsChanged.{#row.position_id}` ←
    `event.value` (динамический `target` с `{#row.*}` резолвится
    `resolveRowBindings` по всему дереву кастом-колонки, включая
    `params.target` команд — сам `setProperty.target` макросами не
    обрабатывается) и `state.products.value.{#row._index}.is_promo` ←
    `event.value` (мгновенное отображение без перезагрузки списка).
-   Накопитель `productsChanged` (map `{item_id: is_promo}`) лежит внутри
+   Накопитель `productsChanged` (map `{position_id: is_promo}`) лежит внутри
    `receiptData` намеренно: GET-фид шапки заменяет `receiptData` целиком —
    накопитель сбрасывается при загрузке карточки и переходе к следующему
    чеку (page-state переживает navigate), но переживает пагинацию/
@@ -724,7 +726,7 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    штатный PATCH `saveReceipt`, в `data` добавлен
    `"products": "{$state.receiptData.productsChanged}"`; адаптер
    `mgmt.receipt.patch.request` конвертирует map → массив
-   `[{item_id, is_promo: boolean}]` (строки с пустым item_id
+   `[{position_id, is_promo: boolean}]` (строки с пустым position_id
    отбрасываются; пустой/отсутствующий накопитель — ключ `products` в
    тело не попадает).
    После перезагрузки списка тумблеры показывают серверные значения —
@@ -738,10 +740,19 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `@state.products.value.<N>.is_promo` обычным порядком (раньше таблица
    «съедала» @state-строку с литералом `{#row._index}` до подстановки
    строки — значение навсегда undefined: тумблеры все выключены и не
-   переключаются). Флаг `inline` тогглов вырезан из спреда на
-   PrimeReact-компонент (булев пропс утекал в DOM и ронял гидратацию
-   «non-boolean attribute `inline`» — таблица продукции попадает в
-   серверный HTML через SSR-фид); в конфиге тумблера — `"inline": "true"`.
+   переключаются). Обновление 30.11.26 (локализация по `[cell-diag:*]`-
+   маркерам): тот же «едок» оказался и уровнем выше — контейнеры
+   (Panel/LayoutGroup/LabelledGroup/TabView/Accordion/Dialog) резолвят
+   дефы детей, вложенные в их `props.components`/`tabs`/
+   `headerComponents`; все эти поддеревья (вместе с `customColumns`)
+   исключаются из резолва на каждом уровне (`TEMPLATE_PROP_KEYS` в
+   `useComponentBindings`) — дефы детей доходят до ComponentRenderer
+   сырыми и резолвятся собственным хуком рендерящегося компонента
+   (подписки/видимость детей без изменений). Флаг `inline` тогглов вырезан
+   из спреда на PrimeReact-компонент (булев пропс утекал в DOM и ронял
+   гидратацию «non-boolean attribute `inline`» — таблица продукции
+   попадает в серверный HTML через SSR-фид); в конфиге тумблера —
+   `"inline": "true"`.
 6. **Карточка приза `/ops/prizes/[prize_id]`: действия с владельцем
    (обновление 27.11.26).** В панели «Владелец» две кнопки: «Отозвать»
    (`btnRevokePrize`, `visible: "@state.prizeData.has_owner"` — флаг добавлен

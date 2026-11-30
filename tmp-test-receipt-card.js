@@ -378,15 +378,18 @@ check(
 );
 
 check(
-  "mgmt.patch: products-нормализация массива сохранена (item_id)",
+  "mgmt.patch: products-нормализация массива сохранена (position_id)",
   patchRequest({
     moderation_status: "CHECKING",
     products: [
-      { item_id: "p1", is_promo: "true" },
-      { item_id: "", is_promo: true },
+      { position_id: "103527", is_promo: "true" },
+      { position_id: "", is_promo: true },
     ],
   }),
-  { moderation_status: "CHECKING", products: [{ item_id: "p1", is_promo: true }] },
+  {
+    moderation_status: "CHECKING",
+    products: [{ position_id: "103527", is_promo: true }],
+  },
 );
 
 check(
@@ -468,32 +471,32 @@ check(
   productsMgmt({
     columns: [],
     rows: [
-      { id: "r1", values: { item_id: "p1", gtin: "046", product_name: "Молоко", is_promo: true } },
-      { id: "r2", values: { item_id: "p2", gtin: null, product_name: "Хлеб", is_promo: false } },
-      { id: "r3", values: { item_id: "p3", product_name: "Сыр", is_promo: "false" } },
-      { id: "r4", values: { item_id: "p4", product_name: "Сок" } },
+      { id: "pos-103527", values: { position_id: 103527, gtin: "", product_name: "Бренди", is_promo: true } },
+      { id: "103528", values: { position_id: 103528, gtin: "4607001775058", product_name: "MONARCH", is_promo: false } },
+      { id: "103529", values: { position_id: 103529, product_name: "Сыр", is_promo: "false" } },
+      { id: "103530", values: { position_id: 103530, product_name: "Сок" } },
     ],
     meta: { total_count: 4, first: 0, limit: 10 },
   }).value.map((r) => [r._index, r._rowId, r.is_promo, r.is_promo_icon]),
   [
-    [0, "r1", true, undefined],
-    [1, "r2", false, undefined],
-    [2, "r3", false, undefined],
-    [3, "r4", false, undefined],
+    [0, "pos-103527", true, undefined],
+    [1, "103528", false, undefined],
+    [2, "103529", false, undefined],
+    [3, "103530", false, undefined],
   ],
 );
 
 check(
-  "mgmt.patch: products-накопитель ({item_id: is_promo}) → массив §5.4",
+  "mgmt.patch: products-накопитель ({position_id: is_promo}) → массив §5.4",
   patchRequest({
     moderation_status: "CHECKING",
-    products: { p1: true, "": false, p2: "false" },
+    products: { 103527: true, "": false, 103528: "false" },
   }),
   {
     moderation_status: "CHECKING",
     products: [
-      { item_id: "p1", is_promo: true },
-      { item_id: "p2", is_promo: false },
+      { position_id: "103527", is_promo: true },
+      { position_id: "103528", is_promo: false },
     ],
   },
 );
@@ -538,7 +541,7 @@ function findInTree(node, id) {
 }
 
 check(
-  "page: колонка is_promo — InputSwitch (visibleRow item_id, биндинг строки, 2 setProperty; отладочные log-команды игнорируются)",
+  "page: колонка is_promo — InputSwitch (visibleRow position_id, биндинг строки, 2 setProperty; отладочные log-команды игнорируются)",
   (() => {
     const sw = findInTree(cardPage, "promoSwitch");
     if (!sw) return null;
@@ -557,10 +560,10 @@ check(
   })(),
   {
     componentType: "InputSwitch",
-    visibleRow: "{#row.item_id}",
+    visibleRow: "{#row.position_id}",
     value: "@state.products.value.{#row._index}.is_promo",
     inline: "true",
-    targetMap: "state.receiptData.productsChanged.{#row.item_id}",
+    targetMap: "state.receiptData.productsChanged.{#row.position_id}",
     targetRow: "state.products.value.{#row._index}.is_promo",
     source: "event.value",
   },
@@ -592,6 +595,33 @@ check(
   "page: state.receiptData.productsChanged дефолт = {}",
   cardPage.state.receiptData.productsChanged,
   {},
+);
+
+// ───────────── engine: защита дефов от «съедания» контейнерами ─────────────
+// Дефы детей (components/headerComponents/tabs/customColumns) не должны
+// резолвиться на уровне контейнера: resolveDeep спускается в props.components,
+// подставляет литерал {#row._index} в путь state → undefined, и @state-биндинг
+// value тумблера «Акционный» теряется ещё до подстановки строки таблицей.
+const ucbSource = fs.readFileSync(
+  path.join(ROOT, "src/engine/hooks/useComponentBindings.ts"),
+  "utf8",
+);
+const tplKeysMatch = ucbSource.match(
+  /const TEMPLATE_PROP_KEYS = \[([\s\S]*?)\] as const;/,
+);
+check(
+  "engine: TEMPLATE_PROP_KEYS найден в useComponentBindings.ts",
+  Boolean(tplKeysMatch),
+  true,
+);
+check(
+  "engine: template-ключи покрывают все поддеревья дефов",
+  tplKeysMatch
+    ? ["customColumns", "components", "headerComponents", "tabs"].every((k) =>
+        tplKeysMatch[1].includes(`"${k}"`),
+      )
+    : false,
+  true,
 );
 
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);

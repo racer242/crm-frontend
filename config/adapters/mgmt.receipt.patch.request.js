@@ -6,7 +6,7 @@
  *    реквизиты чека (обновление 11.25, задача 4 «Изменение данных чека») +
  *    статус/сеть/комментарий/причина + **products** — накопитель переключений
  *    тумблера «Акционный» в таблице продукции
- *    (state.receiptData.productsChanged: {item_id: is_promo} — только позиции,
+ *    (state.receiptData.productsChanged: {position_id: is_promo} — только позиции,
  *    переключённые модератором; пустой накопитель → ключ в тело не попадает);
  *    - is_promo: строго boolean (макросы из конфига могут прийти строкой
  *      "true"/"false");
@@ -29,8 +29,9 @@
  *    на бэке; фронт не чинит опечатки молча).
  *
  * Контракт PATCH api/receipts/{id} §5.4: products — опциональный массив
- * [{item_id, is_promo}], сопоставление позиций по item_id (обновление 30.11.26:
- * ключ по gtin удалён — не все акционные продукты имеют gtin).
+ * [{position_id, is_promo}], сопоставление позиций по position_id (обновление
+ * 30.11.26: ключ по gtin удалён — не все акционные продукты имеют gtin; ID
+ * позиции в живых строках products приходит полем position_id, item_id нет).
  * @param {Object} data - Тело запроса из конфига (после разрешения макросов)
  * @returns {Object} Нормализованное тело запроса
  */
@@ -80,20 +81,23 @@ function transform(data) {
   }
 
   // products: накопитель тумблера «Акционный» приходит ОБЪЕКТОМ
-  // {item_id: is_promo} (state.receiptData.productsChanged — только переключённые
-  // модератором позиции) → конвертируется в массив [{item_id, is_promo}];
-  // идентификация позиции — только item_id (обновление 30.11.26, ключ по gtin
-  // удалён: не все акционные продукты имеют gtin);
+  // {position_id: is_promo} (state.receiptData.productsChanged — только
+  // переключённые модератором позиции) → конвертируется в массив
+  // [{position_id, is_promo}]; идентификация позиции — только position_id
+  // (обновление 30.11.26, ключ по gtin удалён: не все акционные продукты
+  // имеют gtin; ID позиции в живых строках products — position_id);
   // пустой объект / отсутствие ключа → продукты в тело не попадают.
   if (
     out.products &&
     !Array.isArray(out.products) &&
     typeof out.products === "object"
   ) {
-    out.products = Object.entries(out.products).map(([itemId, isPromo]) => ({
-      item_id: itemId,
-      is_promo: isPromo,
-    }));
+    out.products = Object.entries(out.products).map(
+      ([positionId, isPromo]) => ({
+        position_id: positionId,
+        is_promo: isPromo,
+      }),
+    );
   }
 
   if (!Array.isArray(out.products) || out.products.length === 0) {
@@ -106,12 +110,12 @@ function transform(data) {
       (p) =>
         p &&
         typeof p === "object" &&
-        p.item_id !== undefined &&
-        p.item_id !== null &&
-        String(p.item_id).trim() !== "",
+        p.position_id !== undefined &&
+        p.position_id !== null &&
+        String(p.position_id).trim() !== "",
     )
     .map((p) => {
-      const item = { item_id: String(p.item_id) };
+      const item = { position_id: String(p.position_id) };
       item.is_promo =
         p.is_promo === true ||
         String(p.is_promo ?? "").toLowerCase() === "true";

@@ -333,9 +333,10 @@ response-адаптера `mgmt.receipt-products.response` (`state.products.colu
 `mergeUrlParams`; ленивая таблица с пагинацией/сортировкой/поиском/чипами/
 дровером фильтров; попап редактирования продукта демонтирован — колонка
 «Акционный» теперь `InputSwitch`: переключение пишет
-`state.receiptData.productsChanged` ({item_id: is_promo} — только
-переключённые позиции; идентификация по item_id — обновление 30.11.26,
-gtin из цепочки тумблера убран: не все акционные продукты его имеют) и
+`state.receiptData.productsChanged` ({position_id: is_promo} — только
+переключённые позиции; идентификация по position_id — обновление 30.11.26,
+gtin из цепочки тумблера убран: не все акционные продукты его имеют, а ID
+позиции в живых строках products приходит полем `position_id`) и
 обновляет строку в `state.products.value`
 (по `_index` из response-адаптера) без перезагрузки списка; execute-фид
 `ops/receipts-card/products/execute` со страницы снят (маршрут и
@@ -362,21 +363,44 @@ visible по `raffle_id`). Панель «Шанс и розыгрыш» из п
 и «Применить и перейти к следующему» шлют один `saveReceipt` — вместе со
 статусом/сетью/реквизитами в PATCH уходят и переключённые продукты
 (`products: {$state.receiptData.productsChanged}` — адаптер конвертирует
-накопитель {item_id: is_promo} в массив `[{item_id, is_promo}]` §5.4
-(пустые item_id отбрасываются), пустой → ключ не отправляется; при
+накопитель {position_id: is_promo} в массив `[{position_id, is_promo}]`
+§5.4 (пустые position_id отбрасываются), пустой → ключ не отправляется; при
 загрузке карточки накопитель сбрасывается заменой
 `receiptData`).
 
 Обновление 30.11.26 (по живой проверке — тумблер не переключался, записи
 в state не было): идентификация позиции тумблера и накопителя переведена
-с gtin на `item_id` (`visibleRow: "{#row.item_id}"`, ключ
-`productsChanged.{#row.item_id}`, PATCH-адаптер шлёт
-`[{item_id, is_promo}]`); response-адаптер products нормализует
+с gtin на `position_id` (`visibleRow: "{#row.position_id}"`, ключ
+`productsChanged.{#row.position_id}`, PATCH-адаптер шлёт
+`[{position_id, is_promo}]`); в живых строках products ID позиции
+называется именно `position_id` — варианта `item_id` в ответе нет
+(диагностические логи показали: неразрешённый `{#row.item_id}` в target
+писал мусорный вложенный ключ `{"{#row": {"item_id}": …}}` — литерал
+режется PathResolver по точкам); response-адаптер products нормализует
 `is_promo` в строго boolean (строка "false" иначе давала бы
-truthy-checked); до подтверждения живой проверки в onChange тумблера
-оставлены диагностические `log`-команды (row-токены
-`item_id`/`_index`/`gtin` — литерал в логе значит «токен не
-подставился» — и резолв значений накопителя и строки по ключам).
+truthy-checked); после подтверждения живой проверки диагностические
+`log`-команды в onChange тумблера (row-токены `position_id`/`_index`/`gtin`,
+вывод состава строки и резолв значений) и временные console-маркеры
+`[cell-diag:*]` в `useComponentBindings`/`ComponentRenderer` удалены —
+в `onChange` осталось два `setProperty` (накопитель + мгновенная строка).
+
+Локализация по console-маркерам `[cell-diag:*]` (30.11.26, движок):
+маркеры показали `raw: undefined` у всех ячеек — `props.value` отсутствовал
+в дефе ещё до ячеечного резолва, значит «едок» — ВЫШЕ таблицы. Причина:
+контейнеры (LayoutGroup/Panel/LabelledGroup/…) резолвят свои props через
+`resolveDeep` вглубь, включая дефы детей в `props.components` (таблица
+лежит в LayoutGroup → Panel), и подставляли литерал `{#row._index}` в путь
+state → undefined, «съедая» value тумблера ещё до `splitTemplateProps`
+таблицы. Фикс: `TEMPLATE_PROP_KEYS` в `useComponentBindings` расширен с
+`customColumns` на все поддеревья дефов — `components`,
+`headerComponents`, `tabs`: на каждом уровне дефы детей уходят из резолва,
+доходят до ComponentRenderer сырыми и резолвятся собственным
+`useComponentBindings` рендерящегося компонента (подписки и видимость
+детей не меняются — каждый ребёнок подписывается сам; биндингов в шапках
+вкладок нет — проверено по всем конфигам). Стенд `tmp-test-receipt-card.js`
+дополнен двумя проверками исходника движка; смежные стенды и `tsc` зелёные.
+Живая проверка подтвердила работу тумблера — диагностические маркеры
+и `log`-команды удалены.
 
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на

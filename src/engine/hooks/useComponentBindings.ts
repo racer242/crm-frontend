@@ -82,20 +82,44 @@ export interface ComponentBindings {
 }
 
 /**
- * Пропсы-шаблоны: поддеревья props, чьи биндинги резолвятся НА УРОВНЕ СТРОКИ
- * DataTable (resolveRowBindings), а не на уровне компонента.
+ * Пропсы-шаблоны: поддеревья props, которые НЕ резолвятся на уровне
+ * данного компонента — их биндинги резолвятся позже, у ТОГО компонента,
+ * который реально рендерит содержимое поддерева.
  *
- * customColumns — per-row шаблоны колонок: внутри них живут и {#row.*}-токены,
- * и @state-биндинги (тумблер «Акционный» на карточке чека:
- * value "@state.products.value.{#row._index}.is_promo"). Если позволить
- * resolveDeep уровня таблицы спуститься внутрь, он «съест» @state-строку до
- * подстановки {#row.*}: путь с литералом "{#row._index}" в state не существует
- * → undefined, и биндинг значения теряется навсегда (тумблер всегда выключен
- * и не переключается). Поэтому шаблон уходит в DataTable raw: сначала
- * resolveRowBindings подставляет строку, затем ячеечный useComponentBindings
- * резолвит @state-биндинги обычным порядком.
+ * Зачем это нужно (два уровня одной проблемы, чек карточки приёма
+ * `/mgmt/receipts/[id]`, тумблер «Акционный»):
+ *
+ * 1. Уровень таблицы: customColumns — per-row шаблоны колонок, внутри
+ *    которых живут и {#row.*}-токены, и @state-биндинги (value тумблера
+ *    "@state.products.value.{#row._index}.is_promo"). resolveDeep уровня
+ *    таблицы не должен в них спускаться: он подставил бы литерал
+ *    "{#row._index}" в путь state (такого пути нет) → undefined, и
+ *    @state-строка была бы «съедена» до подстановки строки. Поэтому
+ *    customColumns уходят в DataTable raw: сначала resolveRowBindings
+ *    подставляет данные строки, затем ячеечный useComponentBindings
+ *    резолвит @state-биндинги обычным порядком.
+ *
+ * 2. Уровень контейнеров: сам DataTable лежит внутри Panel/LayoutGroup
+ *    как деф в props.components. resolveDeep уровня КОНТЕЙНЕРА спускался
+ *    в дефы детей и «съедал» биндинг ещё ДО splitTemplateProps таблицы
+ *    (литерал {#row._index} в state не существует → value undefined,
+ *    тумблер всегда выключен и не переключается). Поэтому ВСЕ поддеревья
+ *    с дефами компонентов — components, headerComponents, tabs, а также
+ *    customColumns — исключаются из резолва на каждом уровне: деф доходит
+ *    до ComponentRenderer сырым и резолвится собственным
+ *    useComponentBindings рендерящегося компонента.
+ *
+ * Названия ключей совпадают с теми, по которым рендереры контейнеров
+ * (ContainerComponents/LayoutComponents) достают дефы детей и отдают их
+ * в ComponentRenderer. Побочных эффектов нет: дефы детей резолвятся тем
+ * же хуком один раз и в правильном контексте (та же pageId/state).
  */
-const TEMPLATE_PROP_KEYS = ["customColumns"] as const;
+const TEMPLATE_PROP_KEYS = [
+  "customColumns",
+  "components",
+  "headerComponents",
+  "tabs",
+] as const;
 
 function splitTemplateProps(
   props: Record<string, any> | undefined,
@@ -187,8 +211,7 @@ export function useComponentBindings({
     return bindings;
   }, [component.visible, resolvableProps]);
 
-  // Синхронное разрешение всех линковок на этапе рендера (без useEffect)
-  // Позволяет избежать пустого первого рендера с {} в resolvedProps
+  // Синхронно разрешаем все линковки на этапе рендера (без useEffect)
   const initiallyResolved = useMemo(() => {
     if (!linkage) return component.props || {};
     return mergeTemplateProps(linkage.resolveDeep(resolvableProps) || {}, templateProps);
