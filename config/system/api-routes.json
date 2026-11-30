@@ -91,16 +91,6 @@
     "note": "Операционные данные: Отозвать приз у участника (обновление 29.09.26 §7.6)"
   },
   {
-    "path": "ops/prizes/[prize_id]",
-    "method": "GET",
-    "url": "/api/v1/crm/prizes/{$location.routeParams.prize_id}",
-    "channel": "instance",
-    "adapter": {
-      "response": "prize.get.response"
-    },
-    "note": "Операционные данные: Детали приза"
-  },
-  {
     "path": "ops/prizes/[prize_id]/status",
     "method": "POST",
     "url": "/api/v1/crm/prizes/{$location.routeParams.prize_id}/status",

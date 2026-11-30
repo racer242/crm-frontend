@@ -102,7 +102,7 @@ async function main() {
   // matchRoutePattern сравнивает путь без префикса /api)
   check("routing: /ops/prize-catalog → маршрут метаданных (не [prize_id])", resolveRoute(routes, "/ops/prize-catalog", "GET").path === "ops/prize-catalog");
   check("routing: /ops/prize-catalog/execute → маршрут execute", resolveRoute(routes, "/ops/prize-catalog/execute", "POST").path === "ops/prize-catalog/execute");
-  check("routing: /ops/prizes/uuid по-прежнему карточка приза", resolveRoute(routes, "/ops/prizes/abc", "GET").path === "ops/prizes/[prize_id]");
+  check("routing: GET /ops/prizes/uuid не резолвится — классический GET карточки удалён (страница приза участника на execute)", resolveRoute(routes, "/ops/prizes/abc", "GET") === undefined);
   check("adapters: 3 ключа → файлы на диске", ["stats.prize-catalog.report.response", "stats.prize-catalog.execute.request", "stats.prize-catalog.execute.response"].every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
 
   // 3) Меню раздела

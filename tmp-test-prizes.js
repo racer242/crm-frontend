@@ -86,7 +86,7 @@ async function main() {
   check("api-routes: POST execute query:true + оба адаптера", prizesRoutes[1].url === "/api/v1/crm/stats/query/prizes/execute" && prizesRoutes[1].query === true && prizesRoutes[1].adapter.request === "stats.prizes.execute.request" && prizesRoutes[1].adapter.response === "stats.prizes.execute.response");
   check("routing: /ops/prizes → маршрут метаданных", resolveRoute(routes, "/ops/prizes", "GET").path === "ops/prizes");
   check("routing: /ops/prizes/execute → маршрут execute", resolveRoute(routes, "/ops/prizes/execute", "POST").path === "ops/prizes/execute");
-  check("routing: /ops/prizes/uuid — по-прежнему карточка приза", resolveRoute(routes, "/ops/prizes/abc", "GET").path === "ops/prizes/[prize_id]");
+  check("routing: GET /ops/prizes/uuid не резолвится — классический GET карточки удалён (страница приза участника на execute)", resolveRoute(routes, "/ops/prizes/abc", "GET") === undefined);
   check("routing: /ops/prizes/uuid/status — смена статуса не задета", resolveRoute(routes, "/ops/prizes/abc/status", "POST").path === "ops/prizes/[prize_id]/status");
   check("adapters: 3 ключа stats.prizes.* → файлы на диске", ["stats.prizes.report.response", "stats.prizes.execute.request", "stats.prizes.execute.response"].every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
   check("adapters: осиротевший prizes.response удалён (ключ + файл)", adapters["prizes.response"] === undefined && !fs.existsSync("config/adapters/prizes.response.js"));

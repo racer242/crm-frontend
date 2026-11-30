@@ -77,12 +77,12 @@ function main() {
   check("routes: raffle → stats/query/prize-raffle/execute", byPath["ops/prizes-card/raffle/execute"].url === "/api/v1/crm/stats/query/prize-raffle/execute");
   check("routes: act → stats/query/prize-act/execute", byPath["ops/prizes-card/act/execute"].url === "/api/v1/crm/stats/query/prize-act/execute");
   check("routes: общий request-адаптер + свой response на каждый маршрут", cardRoutes.every((r) => r.adapter.request === "stats.prize-card.execute.request") && byPath["ops/prizes-card/details/execute"].adapter.response === "stats.prize-details.execute.response" && byPath["ops/prizes-card/raffle/execute"].adapter.response === "stats.prize-raffle.execute.response" && byPath["ops/prizes-card/act/execute"].adapter.response === "stats.prize-act.execute.response");
-  check("routes: classic GET карточки не задет (нужен странице приза участника)", resolveRoute(routes, "/ops/prizes/abc", "GET").path === "ops/prizes/[prize_id]" && resolveRoute(routes, "/ops/prizes/abc", "GET").adapter.response === "prize.get.response");
+  check("routes: классический GET карточки удалён — страница приза участника на execute", resolveRoute(routes, "/ops/prizes/abc", "GET") === undefined);
   check("routes: POST статуса и execute списка не задеты", resolveRoute(routes, "/ops/prizes/abc/status", "POST").path === "ops/prizes/[prize_id]/status" && resolveRoute(routes, "/ops/prizes/execute", "POST").path === "ops/prizes/execute");
   check("routes: /ops/prizes-card/*/execute резолвятся в свои маршруты", resolveRoute(routes, "/ops/prizes-card/details/execute", "POST").path === "ops/prizes-card/details/execute" && resolveRoute(routes, "/ops/prizes-card/raffle/execute", "POST").path === "ops/prizes-card/raffle/execute" && resolveRoute(routes, "/ops/prizes-card/act/execute", "POST").path === "ops/prizes-card/act/execute");
   const newKeys = ["stats.prize-card.execute.request", "stats.prize-details.execute.response", "stats.prize-raffle.execute.response", "stats.prize-act.execute.response"];
   check("adapters: 4 ключа stats.prize-* → файлы на диске", newKeys.every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
-  check("adapters: prize.get.response остался (classic GET)", !!adapters["prize.get.response"] && fs.existsSync(adapters["prize.get.response"].script.replace("./", "")));
+  check("adapters: prize.get.response удалён (classic GET больше не нужен)", adapters["prize.get.response"] === undefined && !fs.existsSync("config/adapters/prize.get.response.js"));
   check("crm-config: страница prize.json по-прежнему зарегистрирована", JSON.stringify(crmConfig).includes("pages/promo-instance/prize.json"));
 
   // 3) Структура страницы

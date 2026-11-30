@@ -6,7 +6,7 @@
  *    реквизиты чека (обновление 11.25, задача 4 «Изменение данных чека») +
  *    статус/сеть/комментарий/причина + **products** — накопитель переключений
  *    тумблера «Акционный» в таблице продукции
- *    (state.receiptData.productsChanged: {gtin: is_promo} — только позиции,
+ *    (state.receiptData.productsChanged: {item_id: is_promo} — только позиции,
  *    переключённые модератором; пустой накопитель → ключ в тело не попадает);
  *    - is_promo: строго boolean (макросы из конфига могут прийти строкой
  *      "true"/"false");
@@ -28,8 +28,9 @@
  *  - purchase_date/purchase_time передаются строкой как есть (валидация формата
  *    на бэке; фронт не чинит опечатки молча).
  *
- * Контракт PATCH api/receipts/{id} §5.4: products — опциональный массив,
- * сопоставление по gtin.
+ * Контракт PATCH api/receipts/{id} §5.4: products — опциональный массив
+ * [{item_id, is_promo}], сопоставление позиций по item_id (обновление 30.11.26:
+ * ключ по gtin удалён — не все акционные продукты имеют gtin).
  * @param {Object} data - Тело запроса из конфига (после разрешения макросов)
  * @returns {Object} Нормализованное тело запроса
  */
@@ -79,17 +80,18 @@ function transform(data) {
   }
 
   // products: накопитель тумблера «Акционный» приходит ОБЪЕКТОМ
-  // {gtin: is_promo} (state.receiptData.productsChanged — только переключённые
-  // модератором позиции) → конвертируется в массив контракта §5.4;
+  // {item_id: is_promo} (state.receiptData.productsChanged — только переключённые
+  // модератором позиции) → конвертируется в массив [{item_id, is_promo}];
+  // идентификация позиции — только item_id (обновление 30.11.26, ключ по gtin
+  // удалён: не все акционные продукты имеют gtin);
   // пустой объект / отсутствие ключа → продукты в тело не попадают.
-  // Историческая форма массивом [{gtin, is_promo}] тоже поддерживается.
   if (
     out.products &&
     !Array.isArray(out.products) &&
     typeof out.products === "object"
   ) {
-    out.products = Object.entries(out.products).map(([gtin, isPromo]) => ({
-      gtin,
+    out.products = Object.entries(out.products).map(([itemId, isPromo]) => ({
+      item_id: itemId,
       is_promo: isPromo,
     }));
   }
@@ -104,17 +106,23 @@ function transform(data) {
       (p) =>
         p &&
         typeof p === "object" &&
-        p.gtin !== undefined &&
-        p.gtin !== null &&
-        p.gtin !== "",
+        p.item_id !== undefined &&
+        p.item_id !== null &&
+        String(p.item_id).trim() !== "",
     )
     .map((p) => {
-      const item = { gtin: String(p.gtin) };
+      const item = { item_id: String(p.item_id) };
       item.is_promo =
         p.is_promo === true ||
         String(p.is_promo ?? "").toLowerCase() === "true";
       return item;
     });
+
+  if (products.length === 0) {
+    const outEmpty = { ...out };
+    delete outEmpty.products;
+    return outEmpty;
+  }
 
   return { ...out, products };
 }

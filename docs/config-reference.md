@@ -701,18 +701,21 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `productEditDialogSection`, колонка `edit`, шорткаты
    `closeProductEdit`/`saveProduct` и state-ключи `productsEdit*`,
    `savingProduct`, `productSaveResult` удалены (−299 строк конфига).
-   Тумблер виден только у строк с GTIN (`visibleRow: "{#row.gtin}"` —
-   контракт PATCH сопоставляет по gtin), значение
+   Тумблер виден у строк с `item_id` (`visibleRow: "{#row.item_id}"` —
+   идентификация позиции только по ID продукта; обновление 30.11.26 — gtin
+   из цепочки тумблера убран: не все акционные продукты его имеют), значение
    `"@state.products.value.{#row._index}.is_promo"` — `_index` строкам
    добавляет response-адаптер `mgmt.receipt-products.response` (заодно из
-   фида убраны `is_promo_icon`/`is_promo_severity`). `onChange` — два
-   `setProperty`: `state.receiptData.productsChanged.{#row.gtin}` ←
+   фида убраны `is_promo_icon`/`is_promo_severity`; там же `is_promo`
+   нормализуется в строго boolean — строка "false" иначе дала бы
+   truthy-checked). `onChange` — два
+   `setProperty`: `state.receiptData.productsChanged.{#row.item_id}` ←
    `event.value` (динамический `target` с `{#row.*}` резолвится
    `resolveRowBindings` по всему дереву кастом-колонки, включая
    `params.target` команд — сам `setProperty.target` макросами не
    обрабатывается) и `state.products.value.{#row._index}.is_promo` ←
    `event.value` (мгновенное отображение без перезагрузки списка).
-   Накопитель `productsChanged` (map `{gtin: is_promo}`) лежит внутри
+   Накопитель `productsChanged` (map `{item_id: is_promo}`) лежит внутри
    `receiptData` намеренно: GET-фид шапки заменяет `receiptData` целиком —
    накопитель сбрасывается при загрузке карточки и переходе к следующему
    чеку (page-state переживает navigate), но переживает пагинацию/
@@ -721,8 +724,9 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    штатный PATCH `saveReceipt`, в `data` добавлен
    `"products": "{$state.receiptData.productsChanged}"`; адаптер
    `mgmt.receipt.patch.request` конвертирует map → массив
-   `[{gtin, is_promo: boolean}]` (строки с пустым gtin отбрасываются;
-   пустой/отсутствующий накопитель — ключ `products` в тело не попадает).
+   `[{item_id, is_promo: boolean}]` (строки с пустым item_id
+   отбрасываются; пустой/отсутствующий накопитель — ключ `products` в
+   тело не попадает).
    После перезагрузки списка тумблеры показывают серверные значения —
    несохранённые переключения остаются в map и уходят при ближайшем
    «Применить». В get-адаптере `mgmt.receipt.get.response` в выход добавлен
@@ -774,6 +778,24 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    кнопки `disabled: "@state.ownerActionSaving"` (сброс в onSuccess/onError);
    confirm-команда рендерится модальным ConfirmDialog (AppEngine); ошибки —
    тост с `{$event.error.message}` без `refresh` (данные не менялись).
+7. **Карточка приза участника `/ops/users/[user_id]/prizes/[prize_id]` —
+   аналог карточки приза (обновление 30.11.26).** Переведена с классического
+   REST (GET карточки приза) на те же три execute-запроса
+   `prize-details`/`prize-raffle`/`prize-act` — общие маршруты и адаптеры;
+   `mainLayout` — копия карточки приза. От раздела участника — breadcrumb
+   «Участники → {full_name} → Призы → title» и Menubar `user.json` (GET
+   `/api/ops/users/{user_id}` сохранён: маршруты меню биндятся на
+   `state.userData.id`). state — как у карточки приза без assign-набора
+   (только `ownerActionSaving`); шорткаты `changePrizeStatus` (classic POST
+   `/status`) и `revokePrize` — confirm → DELETE
+   `/api/ops/users/{$location.routeParams.user_id}/prizes/{$location.routeParams.prize_id}`
+   (ID владельца из роута — контекст страницы) → тост «Приз отозван у
+   участника» + **navigate** `/ops/users/{user_id}/prizes` вместо `refresh`;
+   кнопки «Назначить»/диалога нет — свободный приз отображается как есть
+   (панели «—», «Отозвать» скрыт по
+   `visible: "@state.prizeData.has_owner"`). Классический GET карточки приза
+   `ops/prizes/[prize_id]` (§7.3) и адаптер `prize.get.response` удалены —
+   потребителей не осталось (§14 дока «Дополнение. Система статистики»).
 
 
 ### Источники данных (source)

@@ -378,12 +378,15 @@ check(
 );
 
 check(
-  "mgmt.patch: products-нормализация сохранена",
+  "mgmt.patch: products-нормализация массива сохранена (item_id)",
   patchRequest({
     moderation_status: "CHECKING",
-    products: [{ gtin: "046", is_promo: "true" }, { gtin: "", is_promo: true }],
+    products: [
+      { item_id: "p1", is_promo: "true" },
+      { item_id: "", is_promo: true },
+    ],
   }),
-  { moderation_status: "CHECKING", products: [{ gtin: "046", is_promo: true }] },
+  { moderation_status: "CHECKING", products: [{ item_id: "p1", is_promo: true }] },
 );
 
 check(
@@ -461,32 +464,36 @@ check(
 const productsMgmt = loadPlain("config/adapters/mgmt.receipt-products.response.js");
 
 check(
-  "mgmt.products.response: _index по позиции страницы, иконок is_promo больше нет",
+  "mgmt.products.response: _index по позиции страницы, is_promo строго boolean",
   productsMgmt({
     columns: [],
     rows: [
-      { id: "r1", values: { gtin: "046", product_name: "Молоко", is_promo: true } },
-      { id: "r2", values: { gtin: null, product_name: "Хлеб", is_promo: false } },
+      { id: "r1", values: { item_id: "p1", gtin: "046", product_name: "Молоко", is_promo: true } },
+      { id: "r2", values: { item_id: "p2", gtin: null, product_name: "Хлеб", is_promo: false } },
+      { id: "r3", values: { item_id: "p3", product_name: "Сыр", is_promo: "false" } },
+      { id: "r4", values: { item_id: "p4", product_name: "Сок" } },
     ],
-    meta: { total_count: 2, first: 0, limit: 10 },
-  }).value.map((r) => [r._index, r._rowId, r.is_promo_icon, r.is_promo_severity]),
+    meta: { total_count: 4, first: 0, limit: 10 },
+  }).value.map((r) => [r._index, r._rowId, r.is_promo, r.is_promo_icon]),
   [
-    [0, "r1", undefined, undefined],
-    [1, "r2", undefined, undefined],
+    [0, "r1", true, undefined],
+    [1, "r2", false, undefined],
+    [2, "r3", false, undefined],
+    [3, "r4", false, undefined],
   ],
 );
 
 check(
-  "mgmt.patch: products-накопитель ({gtin: is_promo}) → массив §5.4",
+  "mgmt.patch: products-накопитель ({item_id: is_promo}) → массив §5.4",
   patchRequest({
     moderation_status: "CHECKING",
-    products: { "046": true, "": false, "047": "false" },
+    products: { p1: true, "": false, p2: "false" },
   }),
   {
     moderation_status: "CHECKING",
     products: [
-      { gtin: "046", is_promo: true },
-      { gtin: "047", is_promo: false },
+      { item_id: "p1", is_promo: true },
+      { item_id: "p2", is_promo: false },
     ],
   },
 );
@@ -531,27 +538,29 @@ function findInTree(node, id) {
 }
 
 check(
-  "page: колонка is_promo — InputSwitch (visibleRow gtin, биндинг строки, 2 записи)",
+  "page: колонка is_promo — InputSwitch (visibleRow item_id, биндинг строки, 2 setProperty; отладочные log-команды игнорируются)",
   (() => {
     const sw = findInTree(cardPage, "promoSwitch");
+    if (!sw) return null;
+    const cmds = sw.events[0].commands.filter((c) => c.type !== "log");
     return (
       sw && {
         componentType: sw.componentType,
         visibleRow: sw.visibleRow,
         value: sw.props.value,
         inline: sw.props.inline,
-        targetMap: sw.events[0].commands[0].params.target,
-        targetRow: sw.events[0].commands[1].params.target,
-        source: sw.events[0].commands[0].params.source,
+        targetMap: cmds[0].params.target,
+        targetRow: cmds[1].params.target,
+        source: cmds[0].params.source,
       }
     );
   })(),
   {
     componentType: "InputSwitch",
-    visibleRow: "{#row.gtin}",
+    visibleRow: "{#row.item_id}",
     value: "@state.products.value.{#row._index}.is_promo",
     inline: "true",
-    targetMap: "state.receiptData.productsChanged.{#row.gtin}",
+    targetMap: "state.receiptData.productsChanged.{#row.item_id}",
     targetRow: "state.products.value.{#row._index}.is_promo",
     source: "event.value",
   },

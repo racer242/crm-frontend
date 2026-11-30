@@ -19,7 +19,7 @@
  * statuses — the users dictionaries (stats.users.execute.response.js); an
  * explicit <field>_label from the backend wins, an unknown code stays
  * raw. Severities of the status Tag — the map of the classic card adapter
- * (prize.get.response.js).
+ * (prize.get.response.js — адаптер удалён 30.11.26 вместе с классическим GET-маршрутом).
  *
  * Null handling: text/number fields → «—», booleans → Да/Нет/«—», DATETIME
  * stay raw (null or ISO +03:00) — the page renders them through Text

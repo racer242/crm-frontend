@@ -53,6 +53,11 @@ function transform(data) {
   //    названием из status_label — см. applyLabels
   const value = (data.rows || []).map((row, index) => {
     const values = applyLabels({ ...row.values });
+    // is_promo — строго boolean: тумблер «Акционный» читает значение напрямую
+    // в checked; строка "false"/число от бэкенда дали бы truthy-checked
+    values.is_promo =
+      values.is_promo === true ||
+      String(values.is_promo ?? "").toLowerCase() === "true";
     return {
       ...values,
       ...(row.id && { _rowId: row.id }),
