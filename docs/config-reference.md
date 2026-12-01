@@ -659,8 +659,11 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    (`mgmt.receipt-products.response`) возвращает `value/columns/filters/
    totalRecords`, поэтому в state `columns: []` и `filters: []` (колонки
    и фильтр приходят с сервера). Шорткат `requestProducts` — GET с
-   `format: {"$ref": "../../system/list-request-format.json"}` +
-   `mergeUrlParams` (PopIfHasNullProps / RemoveProps для фильтров).
+   `format: {"$ref": "../../system/list-request-format.json"}`; хвостовой
+   `mergeUrlParams` удалён (обновление 01.12.26 №4 по живой проверке:
+   запись URL через pushState меняла адрес страницы при сохранении/
+   пагинации — Back вёл на страницу чека вместо списка; параметры таблицы
+   живут только в state.products).
    Таблица lazy (`onPage`/`onSort` → `requestProducts`, rowsPerPageOptions),
    поиск `InputTextWithThrottle`, чипы `ActiveFiltersBar` и `FiltersPanel`
    — как до переделки; попап редактирования продукта заменён тумблером «Акционный» (см. п. 5)

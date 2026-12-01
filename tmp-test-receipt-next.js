@@ -253,10 +253,9 @@ check(
   [true, true],
 );
 // Обновление 01.12.26 №4: navigate (next-GET) — ПОСЛЕДНИМ в onSuccess,
-// после GET шапки и requestProducts (чей mergeUrlParams пишет URL через
-// window.history.pushState): pushState в процессе незавершённого перехода
-// Next.js срезал навигацию — URL дописывался параметрами таблицы
-// продукции, страница оставалась прежним чеком
+// после GET шапки и requestProducts (порядок сохранён и после удаления
+// mergeUrlParams из requestProducts по живой проверке: URL страницы не
+// меняется при сохранении, Back ведёт в список чеков)
 check(
   "saveReceipt: порядок onSuccess — navigate (next-GET) после requestProducts, перед refresh",
   onSuccess.map((c) =>
