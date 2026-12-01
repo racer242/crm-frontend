@@ -721,11 +721,14 @@ check(
 // В data шорткатов requestProducts/requestReceipts лежит «event»: «{$event}» —
 // адаптер списка берёт из него пагинацию. Правила list-request-format
 // («event», «event.value») через applyFormatToValue (remap пропсов) применяются
-// К САМОМУ объекту события: раньше applyFormat делал structuredClone(event) —
-// нативные события браузера (originalEvent: PointerEvent) не клонируются →
-// DataCloneError «PointerEvent object could not be cloned» поднимался в
-// onError saveReceipt («Не удалось сохранить чек») при уже ушедшем PATCH.
-// Функция-свойство в Node тоже не клонируется structuredClone — имитируем.
+// К САМОМУ объекту события. Раньше applyFormat делал structuredClone(event) —
+// нативные события браузера не клонируются (DataCloneError), а после замены
+// на by-reference инстансы классов оставались в data ЖИВЫМИ ссылками:
+// React-синтетическое событие кнопки тянет fiber (stateNode → DOM →
+// __reactFiber$ → fiber) и JSON.stringify падал с «Converting circular
+// structure to JSON» на GET products (п.4 after_receipt_moderation-1.md).
+// Теперь cloneSafe: plain/массивы — глубокая копия (WeakMap-memo), инстансы
+// классов — плоский снимок примитивных own-свойств (JSON-сериализуем).
 const os = require("os");
 const ts = require("typescript");
 (function checkCloneSafe() {
@@ -803,7 +806,7 @@ const ts = require("typescript");
       typeof formatted.originalEvent.preventDefault,
       tableEvent.originalEvent.pointerId,
     ],
-    [true, 20, 7, "function", 7],
+    [true, 20, 7, "undefined", 7],
   );
   // mergeUrlParams-ветка: правила filters на объекте values — прежняя семантика
   const values = {
@@ -855,8 +858,10 @@ const ts = require("typescript");
   );
 
   // fiber-подобный циклический граф классов (React internals): инстансы
-  // классов остаются по ссылке БЕЗ рекурсии — иначе «Maximum call stack
-  // size exceeded» на saveReceipt (событие кнопки в data products-GET)
+  // классов не клонируются глубоко и не оставляются по ссылке — вместо
+  // этого плоский снимок примитивных own-свойств. Раньше (by-reference)
+  // живая ссылка на синтетическое событие тянула fiber-граф в
+  // JSON.stringify → «Converting circular structure to JSON»
   class FakeFiber {
     constructor(tag) {
       this.child = null;
@@ -886,13 +891,28 @@ const ts = require("typescript");
   } catch (e) {
     fiberThrew = e.message;
   }
+  const fiberJson = (() => {
+    try {
+      JSON.stringify(fiberFormatted);
+      return "ok";
+    } catch (e) {
+      return e.message;
+    }
+  })();
   check(
-    "engine: cloneSafe не рекурсирует в инстансы классов (fiber-циклы) — по ссылке",
-    [fiberThrew, fiberFormatted === synthetic, fiberFormatted.type],
-    [null, true, "click"],
+    "engine: инстансы классов → плоский снимок примитивов, JSON-сериализуем (fiber/DOM не утекают)",
+    [
+      fiberThrew,
+      fiberFormatted === synthetic,
+      fiberFormatted.type,
+      fiberFormatted._targetInst,
+      fiberFormatted.preventDefault,
+      fiberJson,
+    ],
+    [null, false, "click", undefined, undefined, "ok"],
   );
 
-  // циклический plain-объект: WeakSet-защита не даёт уйти в бесконечность
+  // циклический plain-объект: WeakMap-memo не даёт уйти в бесконечность
   const cyclic = { name: "x" };
   cyclic.self = cyclic;
   let cyclicThrew = null;
@@ -905,7 +925,7 @@ const ts = require("typescript");
     cyclicThrew = e.message;
   }
   check(
-    "engine: циклический plain-объект не валит клонирование (WeakSet)",
+    "engine: циклический plain-объект не валит клонирование (WeakMap-memo)",
     [cyclicThrew, cyclicFormatted && cyclicFormatted.name],
     [null, "x"],
   );

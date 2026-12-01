@@ -1,7 +1,4 @@
-1. переход к следующему чеку после "Применить и перейти..."
-   надо переходить не к чеку с ID промоинстанса а на ID в crm (это поле id а не receipt_id)
+4. При сохранении "Применить" (применить и перейти тоже) на модерации - ошибка
+   Converting circular structure to JSON --> starting at object with constructor 'rv' | property 'stateNode' -> object with constructor 'HTMLButtonElement' --- property '\_\_reactFiber$3phx4pzgcpp' closes the circle
 
-2. при сохранении с измененными продуктами надо поле для продукта называть не position_id, а id - API примет "id".
-
-3. при сохранении "панель модерации" всегда возникает Ошибка
-   Не удалось сохранить чек Maximum call stack size exceeded
+5. видимо изза этой ошибки, переход к следующему чеку не происходит

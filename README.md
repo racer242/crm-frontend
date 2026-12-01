@@ -476,6 +476,37 @@ products-GET (`"event": "{$event}"`), а React-синтетическое соб
 циклический plain-объект (cloneSafe), приоритет `id` над `receipt_id`
 (next-адаптер), products `[{id, gtin, is_promo}]`; `tsc --noEmit` зелёный.
 
+Правки по живой проверке 01.12.26 №3 (та же
+`.prompts/after_receipt_moderation-1.md`, п.4/п.5 — после batch 2).
+(4) «Converting circular structure to JSON → starting at object with
+constructor 'rv' | property 'stateNode' → HTMLButtonElement --- property
+'__reactFiber$…' closes the circle» на «Применить»/«Применить и перейти»:
+после batch 2 инстансы классов оставались в data ПО ССЫЛКЕ, и
+`JSON.stringify` в `buildUrlWithParams` (products-GET с `"event":
+"{$event}"`) рвался о живой fiber-граф кнопки; тост прилетал из
+`state.dataFeedErrors` (хук `useDataFeedErrors`). `cloneSafe` теперь для
+инстансов классов возвращает плоский снимок примитивных own-свойств
+(fiber/DOM-объекты и функции в снимок не включаются — адаптеры списков
+читают только верхнеуровневые пропсы plain-событий таблицы
+first/rows/sortField/…), а plain-объекты/массивы копируются глубоко с
+WeakMap-memo: общие ссылки дают одну копию, циклы не роняют рекурсию и не
+оставляют живых ссылок (результат всегда JSON-сериализуем). (5) Переход к
+следующему чеку — механика подтверждена новым интеграционным стендом
+`tmp-test-receipt-next-flow.js` (реальный `CommandExecutor` +
+`StateManager` + `DataFeedService`, fetch замокан, событие кнопки —
+синтетика с fiber-циклом и DOM-замыканием): PATCH уходит JSON-телом,
+next-GET отрабатывает, navigate по `{$event.result.id}` срабатывает с CRM
+id ДО products-GET (fiber-крах больше не прерывает onSuccess-цепочку),
+`state.dataFeedErrors` пуст. Дополнительно `executeSendRequest` теперь
+сливает `result` в `event` для onSuccess-команд и `error` — для onError
+(прежде макросы `{$event.error.message}` в onError резолвились в пустоту,
+сообщение доставлял только спец-фолбэк `executeShowToast`): при отказе
+next-GET («нет следующего чека») тост показывает реальное сообщение
+бэкенда. Тест: PATCH-тело JSON-сериализуемо, products-аккумулятор уходит
+(массив `[{id, gtin, is_promo}]` собирает request-адаптер на прокси),
+event-параметр products-GET — плоский снимок без fiber/DOM. Все стенды
+зелёные, `tsc --noEmit` зелёный.
+
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на
 уровне таблицы — поддерево уходит в DataTable raw, `{#row.*}` подставляет

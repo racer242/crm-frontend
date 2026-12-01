@@ -540,11 +540,23 @@ export class CommandExecutor {
       );
 
       if (result.success && params.onSuccess) {
+        // result кладётся и на верхний уровень extraSources, и ВНУТРЬ event:
+        // макросы конфигов пишутся в стиле {$event.result.*} (event —
+        // контейнер контекста исполнения команды), без слияния макрос
+        // {$event.result.id} разрешается в undefined и условный navigate
+        // «к следующему чеку» никогда не срабатывает (обновление 01.12.26,
+        // п.5 .prompts/after_receipt_moderation-1.md).
+        const successEvent =
+          extraSources?.event && typeof extraSources.event === "object"
+            ? { ...extraSources.event, result: result.data }
+            : { result: result.data };
+        const successSources = {
+          ...extraSources,
+          event: successEvent,
+          result: result.data,
+        };
         for (const cmd of params.onSuccess) {
-          await this.executeCommand(cmd.type, cmd.params, {
-            ...extraSources,
-            result: result.data,
-          });
+          await this.executeCommand(cmd.type, cmd.params, successSources);
         }
       }
 
@@ -568,11 +580,19 @@ export class CommandExecutor {
         );
 
         if (params.onError) {
+          // error тоже сливается в event — см. комментарий в onSuccess-ветке:
+          // макросы {$event.error.message} резолвятся через event
+          const errorEvent =
+            extraSources?.event && typeof extraSources.event === "object"
+              ? { ...extraSources.event, error: errorObj }
+              : { error: errorObj };
+          const errorSources = {
+            ...extraSources,
+            event: errorEvent,
+            error: errorObj,
+          };
           for (const cmd of params.onError) {
-            await this.executeCommand(cmd.type, cmd.params, {
-              ...extraSources,
-              error: errorObj,
-            });
+            await this.executeCommand(cmd.type, cmd.params, errorSources);
           }
         }
       }
@@ -593,11 +613,17 @@ export class CommandExecutor {
       );
 
       if (params.onError) {
+        const errorEvent =
+          extraSources?.event && typeof extraSources.event === "object"
+            ? { ...extraSources.event, error: errorObj }
+            : { error: errorObj };
+        const errorSources = {
+          ...extraSources,
+          event: errorEvent,
+          error: errorObj,
+        };
         for (const cmd of params.onError) {
-          await this.executeCommand(cmd.type, cmd.params, {
-            ...extraSources,
-            error: errorObj,
-          });
+          await this.executeCommand(cmd.type, cmd.params, errorSources);
         }
       }
     }

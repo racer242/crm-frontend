@@ -617,7 +617,16 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    пустоту, числа и тексты ошибок, протёкшие в 200-ответ, — в `""`, поэтому
    navigate при пустом id невозможен. `onError` — тост
    `{$event.error.message}`: ошибка эндпоинта означает «нет следующего
-   чека» — сообщение бэкенда показывается без хардкода.
+   чека» — сообщение бэкенда показывается без хардкода. Движок (обновление
+   01.12.26 №3, `.prompts/after_receipt_moderation-1.md` п.4/п.5):
+   `executeSendRequest` сливает `result` в `event` onSuccess-команд и
+   `error` в `event` onError-команд (помимо прежнего верхнего уровня
+   extraSources) — макросы `{$event.result.id}` /
+   `{$event.error.message}` резолвятся сами; при отказе запроса ошибка
+   пишется в `state.dataFeedErrors` и тостится хуком `useDataFeedErrors`
+   (до фикса `cloneSafe` тостом всплывала «Converting circular structure
+   to JSON» с fiber-графом кнопки: инстансы классов в data запросов теперь
+   отдаются плоским JSON-сериализуемым снимком примитивных own-свойств).
 5. Трейлинг-команды `saveReceipt.onSuccess` при переходе пропускаются:
    `refresh` получил `condition {value: "{$state.goNextReceipt}", not:
    true}` (GET шапки и `requestProducts` безвредны, их правки не касались)

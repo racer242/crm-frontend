@@ -311,42 +311,66 @@ export class FormatEngine {
   }
 
   /**
-   * Безопасное «клонирование» значения для правил форматирования.
-   * Глубоко копируются ТОЛЬКО plain-объекты и массивы (для JSON-данных
-   * эквивалентно structuredClone) с защитой от циклов (WeakSet с
-   * бэктрекингом); инстансы классов (React-синтетические события, fiber-узлы,
-   * DOM-элементы, PointerEvent и т.п.) остаются ПО ССЫЛКЕ без рекурсии:
-   * (а) structuredClone на них бросает DataCloneError («PointerEvent object
-   * could not be cloned»), (б) их внутренние графы цикличны и огромны —
-   * клонирование fiber-дерева (child↔return/alternate) уходит в
-   * «Maximum call stack size exceeded». События попадают в data запросов
-   * списков («event»: «{$event}», onSuccess-команды получают исходный event)
-   * и форматируются правилами list-request-format — обновления 01.12.26.
-   * Date копируется как Date.
+   * Безопасное «клонирование» значения для правил форматирования: результат
+   * всегда JSON-сериализуем (данные уходят в query/body запросов через
+   * JSON.stringify).
+   * - plain-объекты и массивы копируются глубоко (WeakMap-memo: общие ссылки
+   *   → одна копия, циклы не уводят рекурсию в бесконечность и не оставляют
+   *   живых ссылок в копии);
+   * - инстансы классов (React-синтетические события, fiber-узлы,
+   *   DOM-элементы, PointerEvent) НЕ клонируются глубоко и НЕ оставляются
+   *   по ссылке: их собственные графы цикличны и огромны —
+   *   fiber.stateNode → HTMLButtonElement → __reactFiber$ → fiber даёт
+   *   «Converting circular structure to JSON» на JSON.stringify,
+   *   рекурсивное клонирование fiber-дерева — «Maximum call stack size
+   *   exceeded». Возвращается плоский снимок СВОИХ примитивных свойств;
+   *   объектные свойства не включаются. События попадают в data запросов
+   *   списков («event»: «{$event}») и форматируются правилами
+   *   list-request-format — адаптеры читают только верхнеуровневые пропсы
+   *   plain-событий таблицы (first/rows/sortField/…), они копируются
+   *   штатно.
+   * - Date копируется как Date (JSON.stringify сериализует его сам).
+   * (обновления 01.12.26, .prompts/after_receipt_moderation-1.md)
    */
-  private cloneSafe<T>(value: T, seen: WeakSet<object> = new WeakSet()): T {
+  private cloneSafe<T>(value: T, memo: WeakMap<object, any> = new WeakMap()): T {
     if (value === null || typeof value !== "object") return value;
     if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+    const cached = memo.get(value);
+    if (cached !== undefined) return cached as T;
     if (Array.isArray(value)) {
-      if (seen.has(value)) return value;
-      seen.add(value);
-      const copy = value.map((item) => this.cloneSafe(item, seen));
-      seen.delete(value);
+      const copy: unknown[] = [];
+      memo.set(value, copy);
+      for (const item of value) copy.push(this.cloneSafe(item, memo));
       return copy as unknown as T;
     }
     const proto = Object.getPrototypeOf(value);
-    if (proto !== Object.prototype && proto !== null) {
-      // Инстанс класса — по ссылке, без рекурсии (см. комментарий выше)
-      return value;
+    if (proto === Object.prototype || proto === null) {
+      const copy: Record<string, unknown> = {};
+      memo.set(value, copy);
+      for (const [key, item] of Object.entries(value as object)) {
+        copy[key] = this.cloneSafe(item, memo);
+      }
+      return copy as unknown as T;
     }
-    if (seen.has(value)) return value;
-    seen.add(value);
-    const result: Record<string, unknown> = {};
+    // Инстанс класса — плоский снимок примитивных own-свойств (см. выше)
+    const snapshot: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as object)) {
-      result[key] = this.cloneSafe(item, seen);
+      if (item === null) {
+        snapshot[key] = null;
+        continue;
+      }
+      const itemType = typeof item;
+      if (
+        itemType === "string" ||
+        itemType === "number" ||
+        itemType === "boolean"
+      ) {
+        snapshot[key] = item;
+      } else if (item instanceof Date) {
+        snapshot[key] = new Date(item.getTime());
+      }
     }
-    seen.delete(value);
-    return result as unknown as T;
+    return snapshot as unknown as T;
   }
 
   /**
