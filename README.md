@@ -407,6 +407,51 @@ state → undefined, «съедая» value тумблера ещё до `splitT
 Живая проверка подтвердила работу тумблера — диагностические маркеры
 и `log`-команды удалены.
 
+Обновление 01.12.26 — шесть замечаний после живой модерации чеков
+(`.prompts/after_receipt_moderation.md`). (1) Переход из карточки
+участника «Чеки приняты» (`config/pages/promo-instance/user.json`, StatCard
+`activityReceipts`) снова фильтрует список чеков: navigate ведёт на полный
+рабочий URL `/ops/users/{user_id}/receipts?status=ACCEPTED&first=0&rows=10&sortField=&sortOrder=1&search=&filters=%5B%7B%22id%22%3A%22moderation_status%22%2C%22value%22%3A%5Bfalse%2Ctrue%5D%7D%5D`
+— страница `user-receipts.json` читает `filters` из URL (`dataInit` с
+`parse: "json"`), percent-кодированный JSON декодируется URLSearchParams
+автоматически; старый `?status=ACCEPTED` принцип фильтрации больше не
+задавал. (2) «Не удалось сохранить чек … PointerEvent object could not be
+cloned»: корень — `applyFormat`/`removeProps` в `FormatEngine` клонировали
+значения через `structuredClone`, а в data запросов списков кладётся сам
+объект события (`"event": "{$event}"` — намеренно: адаптер списка берёт из
+него пагинацию); правила `list-request-format` («event», «event.value»)
+натягиваются на объект события (remap пропсов в
+`CommandExecutor.applyFormatToValue`), и `structuredClone` падал на
+неклонируемом `originalEvent: PointerEvent` — PATCH к этому моменту уже
+ушёл (статус на бэке менялся), а onSuccess-цепочка (next-GET, refresh) до
+него не доходила, и показывался тост ошибки сохранения. Замена —
+`cloneSafe`: рекурсивно копируются только plain-объекты/массивы/Date,
+инстансы классов и DOM-объекты не клонируются (structuredClone на них
+бросает DataCloneError по определению); семантика правил
+(RemoveProps/PopIfHasNullProps, глубокая копия plain-структур) сохранена.
+(3) «Применить и перейти к следующему»: литерал статуса очереди в URL
+исправлен `pending` → `CHECKING` (словарь статусов бэкенда: CHECKING —
+«На проверке»; живой ответ на `pending` — «Несуществующий статус.
+• status»). (4) PATCH-адаптер `mgmt.receipt.patch.request` шлёт products
+как `[{position_id, gtin, is_promo}]` — живой бэкенд валидирует gtin
+(«products[0].gtin: Не указан GTIN позиции»); тумблер «Акционный» при
+переключении кладёт в накопитель `productsChanged.{position_id}` объект
+`{position_id, gtin, is_promo}` (`{#row.gtin}` из строки таблицы на момент
+переключения; пустой/неразрешённый gtin адаптер в элемент не включает,
+boolean-значения толерантны). (5) Панели сохраняются раздельно:
+`saveReceipt` (кнопки «Применить»/«Применить и перейти к следующему»
+панели «Модерация») шлёт только панельные поля — retail_chain_id,
+moderation_status, decline_reason, products; новый шорткат `saveFiscal`
+(кнопка «Применить» панели «Фискальные данные») — только purchase_date,
+purchase_time, total_amount, fiscal_data (пустые поля нормализатор
+адаптера убирает; успех — тост «Фискальные данные сохранены», ошибка —
+«Не удалось сохранить фискальные данные»). (6) Стенды:
+`tmp-test-receipt-card.js` дополнен проверками накопителя с gtin,
+толерантности boolean, массива с gtin, состава data `saveReceipt`/
+`saveFiscal`/next-CHECKING и четырьмя проверками cloneSafe (транспиляция
+FormatEngine); `tmp-test-receipt-next.js` переведён на next/CHECKING;
+все 18 рабочих стендов и `tsc --noEmit` зелёные.
+
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на
 уровне таблицы — поддерево уходит в DataTable raw, `{#row.*}` подставляет

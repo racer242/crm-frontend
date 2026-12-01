@@ -140,7 +140,7 @@ const nextGet = onSuccess.find(
   (c) =>
     c.type === "sendRequest" &&
     typeof c.params.url === "string" &&
-    c.params.url.indexOf("/next/pending") >= 0,
+    c.params.url.indexOf("/next/CHECKING") >= 0,
 );
 check(
   "saveReceipt: next-GET в onSuccess (url, target, condition goNextReceipt внутри params)",
@@ -152,7 +152,7 @@ check(
   },
   {
     url:
-      "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending",
+      "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING",
     method: "GET",
     target: "state.nextReceipt",
     condition: { value: "{$state.goNextReceipt}" },
@@ -367,7 +367,7 @@ const resolvedNextGet = resolvedPatch.params.onSuccess.find(
   (c) =>
     c.type === "sendRequest" &&
     typeof c.params.url === "string" &&
-    c.params.url.indexOf("/next/pending") >= 0,
+    c.params.url.indexOf("/next/CHECKING") >= 0,
 );
 check(
   "resolve: condition next-GET переживает резолв (внутри params)",

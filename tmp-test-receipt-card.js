@@ -393,6 +393,22 @@ check(
 );
 
 check(
+  "mgmt.patch: массив с gtin сохраняет gtin (бэкенд валидирует gtin позиции)",
+  patchRequest({
+    moderation_status: "CHECKING",
+    products: [
+      { position_id: "103527", gtin: "4607001775058", is_promo: "true" },
+    ],
+  }),
+  {
+    moderation_status: "CHECKING",
+    products: [
+      { position_id: "103527", gtin: "4607001775058", is_promo: true },
+    ],
+  },
+);
+
+check(
   "mgmt.check: decline → REFUSED + ключ rejected",
   checkResponse({ decline_reason: "WRONG_CHECK", fns_status: "wrong" }),
   { decline_reason: "WRONG_CHECK", fns_status: "wrong", moderation_status: "REFUSED", moderation_status_key: "rejected" },
@@ -487,16 +503,39 @@ check(
 );
 
 check(
-  "mgmt.patch: products-накопитель ({position_id: is_promo}) → массив §5.4",
+  "mgmt.patch: products-накопитель ({position_id: {position_id, gtin, is_promo}}) → массив §5.4 (gtin обязателен на бэке)",
   patchRequest({
     moderation_status: "CHECKING",
-    products: { 103527: true, "": false, 103528: "false" },
+    products: {
+      103527: { position_id: "103527", gtin: "4607001775058", is_promo: true },
+      103528: { position_id: "103528", gtin: "4600999999999", is_promo: "false" },
+      103529: { position_id: "103529", gtin: "", is_promo: false },
+    },
+  }),
+  {
+    moderation_status: "CHECKING",
+    products: [
+      { position_id: "103527", gtin: "4607001775058", is_promo: true },
+      { position_id: "103528", gtin: "4600999999999", is_promo: false },
+      { position_id: "103529", is_promo: false },
+    ],
+  },
+);
+
+check(
+  "mgmt.patch: неразрешённый {#row.gtin} → gtin не включается; boolean-значение толерантно",
+  patchRequest({
+    moderation_status: "CHECKING",
+    products: {
+      103527: { position_id: "103527", gtin: "{#row.gtin}", is_promo: true },
+      103528: true,
+    },
   }),
   {
     moderation_status: "CHECKING",
     products: [
       { position_id: "103527", is_promo: true },
-      { position_id: "103528", is_promo: false },
+      { position_id: "103528", is_promo: true },
     ],
   },
 );
@@ -541,7 +580,7 @@ function findInTree(node, id) {
 }
 
 check(
-  "page: колонка is_promo — InputSwitch по центру ячейки (visibleRow position_id, биндинг строки, 2 setProperty)",
+  "page: колонка is_promo — InputSwitch по центру ячейки (visibleRow position_id, биндинг строки, накопитель {position_id, gtin, is_promo})",
   (() => {
     const sw = findInTree(cardPage, "promoSwitch");
     if (!sw) return null;
@@ -554,8 +593,9 @@ check(
         value: sw.props.value,
         inline: sw.props.inline,
         targetMap: cmds[0].params.target,
+        storedValue: cmds[0].params.value,
         targetRow: cmds[1].params.target,
-        source: cmds[0].params.source,
+        rowSource: cmds[1].params.source,
       }
     );
   })(),
@@ -566,8 +606,13 @@ check(
     value: "@state.products.value.{#row._index}.is_promo",
     inline: "true",
     targetMap: "state.receiptData.productsChanged.{#row.position_id}",
+    storedValue: {
+      position_id: "{#row.position_id}",
+      gtin: "{#row.gtin}",
+      is_promo: "{$event.value}",
+    },
     targetRow: "state.products.value.{#row._index}.is_promo",
-    source: "event.value",
+    rowSource: "event.value",
   },
 );
 
@@ -591,6 +636,52 @@ check(
   cardPage.shortcuts.saveReceipt.params.commands.find((c) => c.type === "sendRequest")
     .params.data.products,
   "{$state.receiptData.productsChanged}",
+);
+
+check(
+  "page: saveReceipt (панель «Модерация») шлёт только панельные поля + очередь следующего чека CHECKING",
+  (() => {
+    const send = cardPage.shortcuts.saveReceipt.params.commands.find(
+      (c) => c.type === "sendRequest",
+    );
+    const next = send.params.onSuccess.find((c) => c.type === "sendRequest");
+    return {
+      keys: Object.keys(send.params.data),
+      nextUrl: next.params.url,
+      nextTarget: next.params.target,
+    };
+  })(),
+  {
+    keys: ["retail_chain_id", "moderation_status", "decline_reason", "products"],
+    nextUrl:
+      "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING",
+    nextTarget: "state.nextReceipt",
+  },
+);
+
+check(
+  "page: saveFiscal — отдельный PATCH только реквизитами чека; кнопка «Применить» фискальной панели → saveFiscal",
+  (() => {
+    const fiscal = cardPage.shortcuts.saveFiscal;
+    const send = fiscal.params.commands.find((c) => c.type === "sendRequest");
+    const btn = findInTree(cardPage, "receiptFiscalApplyButton");
+    return {
+      shortcutType: fiscal.type,
+      dataKeys: Object.keys(send.params.data),
+      method: send.params.method,
+      fiscalData: Object.keys(send.params.data.fiscal_data),
+      onSuccessFlags: send.params.onSuccess.map((c) => c.params.target),
+      buttonShortcut: btn.events[0].commands[0],
+    };
+  })(),
+  {
+    shortcutType: "sequence",
+    dataKeys: ["purchase_date", "purchase_time", "total_amount", "fiscal_data"],
+    method: "PATCH",
+    fiscalData: ["fiscal_number", "fiscal_document_number", "fiscal_sign"],
+    onSuccessFlags: ["state.saving", "state.sentSuccessfully"],
+    buttonShortcut: "saveFiscal",
+  },
 );
 
 check(
@@ -625,6 +716,149 @@ check(
     : false,
   true,
 );
+
+// ───────────── engine: cloneSafe в FormatEngine (события в data списков) ─────────────
+// В data шорткатов requestProducts/requestReceipts лежит «event»: «{$event}» —
+// адаптер списка берёт из него пагинацию. Правила list-request-format
+// («event», «event.value») через applyFormatToValue (remap пропсов) применяются
+// К САМОМУ объекту события: раньше applyFormat делал structuredClone(event) —
+// нативные события браузера (originalEvent: PointerEvent) не клонируются →
+// DataCloneError «PointerEvent object could not be cloned» поднимался в
+// onError saveReceipt («Не удалось сохранить чек») при уже ушедшем PATCH.
+// Функция-свойство в Node тоже не клонируется structuredClone — имитируем.
+const os = require("os");
+const ts = require("typescript");
+(function checkCloneSafe() {
+  function transpile(rel) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    return ts.transpileModule(src, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2020,
+      },
+    }).outputText;
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fmt-engine-"));
+  fs.writeFileSync(
+    path.join(tmp, "FormatEngine.js"),
+    transpile("src/core/FormatEngine.ts"),
+  );
+  fs.writeFileSync(
+    path.join(tmp, "PathResolver.js"),
+    transpile("src/core/PathResolver.ts"),
+  );
+  const { FormatEngine } = require(path.join(tmp, "FormatEngine.js"));
+  const engine = new FormatEngine();
+
+  // «Нативное» событие: property-функция делает его неклонируемым
+  // structuredClone'ом (как PointerEvent в браузере)
+  class NativeEvent {
+    constructor() {
+      this.pointerId = 7;
+      this.preventDefault = () => {};
+    }
+  }
+  const tableEvent = {
+    originalEvent: new NativeEvent(),
+    first: 20,
+    rows: 10,
+    filters: [
+      {
+        id: "accepted",
+        name: "Акционный",
+        type: "options",
+        opts: ["a", "b"],
+        value: [true],
+      },
+    ],
+  };
+  // Точная имитация вызова CommandExecutor.applyFormatToValue(name="event"):
+  // remap правил «event»/«event.value» на объект события
+  const objectRules = [
+    { prop: "event", type: "RemoveProps", params: { props: ["filters"] } },
+    {
+      prop: "value",
+      type: "PopIfHasNullProps",
+      params: { props: ["value"] },
+    },
+  ];
+  let threw = null;
+  let formatted = null;
+  try {
+    formatted = engine.applyFormat(tableEvent, objectRules);
+  } catch (e) {
+    threw = e.message;
+  }
+  check(
+    "engine: applyFormat события без structuredClone (cloneSafe) — не бросает DataCloneError",
+    [threw, Object.keys(formatted || {})],
+    [null, ["originalEvent", "first", "rows", "filters"]],
+  );
+  check(
+    "engine: событие скопировано (оригинал не мутирован), own-поля читаются",
+    [
+      formatted !== tableEvent,
+      formatted.first,
+      formatted.originalEvent.pointerId,
+      typeof formatted.originalEvent.preventDefault,
+      tableEvent.originalEvent.pointerId,
+    ],
+    [true, 20, 7, "function", 7],
+  );
+  // mergeUrlParams-ветка: правила filters на объекте values — прежняя семантика
+  const values = {
+    first: 10,
+    filters: [
+      {
+        id: "accepted",
+        name: "Акционный",
+        type: "options",
+        opts: ["a", "b"],
+        value: [true, false],
+      },
+    ],
+  };
+  const merged = engine.applyFormat(values, [
+    {
+      prop: "filters",
+      type: "PopIfHasNullProps",
+      params: { props: ["value"] },
+    },
+    {
+      prop: "filters",
+      type: "RemoveProps",
+      params: { props: ["name", "type", "opts"] },
+    },
+  ]);
+  check(
+    "engine: RemoveProps/PopIfHasNullProps на filters — семантика сохранена, вход не тронут",
+    [
+      merged.filters[0],
+      values.filters[0].name,
+      values.filters[0].opts.length,
+    ],
+    [
+      { id: "accepted", value: [true, false] },
+      "Акционный",
+      2,
+    ],
+  );
+  // plain-структуры: глубокая копия (идентичность вложенных объектов меняется)
+  const plain = { a: { b: 1 } };
+  const copied = engine.applyFormat(plain, [
+    { prop: "a", type: "RemoveProps", params: { props: ["zzz"] } },
+  ]);
+  check(
+    "engine: plain-объекты по-прежнему глубокая копия",
+    [copied.a !== plain.a, copied.a.b, plain.a.b],
+    [true, 1, 1],
+  );
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  } catch (e) {
+    /* tmp cleanup best-effort */
+  }
+})();
 
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);
 process.exit(failed === 0 ? 0 : 1);

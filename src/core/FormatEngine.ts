@@ -235,7 +235,7 @@ export class FormatEngine {
     data: Record<string, any>,
     rules: FormatRule[],
   ): Record<string, any> {
-    const result = structuredClone(data);
+    const result = this.cloneSafe(data);
 
     for (const rule of rules) {
       const value = PathResolver.getValue(result, rule.prop);
@@ -311,6 +311,30 @@ export class FormatEngine {
   }
 
   /**
+   * Безопасное «клонирование» значения для правил форматирования.
+   * Рекурсивно копируются только plain-объекты и массивы (для JSON-данных
+   * эквивалентно structuredClone); НЕ-plain значения (инстансы классов:
+   * DOM/React/PrimeReact-события, PointerEvent и т.п.) копируются в plain
+   * объект по own-свойствам, а их неплоские поля остаются по ссылке —
+   * structuredClone на таких значениях бросает DataCloneError
+   * («PointerEvent object could not be cloned»: события таблицы попадают
+   * в data запросов списков и форматируются правилами list-request-format,
+   * обновление 01.12.26). Date копируется как Date.
+   */
+  private cloneSafe<T>(value: T): T {
+    if (value === null || typeof value !== "object") return value;
+    if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
+    if (Array.isArray(value)) {
+      return value.map((item) => this.cloneSafe(item)) as unknown as T;
+    }
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as object)) {
+      result[key] = this.cloneSafe(item);
+    }
+    return result as unknown as T;
+  }
+
+  /**
    * Удаляет перечисленные свойства из объекта или массива объектов
    * - Date → возвращает без изменений
    * - Не объект/не массив → возвращает без изменений
@@ -330,7 +354,7 @@ export class FormatEngine {
     }
 
     // Объект → удалить перечисленные свойства
-    const result = structuredClone(value);
+    const result = this.cloneSafe(value);
 
     for (const prop of props) {
       PathResolver.deleteValue(result, prop);

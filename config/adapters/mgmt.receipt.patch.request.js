@@ -1,26 +1,28 @@
 /**
  * Request-адаптер PATCH /api/receipts/[id] — модерация чека (канал management).
  *
- * Через один маршрут идут два сценария:
- * 1. «Применить» / «Применить и перейти к следующему» (шорткат saveReceipt) —
- *    реквизиты чека (обновление 11.25, задача 4 «Изменение данных чека») +
- *    статус/сеть/комментарий/причина + **products** — накопитель переключений
- *    тумблера «Акционный» в таблице продукции
- *    (state.receiptData.productsChanged: {position_id: is_promo} — только позиции,
- *    переключённые модератором; пустой накопитель → ключ в тело не попадает);
+ * Через один маршрут идут два НЕЗАВИСИМЫХ сценария (обновление 01.12.26 —
+ * панели сохраняются раздельно, п.5/6 .prompts/after_receipt_moderation.md):
+ * 1. Панель «Модерация» (шорткат saveReceipt, кнопки «Применить» /
+ *    «Применить и перейти к следующему») — только то, что на панели:
+ *    retail_chain_id, moderation_status, decline_reason + **products** —
+ *    накопитель переключений тумблера «Акционный» в таблице продукции
+ *    (state.receiptData.productsChanged:
+ *    {position_id: {position_id, gtin, is_promo}} — только переключённые
+ *    модератором позиции; пустой накопитель → ключ в тело не попадает);
  *    - is_promo: строго boolean (макросы из конфига могут прийти строкой
  *      "true"/"false");
  *    - product_status не отправляется: статус продукта вычисляется программно
  *      (из статуса чека и is_promo, «Изменение продукта чека» §4.3) и не
  *      принимается API.
- *
- * Реквизиты чека (задача 4): purchase_date (ГГГГ-ММ-ДД), purchase_time (ЧЧ:ММ),
- * total_amount (рубли, число) и fiscal_data {fiscal_number, fiscal_document_number,
- * fiscal_sign}. Правила нормализации:
+ * 2. Панель «Фискальные данные» (шорткат saveFiscal, кнопка «Применить»):
+ *    purchase_date (ГГГГ-ММ-ДД), purchase_time (ЧЧ:ММ), total_amount
+ *    (рубли, число) и fiscal_data {fiscal_number, fiscal_document_number,
+ *    fiscal_sign}. Правила нормализации:
  *  - пустая строка / undefined → ключ НЕ включается (пустое значение не должно
  *    затирать данные на бэке; бэкенд обязан принимать частичное тело —
- *    запрос на бэкенд а: PATCH принимает purchase_date, purchase_time,
- *    total_amount, fiscal_data{...});
+ *    PATCH принимает purchase_date, purchase_time, total_amount,
+ *    fiscal_data{...});
  *  - total_amount: строка с запятой → точка, приводится к Number; нечисловое
  *    → ключ не включается;
  *  - fiscal_data включается только если заполнено хотя бы одно подполе;
@@ -29,9 +31,12 @@
  *    на бэке; фронт не чинит опечатки молча).
  *
  * Контракт PATCH api/receipts/{id} §5.4: products — опциональный массив
- * [{position_id, is_promo}], сопоставление позиций по position_id (обновление
- * 30.11.26: ключ по gtin удалён — не все акционные продукты имеют gtin; ID
- * позиции в живых строках products приходит полем position_id, item_id нет).
+ * [{position_id, gtin, is_promo}] (обновление 01.12.26 по живой проверке:
+ * бэкенд валидирует gtin — «products[0].gtin: Не указан GTIN позиции» —
+ * идентификация позиции и по ID, и по gtin; gtin берётся из строки таблицы
+ * в момент переключения тумблера, {#row.gtin}; пустой/неразрешённый gtin
+ * ключ не включает). ID позиции в живых строках products приходит полем
+ * position_id, item_id нет.
  * @param {Object} data - Тело запроса из конфига (после разрешения макросов)
  * @returns {Object} Нормализованное тело запроса
  */
@@ -81,23 +86,47 @@ function transform(data) {
   }
 
   // products: накопитель тумблера «Акционный» приходит ОБЪЕКТОМ
-  // {position_id: is_promo} (state.receiptData.productsChanged — только
-  // переключённые модератором позиции) → конвертируется в массив
-  // [{position_id, is_promo}]; идентификация позиции — только position_id
-  // (обновление 30.11.26, ключ по gtin удалён: не все акционные продукты
-  // имеют gtin; ID позиции в живых строках products — position_id);
-  // пустой объект / отсутствие ключа → продукты в тело не попадают.
+  // {position_id: {position_id, gtin, is_promo}} (state.receiptData.productsChanged —
+  // только переключённые модератором позиции; объект собирает onChange тумблера,
+  // обновление 01.12.26) → конвертируется в массив
+  // [{position_id, gtin, is_promo}]:
+  //  - идентификация позиции: position_id (ключ накопителя / поле значения)
+  //    И gtin из строки таблицы на момент переключения ({#row.gtin}) —
+  //    бэкенд валидирует gtin («Не указан GTIN позиции»);
+  //  - пустой/неразрешённый ({#row.…} при null в строке) gtin → ключ
+  //    не включается;
+  //  - плоское boolean-значение (историческая форма накопителя) толерантно
+  //    принимается без gtin;
+  //  - пустой объект / отсутствие ключа → продукты в тело не попадают.
   if (
     out.products &&
     !Array.isArray(out.products) &&
     typeof out.products === "object"
   ) {
-    out.products = Object.entries(out.products).map(
-      ([positionId, isPromo]) => ({
-        position_id: positionId,
-        is_promo: isPromo,
-      }),
-    );
+    out.products = Object.entries(out.products).map(([positionId, entry]) => {
+      const stored = entry && typeof entry === "object" ? entry : {};
+      const item = { position_id: String(positionId) };
+      if (
+        stored.position_id !== undefined &&
+        stored.position_id !== null &&
+        String(stored.position_id).trim() !== ""
+      ) {
+        item.position_id = String(stored.position_id).trim();
+      }
+      if (
+        stored.gtin !== undefined &&
+        stored.gtin !== null &&
+        String(stored.gtin).trim() !== "" &&
+        !String(stored.gtin).includes("{#")
+      ) {
+        item.gtin = String(stored.gtin).trim();
+      }
+      const isPromo =
+        entry && typeof entry === "object" ? entry.is_promo : entry;
+      item.is_promo =
+        isPromo === true || String(isPromo ?? "").toLowerCase() === "true";
+      return item;
+    });
   }
 
   if (!Array.isArray(out.products) || out.products.length === 0) {
@@ -116,6 +145,13 @@ function transform(data) {
     )
     .map((p) => {
       const item = { position_id: String(p.position_id) };
+      if (
+        p.gtin !== undefined &&
+        p.gtin !== null &&
+        String(p.gtin).trim() !== ""
+      ) {
+        item.gtin = String(p.gtin).trim();
+      }
       item.is_promo =
         p.is_promo === true ||
         String(p.is_promo ?? "").toLowerCase() === "true";

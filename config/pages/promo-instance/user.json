@@ -201,7 +201,7 @@
                     {
                       "type": "navigate",
                       "params": {
-                        "url": "/ops/users/{$location.routeParams.user_id}/receipts?status=ACCEPTED"
+                        "url": "/ops/users/{$location.routeParams.user_id}/receipts?status=ACCEPTED&first=0&rows=10&sortField=&sortOrder=1&search=&filters=%5B%7B%22id%22%3A%22moderation_status%22%2C%22value%22%3A%5Bfalse%2Ctrue%5D%7D%5D"
                       }
                     }
                   ]

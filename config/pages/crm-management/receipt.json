@@ -273,16 +273,7 @@
               "data": {
                 "retail_chain_id": "{$state.receiptData.retail_chain_id}",
                 "moderation_status": "{$state.receiptData.moderation_status}",
-                "comment": "{$state.receiptData.comment}",
                 "decline_reason": "{$state.receiptData.decline_reason}",
-                "purchase_date": "{$state.receiptData.purchase_date}",
-                "purchase_time": "{$state.receiptData.purchase_time}",
-                "total_amount": "{$state.receiptData.total_amount}",
-                "fiscal_data": {
-                  "fiscal_number": "{$state.receiptData.fiscal_data.fiscal_number}",
-                  "fiscal_document_number": "{$state.receiptData.fiscal_data.fiscal_document_number}",
-                  "fiscal_sign": "{$state.receiptData.fiscal_data.fiscal_sign}"
-                },
                 "products": "{$state.receiptData.productsChanged}"
               },
               "onSuccess": [
@@ -317,7 +308,7 @@
                 {
                   "type": "sendRequest",
                   "params": {
-                    "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending",
+                    "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING",
                     "method": "GET",
                     "target": "state.nextReceipt",
                     "onSuccess": [
@@ -386,6 +377,85 @@
                     "severity": "error",
                     "summary": "Ошибка",
                     "message": "Не удалось сохранить чек"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "saveFiscal": {
+      "type": "sequence",
+      "params": {
+        "commands": [
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.saving",
+              "value": true
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.saveResult",
+              "value": null
+            }
+          },
+          {
+            "type": "sendRequest",
+            "params": {
+              "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
+              "method": "PATCH",
+              "target": "state.saveResult",
+              "data": {
+                "purchase_date": "{$state.receiptData.purchase_date}",
+                "purchase_time": "{$state.receiptData.purchase_time}",
+                "total_amount": "{$state.receiptData.total_amount}",
+                "fiscal_data": {
+                  "fiscal_number": "{$state.receiptData.fiscal_data.fiscal_number}",
+                  "fiscal_document_number": "{$state.receiptData.fiscal_data.fiscal_document_number}",
+                  "fiscal_sign": "{$state.receiptData.fiscal_data.fiscal_sign}"
+                }
+              },
+              "onSuccess": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.saving",
+                    "value": false
+                  }
+                },
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.sentSuccessfully",
+                    "value": true
+                  }
+                }
+              ],
+              "onError": [
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.saving",
+                    "value": false
+                  }
+                },
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.sentSuccessfully",
+                    "value": false
+                  }
+                },
+                {
+                  "type": "showToast",
+                  "params": {
+                    "severity": "error",
+                    "summary": "Ошибка",
+                    "message": "Не удалось сохранить фискальные данные"
                   }
                 }
               ]
@@ -883,7 +953,11 @@
                                       "type": "setProperty",
                                       "params": {
                                         "target": "state.receiptData.productsChanged.{#row.position_id}",
-                                        "source": "event.value"
+                                        "value": {
+                                          "position_id": "{#row.position_id}",
+                                          "gtin": "{#row.gtin}",
+                                          "is_promo": "{$event.value}"
+                                        }
                                       }
                                     },
                                     {
@@ -2015,13 +2089,13 @@
                             {
                               "type": "onClick",
                               "commands": [
-                                "saveReceipt",
+                                "saveFiscal",
                                 {
                                   "type": "showToast",
                                   "params": {
                                     "severity": "success",
                                     "summary": "Успешно",
-                                    "message": "Чек сохранен",
+                                    "message": "Фискальные данные сохранены",
                                     "condition": "{$state.sentSuccessfully}"
                                   }
                                 }

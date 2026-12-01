@@ -588,7 +588,10 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `saveReceipt` → `setProperty goNextReceipt=false` (сброс выполняется
    всегда — даже после navigate цепочка прерывается переходом).
 3. В `saveReceipt.onSuccess` после штатного набора (task-4/6) добавлен
-   условный GET `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/pending`,
+   условный GET `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING`
+   (обновление 01.12.26: очередь «На проверке» — значение из словаря
+   статусов бэкенда; литерал `pending` бэкенд отвергал —
+   «Несуществующий статус. • status»),
    `target: state.nextReceipt`, `condition {$state.goNextReceipt}`. Это
    инлайн-команда, не шорткат (конфиг остался в этой исторической форме):
    с 27.11.26 `resolveShortcutCommands` в `useComponentBindings`
@@ -717,7 +720,13 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `params.target` команд — сам `setProperty.target` макросами не
    обрабатывается) и `state.products.value.{#row._index}.is_promo` ←
    `event.value` (мгновенное отображение без перезагрузки списка).
-   Накопитель `productsChanged` (map `{position_id: is_promo}`) лежит внутри
+   Обновление 01.12.26: накопитель `productsChanged` хранит для каждой
+   переключённой позиции объект `{position_id, gtin, is_promo}` — тумблер
+   пишет `value: {position_id: "{#row.position_id}", gtin: "{#row.gtin}",
+   is_promo: "{$event.value}"}` (gtin берётся из строки таблицы на момент
+   переключения: живой бэкенд валидирует gtin каждой позиции —
+   «products[0].gtin: Не указан GTIN позиции»; пустой/неразрешённый gtin
+   адаптер в элемент не включает). Накопитель `productsChanged` лежит внутри
    `receiptData` намеренно: GET-фид шапки заменяет `receiptData` целиком —
    накопитель сбрасывается при загрузке карточки и переходе к следующему
    чеку (page-state переживает navigate), но переживает пагинацию/
@@ -726,9 +735,14 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    штатный PATCH `saveReceipt`, в `data` добавлен
    `"products": "{$state.receiptData.productsChanged}"`; адаптер
    `mgmt.receipt.patch.request` конвертирует map → массив
-   `[{position_id, is_promo: boolean}]` (строки с пустым position_id
+   `[{position_id, gtin, is_promo: boolean}]` (строки с пустым position_id
    отбрасываются; пустой/отсутствующий накопитель — ключ `products` в
-   тело не попадает).
+   тело не попадает). Панели сохраняются раздельно (01.12.26):
+   `saveReceipt` шлёт только панель «Модерация» (retail_chain_id,
+   moderation_status, decline_reason, products), фискальная панель —
+   отдельный шорткат `saveFiscal`: PATCH только purchase_date,
+   purchase_time, total_amount, fiscal_data (пустые поля убирает
+   нормализатор адаптера; тосты успеха/ошибки — свои).
    После перезагрузки списка тумблеры показывают серверные значения —
    несохранённые переключения остаются в map и уходят при ближайшем
    «Применить». В get-адаптере `mgmt.receipt.get.response` в выход добавлен
