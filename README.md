@@ -383,6 +383,11 @@ truthy-checked); после подтверждения живой проверк
 вывод состава строки и резолв значений) и временные console-маркеры
 `[cell-diag:*]` в `useComponentBindings`/`ComponentRenderer` удалены —
 в `onChange` осталось два `setProperty` (накопитель + мгновенная строка).
+Тумблер выровнен по центру ячейки таблицы: обёртка тумблера
+(`renderInputSwitch` — `flex align-items-center`) получает `className`
+`mb-0 w-full justify-content-center` — растягивается на ячейку и
+центрирует сам `InputSwitch` по горизонтали (вертикально —
+`align-items-center` обёртки + вертикальное выравнивание td по умолчанию).
 
 Локализация по console-маркерам `[cell-diag:*]` (30.11.26, движок):
 маркеры показали `raw: undefined` у всех ячеек — `props.value` отсутствовал

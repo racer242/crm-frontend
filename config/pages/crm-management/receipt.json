@@ -870,7 +870,7 @@
                               "type": "component",
                               "componentType": "InputSwitch",
                               "visibleRow": "{#row.position_id}",
-                              "className": "mb-0",
+                              "className": "mb-0 w-full justify-content-center",
                               "props": {
                                 "inline": "true",
                                 "value": "@state.products.value.{#row._index}.is_promo"

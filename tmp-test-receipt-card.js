@@ -541,7 +541,7 @@ function findInTree(node, id) {
 }
 
 check(
-  "page: колонка is_promo — InputSwitch (visibleRow position_id, биндинг строки, 2 setProperty; отладочные log-команды игнорируются)",
+  "page: колонка is_promo — InputSwitch по центру ячейки (visibleRow position_id, биндинг строки, 2 setProperty)",
   (() => {
     const sw = findInTree(cardPage, "promoSwitch");
     if (!sw) return null;
@@ -550,6 +550,7 @@ check(
       sw && {
         componentType: sw.componentType,
         visibleRow: sw.visibleRow,
+        className: sw.className,
         value: sw.props.value,
         inline: sw.props.inline,
         targetMap: cmds[0].params.target,
@@ -561,6 +562,7 @@ check(
   {
     componentType: "InputSwitch",
     visibleRow: "{#row.position_id}",
+    className: "mb-0 w-full justify-content-center",
     value: "@state.products.value.{#row._index}.is_promo",
     inline: "true",
     targetMap: "state.receiptData.productsChanged.{#row.position_id}",

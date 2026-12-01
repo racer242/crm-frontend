@@ -752,7 +752,11 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    из спреда на PrimeReact-компонент (булев пропс утекал в DOM и ронял
    гидратацию «non-boolean attribute `inline`» — таблица продукции
    попадает в серверный HTML через SSR-фид); в конфиге тумблера —
-   `"inline": "true"`.
+   `"inline": "true"`. Тумблер выровнен по центру ячейки: обёртка тумблера
+   в `renderInputSwitch` — `flex align-items-center` + `className` из
+   конфига (`mb-0 w-full justify-content-center`) — обёртка занимает
+   ширину ячейки (`w-full`) и центрирует `InputSwitch` по горизонтали
+   (`justify-content-center`).
 6. **Карточка приза `/ops/prizes/[prize_id]`: действия с владельцем
    (обновление 27.11.26).** В панели «Владелец» две кнопки: «Отозвать»
    (`btnRevokePrize`, `visible: "@state.prizeData.has_owner"` — флаг добавлен
