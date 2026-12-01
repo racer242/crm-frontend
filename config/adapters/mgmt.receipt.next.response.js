@@ -13,14 +13,23 @@
  * нему ведёт на чужой маршрут). Приоритет кандидатов: `id` → `receipt_id` →
  * `receipt.id` (fallback defensive — при обоих полях выбирается CRM `id`).
  * Форма нормализуется defensively — точная обёртка спекой не зафиксирована:
- *   - a bare UUID string;
- *   - { id: "…" };
- *   - { data: { id: "…" } } / { data: "…" } (envelope);
+ *   - a bare id string (UUID/число/любой компактный формат);
+ *   - { id: "…" } / { id: 42 } (CRM id — число тоже валидно);
+ *   - { data: { id: "…" } } / { data: "…" } / { data: 42 } (envelope —
+ *     числовой конверт раньше выпадал из обеих веток и давал {id: ""});
  *   - { success, data } wrappers.
- * No id found → { id: "" } (the navigate command is guarded by a truthy
- * condition, so an empty id can never navigate to the list page).
+ * ОБНОВЛЕНИЕ 01.12.26 №3 (живая проверка — переход к следующему чеку всё
+ * ещё не срабатывал): жёсткая проверка dashed-UUID отвергала реальный
+ * формат CRM id (число/hex без дефисов) → адаптер возвращал {id: ""} и
+ * navigate молча пропускался. Валидация теперь «компактный id»: только
+ * латиница/цифры/_/- длиной 1..64 (UUID в любом виде, числа, слаги),
+ * числовые значения ≤ 0 и «0»/«null»/«NaN»/«undefined» отбрасываются;
+ * тексты ошибок, протёкшие в 200-ответ (кириллица, пробелы, пунктуация),
+ * по-прежнему → "". No id found → { id: "" } (the navigate command is
+ * guarded by a truthy condition, so an empty id can never navigate to the
+ * list page).
  *
- * @param {Object|string} source - Raw response of the backend
+ * @param {Object|string|number} source - Raw response of the backend
  * @returns {Object} { id: string }
  */
 function transform(source) {
@@ -39,6 +48,8 @@ function transform(source) {
   let id = "";
   if (typeof data === "string") {
     id = data.trim();
+  } else if (typeof data === "number" && Number.isFinite(data)) {
+    id = String(data);
   } else if (data && typeof data === "object") {
     const candidate =
       data.id ??
@@ -48,9 +59,18 @@ function transform(source) {
     id = String(candidate ?? "").trim();
   }
 
-  // The manage id is a UUID — keep only dashed-hex shapes, everything else
-  // (error texts leaked into 200 responses, numbers, garbage) → ""
-  if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id)) {
+  // Компактный id: латиница/цифры/_/- длиной 1..64 (UUID в любом виде,
+  // числа, hex без дефисов, слаги). Числовые ≤ 0 («нет следующего чека»)
+  // и служебные строки-заглушки → ""; всё остальное (тексты ошибок с
+  // пробелами/кириллицей/пунктуацией, длинный мусор) тоже → "".
+  const numericId = Number(id);
+  const isNumeric = id !== "" && Number.isFinite(numericId);
+  const isValidId =
+    id !== "" &&
+    /^[A-Za-z0-9_-]{1,64}$/.test(id) &&
+    !(isNumeric && numericId <= 0) &&
+    !["0", "null", "undefined", "NaN", "false"].includes(id);
+  if (!isValidId) {
     id = "";
   }
 

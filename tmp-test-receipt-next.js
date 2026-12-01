@@ -68,9 +68,46 @@ check(
   nextTransform({ id: "Это последний чек в модерации" }),
   { id: "" },
 );
-check("next.response: число → \"\"", nextTransform({ id: 12345 }), {
-  id: "",
-});
+// Обновление 01.12.26 №3: жёсткая проверка dashed-UUID отвергала реальный
+// формат CRM id (число/hex без дефисов) → {id: ""} и navigate молча
+// пропускался. Теперь «компактный id» проходит, мусор по-прежнему нет.
+check(
+  "next.response: число (CRM id) → строка",
+  nextTransform({ id: 12345 }),
+  { id: "12345" },
+);
+check(
+  "next.response: hex без дефисов (CRM id)",
+  nextTransform({ id: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6" }),
+  { id: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6" },
+);
+check(
+  "next.response: конверт {data: число} (раньше выпадал из обеих веток)",
+  nextTransform({ data: 42 }),
+  { id: "42" },
+);
+check("next.response: голая строка-число", nextTransform("42"), { id: "42" });
+check("next.response: число 0 → \"\"", nextTransform({ id: 0 }), { id: "" });
+check(
+  "next.response: отрицательное число → \"\"",
+  nextTransform({ id: -5 }),
+  { id: "" },
+);
+check(
+  "next.response: строка-заглушка \"null\" → \"\"",
+  nextTransform({ id: "null" }),
+  { id: "" },
+);
+check(
+  "next.response: строка с пробелами/пунктуацией (текст ошибки) → \"\"",
+  nextTransform({ id: "error: no next receipt" }),
+  { id: "" },
+);
+check(
+  "next.response: длинный мусор (>64) → \"\"",
+  nextTransform({ id: "x".repeat(65) }),
+  { id: "" },
+);
 check(
   "next.response: UUID с пробелами обрезается",
   nextTransform("  " + UUID + "  "),

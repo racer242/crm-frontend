@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Интеграционный стенд «Применить / Применить и перейти» карточки чека mgmt.
  *
  * Реальный CommandExecutor + StateManager + DataFeedService + MacroEngine
@@ -29,7 +29,9 @@ const ts = require("typescript");
 
 const ROOT = path.resolve(__dirname);
 const UUID = "aa000000-0000-0000-0000-0000000000aa";
-const NEXT_UUID = "bb000000-0000-0000-0000-0000000000bb";
+// CRM id следующего чека — число (живой случай: адаптер next-ответа
+// пропускает «компактный id», не только dashed-UUID)
+const NEXT_ID = "4242";
 
 let pass = 0;
 let fail = 0;
@@ -118,9 +120,10 @@ global.fetch = async (url, options = {}) => {
   });
   if (method === "PATCH") return json({ success: true });
   if (u.includes("/next/CHECKING")) {
-    // Прокси-маршрут возвращает УЖЕ адаптированный ответ
-    // (mgmt.receipt.next.response приоритизирует CRM id из поля id)
-    return json({ id: NEXT_UUID });
+    // Прокси-маршрут возвращает УЖЕ адаптированный ответ: CRM id не
+    // dashed-UUID (живой случай — число), серверный адаптер
+    // mgmt.receipt.next.response приводит его к строке "4242"
+    return json({ id: "4242" });
   }
   if (u.includes("/products")) {
     return json({ value: [], totalRecords: 0, first: 0, rows: 10 });
@@ -340,14 +343,14 @@ const saveReceiptParams = {
   check(
     "flow: navigate на /mgmt/receipts/{$event.result.id} — CRM id следующего чека",
     navigated,
-    ["/mgmt/receipts/" + NEXT_UUID],
+    ["/mgmt/receipts/" + NEXT_ID],
   );
 
   // 4. state.nextReceipt записан
   check(
     "flow: state.nextReceipt = {id} (адаптер next-ответа)",
     stateManager.getStateField("receipt", "nextReceipt"),
-    { id: NEXT_UUID },
+    { id: NEXT_ID },
   );
 
   // 5. (п.4) products-GET: query с event — JSON-сериализуем, fiber/DOM не утекли
