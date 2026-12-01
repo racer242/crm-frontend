@@ -522,6 +522,27 @@ unwrap'а и тоже давал пустоту. Валидация замене
 `tmp-test-receipt-next-flow.js` прогоняется на числовом CRM id
 (`navigate → /mgmt/receipts/4242`).
 
+Правки №4 (живая проверка — переход инициируется, но страница не
+менялась): navigate на 5543 стартовал (в консоли виден RSC-запрос с
+`_rsc` — служебный параметр Next на payload навигации), но onSuccess-
+цепочка продолжалась ПОСЛЕ navigate: requestProducts завершался
+`mergeUrlParams`, который пишет адрес через `window.history.pushState`
+(`…/mgmt/receipts/557?first=0&rows=10&…filters…` — pathname текущей
+страницы + параметры state.products). Next патчит pushState и
+синхронизирует router state с записью истории — внешний pushState в
+процессе in-flight перехода срезал навигацию: RSC-payload 5543
+отбрасывался, страница оставалась 557, а ответы GET шапки/products,
+запрошенные для неё, перерисовывали те же данные. Решение — перестановка
+в конфиге: условный next-GET (с navigate) перенесён в КОНЕЦ
+`saveReceipt.onSuccess` — после GET шапки и requestProducts; все
+pushState-записи завершаются до старта `router.push`, после navigate URL
+никто не переписывает. Порядок зафиксирован проверкой в
+`tmp-test-receipt-next.js` (navigate после requestProducts, перед
+refresh); flow-стенд дополнен mergeUrlParams (pushState URL таблицы
+продукции до navigate) и пагинацией в моке products-GET. Бонус: Back из
+следующего чека возвращает на предыдущий с восстановленными параметрами
+таблицы (HistorySync).
+
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на
 уровне таблицы — поддерево уходит в DataTable raw, `{#row.*}` подставляет

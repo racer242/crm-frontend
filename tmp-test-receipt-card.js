@@ -644,11 +644,17 @@ check(
     const send = cardPage.shortcuts.saveReceipt.params.commands.find(
       (c) => c.type === "sendRequest",
     );
-    const next = send.params.onSuccess.find((c) => c.type === "sendRequest");
+    // next-GET ищется по URL (обновление 01.12.26 №4: он перенесён в конец
+    // onSuccess — после GET шапки и requestProducts)
+    const next = send.params.onSuccess.find(
+      (c) =>
+        c.type === "sendRequest" &&
+        c.params.url.indexOf("/next/CHECKING") >= 0,
+    );
     return {
       keys: Object.keys(send.params.data),
-      nextUrl: next.params.url,
-      nextTarget: next.params.target,
+      nextUrl: next && next.params.url,
+      nextTarget: next && next.params.target,
     };
   })(),
   {

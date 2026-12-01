@@ -308,6 +308,15 @@
                 {
                   "type": "sendRequest",
                   "params": {
+                    "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
+                    "method": "GET",
+                    "target": "state.receiptData"
+                  }
+                },
+                "requestProducts",
+                {
+                  "type": "sendRequest",
+                  "params": {
                     "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING",
                     "method": "GET",
                     "target": "state.nextReceipt",
@@ -337,15 +346,6 @@
                     }
                   }
                 },
-                {
-                  "type": "sendRequest",
-                  "params": {
-                    "url": "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
-                    "method": "GET",
-                    "target": "state.receiptData"
-                  }
-                },
-                "requestProducts",
                 {
                   "type": "refresh",
                   "params": {

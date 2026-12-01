@@ -101,6 +101,10 @@ global.window = {
     hash: "",
   },
 };
+const pushedUrls = [];
+global.window.history = {
+  pushState: (state, title, url) => pushedUrls.push(String(url)),
+};
 
 // ───────────── мок fetch (proxy-маршруты /api/mgmt/...) ─────────────
 const calls = [];
@@ -126,7 +130,20 @@ global.fetch = async (url, options = {}) => {
     return json({ id: "4242" });
   }
   if (u.includes("/products")) {
-    return json({ value: [], totalRecords: 0, first: 0, rows: 10 });
+    // Ответ products-фила содержит и пагинацию (request-адаптер реального
+    // маршрута возвращает value/columns/filters/totalRecords + first/rows):
+    // storeInState заменяет state.products целиком, и хвост requestProducts
+    // (mergeUrlParams) должен увидеть актуальные first/rows/sortField/…
+    return json({
+      value: [],
+      totalRecords: 0,
+      first: 0,
+      rows: 10,
+      sortField: "",
+      sortOrder: 1,
+      search: "",
+      filters: [],
+    });
   }
   return json({ receipt_id: UUID, status: "CHECKING" });
 };
@@ -220,6 +237,55 @@ const saveReceiptParams = {
     {
       type: "sendRequest",
       params: {
+        url: "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
+        method: "GET",
+        target: "state.receiptData",
+      },
+    },
+    {
+      // requestProducts (шорткат развёрнут): data.event = {$event}
+      type: "sendRequest",
+      params: {
+        url: "/api/mgmt/receipts/{$location.routeParams.receipt_id}/products",
+        method: "GET",
+        target: "state.products",
+        data: {
+          event: "{$event}",
+          first: "{$state.products.first}",
+          rows: "{$state.products.rows}",
+          sortField: "{$state.products.sortField}",
+          sortOrder: "{$state.products.sortOrder}",
+          search: "{$state.products.search}",
+          filters: "{$state.products.filters}",
+        },
+        format: [
+          { prop: "filters", type: "PopIfHasNullProps", params: { props: ["value"] } },
+          { prop: "filters", type: "RemoveProps", params: { props: ["name", "type", "opts"] } },
+          { prop: "event.value", type: "PopIfHasNullProps", params: { props: ["value"] } },
+          { prop: "event.value", type: "RemoveProps", params: { props: ["name", "type", "opts"] } },
+          { prop: "event", type: "RemoveProps", params: { props: ["filters"] } },
+        ],
+      },
+    },
+    {
+      // Хвост requestProducts: URL-команда пишет адрес через pushState
+      type: "mergeUrlParams",
+      params: {
+        values: {
+          first: "{$state.products.first}",
+          rows: "{$state.products.rows}",
+          sortField: "{$state.products.sortField}",
+          sortOrder: "{$state.products.sortOrder}",
+          search: "{$state.products.search}",
+          filters: "{$state.products.filters}",
+        },
+      },
+    },
+    {
+      // navigate — ПОСЛЕДНИМ (обновление 01.12.26 №4): pushState URL-команды
+      // в процессе незавершённого перехода Next.js срезал его
+      type: "sendRequest",
+      params: {
         url: "/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING",
         method: "GET",
         target: "state.nextReceipt",
@@ -243,42 +309,6 @@ const saveReceiptParams = {
           },
         ],
         condition: { value: "{$state.goNextReceipt}" },
-      },
-    },
-    {
-      type: "sendRequest",
-      params: {
-        url: "/api/mgmt/receipts/{$location.routeParams.receipt_id}",
-        method: "GET",
-        target: "state.receiptData",
-      },
-    },
-    {
-      // requestProducts (шорткат развёрнут): data.event = {$event}
-      type: "sendRequest",
-      params: {
-        url: "/api/mgmt/receipts/{$location.routeParams.receipt_id}/products",
-        method: "GET",
-        target: "state.products",
-        data: {
-          event: "{$event}",
-          first: "{$state.products.first}",
-          rows: "{$state.products.rows}",
-          sortField: "{$state.products.sortField}",
-          sortOrder: "{$state.products.sortOrder}",
-          search: "{$state.products.search}",
-          filters: "{$state.products.filters}",
-        },
-        // format — МАССИВ правил (verbatim форма list-request-format.json;
-        // объектная обёртка {rules:[...]} в applyFormatToValue фильтруется
-        // как мусор и правила не применяются)
-        format: [
-          { prop: "filters", type: "PopIfHasNullProps", params: { props: ["value"] } },
-          { prop: "filters", type: "RemoveProps", params: { props: ["name", "type", "opts"] } },
-          { prop: "event.value", type: "PopIfHasNullProps", params: { props: ["value"] } },
-          { prop: "event.value", type: "RemoveProps", params: { props: ["name", "type", "opts"] } },
-          { prop: "event", type: "RemoveProps", params: { props: ["filters"] } },
-        ],
       },
     },
     {
@@ -344,6 +374,16 @@ const saveReceiptParams = {
     "flow: navigate на /mgmt/receipts/{$event.result.id} — CRM id следующего чека",
     navigated,
     ["/mgmt/receipts/" + NEXT_ID],
+  );
+
+  // 3b. (обновление 01.12.26 №4) mergeUrlParams (хвост requestProducts)
+  // записал URL таблицы продукции через pushState ДО navigate: navigate
+  // идёт последним, иначе pushState в процессе незавершённого перехода
+  // Next.js срезал его (URL дописывался, страница не менялась)
+  check(
+    "flow: mergeUrlParams записал URL products-таблицы через pushState",
+    pushedUrls,
+    ["/mgmt/receipts/" + UUID + "?first=0&rows=10&sortField=&sortOrder=1&search=&filters=%5B%5D"],
   );
 
   // 4. state.nextReceipt записан

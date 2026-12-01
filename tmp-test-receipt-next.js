@@ -252,6 +252,33 @@ check(
   ],
   [true, true],
 );
+// Обновление 01.12.26 №4: navigate (next-GET) — ПОСЛЕДНИМ в onSuccess,
+// после GET шапки и requestProducts (чей mergeUrlParams пишет URL через
+// window.history.pushState): pushState в процессе незавершённого перехода
+// Next.js срезал навигацию — URL дописывался параметрами таблицы
+// продукции, страница оставалась прежним чеком
+check(
+  "saveReceipt: порядок onSuccess — navigate (next-GET) после requestProducts, перед refresh",
+  onSuccess.map((c) =>
+    typeof c === "string"
+      ? c
+      : c.type === "sendRequest"
+        ? c.params.url.indexOf("/next/CHECKING") >= 0
+          ? "next-GET"
+          : "sendRequest"
+        : c.type,
+  ),
+  [
+    "setProperty",
+    "setProperty",
+    "setProperty",
+    "setProperty",
+    "sendRequest",
+    "requestProducts",
+    "next-GET",
+    "refresh",
+  ],
+);
 // Кнопки: btnApplyAndNext — primary ПЕРЕД btnApply (secondary)
 function findComponent(node, id) {
   if (Array.isArray(node)) {

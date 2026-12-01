@@ -589,14 +589,14 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 2. `onClick` кнопки: `setProperty goNextReceipt=true` → строка-шорткат
    `saveReceipt` → `setProperty goNextReceipt=false` (сброс выполняется
    всегда — даже после navigate цепочка прерывается переходом).
-3. В `saveReceipt.onSuccess` после штатного набора (task-4/6) добавлен
-   условный GET `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING`
+3. В `saveReceipt.onSuccess` добавлен условный GET
+   `/api/mgmt/receipts/{$location.routeParams.receipt_id}/next/CHECKING`
    (обновление 01.12.26: очередь «На проверке» — значение из словаря
    статусов бэкенда; литерал `pending` бэкенд отвергал —
    «Несуществующий статус. • status»),
    `target: state.nextReceipt`, `condition {$state.goNextReceipt}`. Это
    инлайн-команда, не шорткат (конфиг остался в этой исторической форме):
-   с 27.11.26 `resolveShortcutCommands` в `useComponentBindings`
+    с 27.11.26 `resolveShortcutCommands` в `useComponentBindings`
    разворачивает строки-шорткаты рекурсивно — включая вложенные
    callback-массивы (`sendRequest.onSuccess/onError`, `confirm.onConfirm`)
    и внутренности резолвнутого шортката; раньше строка резолвилась только
@@ -605,6 +605,13 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    undefined». Маршрут `mgmt/receipts/[receipt_id]/next/[status]`
    (`api-routes.json`, `channel: "management"`): `{camp_id}` в пути v2
    даёт `base_api_url` канала кампании, правки движка не нужны.
+   Позиция — обновление 01.12.26 №4: next-GET (с navigate) стоит В КОНЦЕ
+   onSuccess — после GET шапки и `requestProducts`: хвост requestProducts
+   (mergeUrlParams) пишет адрес через `window.history.pushState`, и
+   внешний pushState в процессе незавершённого перехода Next.js срезал
+   навигацию (URL дописывался параметрами таблицы продукции, страница
+   оставалась прежним чеком); после переноса все pushState завершаются до
+   старта `router.push`.
 4. `onSuccess` next-GET: `navigate` на `/mgmt/receipts/{$event.result.id}`
    с `condition {$event.result.id}` — адаптер
    `mgmt.receipt.next.response` (ключ `mgmt.receipt.next.response` в
