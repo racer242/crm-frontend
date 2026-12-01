@@ -37,36 +37,44 @@ vm.runInContext(nextAdapterSrc, nextCtx);
 const nextTransform = nextCtx.transform;
 
 const UUID = "0a1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d";
-check("next.response: голая строка UUID", nextTransform(UUID), { receipt_id: UUID });
-check("next.response: {receipt_id}", nextTransform({ receipt_id: UUID }), { receipt_id: UUID });
+const PROMO_UUID = "9f8e7d6c-5b4a-4938-8271-6a5b4c3d2e1f";
+check("next.response: голая строка UUID", nextTransform(UUID), { id: UUID });
+check("next.response: {id} — CRM id", nextTransform({ id: UUID }), { id: UUID });
 check(
-  "next.response: конверт {data: {receipt_id}}",
-  nextTransform({ success: true, data: { receipt_id: UUID } }),
-  { receipt_id: UUID },
+  "next.response: {id, receipt_id} → CRM id приоритет (п.1 after_receipt_moderation-1)",
+  nextTransform({ id: UUID, receipt_id: PROMO_UUID }),
+  { id: UUID },
+);
+check("next.response: {receipt_id} fallback", nextTransform({ receipt_id: UUID }), {
+  id: UUID,
+});
+check(
+  "next.response: конверт {data: {id}}",
+  nextTransform({ success: true, data: { id: UUID } }),
+  { id: UUID },
 );
 check("next.response: конверт {data: строка}", nextTransform({ data: UUID }), {
-  receipt_id: UUID,
+  id: UUID,
 });
-check("next.response: {id} алиас", nextTransform({ id: UUID }), { receipt_id: UUID });
 check(
-  "next.response: {receipt: {receipt_id}}",
-  nextTransform({ receipt: { receipt_id: UUID } }),
-  { receipt_id: UUID },
+  "next.response: {receipt: {id}}",
+  nextTransform({ receipt: { id: UUID } }),
+  { id: UUID },
 );
-check("next.response: пусто → \"\"", nextTransform({}), { receipt_id: "" });
-check("next.response: null → \"\"", nextTransform(null), { receipt_id: "" });
+check("next.response: пусто → \"\"", nextTransform({}), { id: "" });
+check("next.response: null → \"\"", nextTransform(null), { id: "" });
 check(
   "next.response: мусор (текст ошибки в 200) → \"\"",
-  nextTransform({ receipt_id: "Это последний чек в модерации" }),
-  { receipt_id: "" },
+  nextTransform({ id: "Это последний чек в модерации" }),
+  { id: "" },
 );
-check("next.response: число → \"\"", nextTransform({ receipt_id: 12345 }), {
-  receipt_id: "",
+check("next.response: число → \"\"", nextTransform({ id: 12345 }), {
+  id: "",
 });
 check(
   "next.response: UUID с пробелами обрезается",
   nextTransform("  " + UUID + "  "),
-  { receipt_id: UUID },
+  { id: UUID },
 );
 
 // ─────────────── 2. маршрут + реестр адаптеров ───────────────
@@ -127,10 +135,10 @@ const page = JSON.parse(
 check(
   "page: state.nextReceipt/goNextReceipt",
   {
-    receipt_id: page.state.nextReceipt && page.state.nextReceipt.receipt_id,
+    id: page.state.nextReceipt && page.state.nextReceipt.id,
     goNextReceipt: page.state.goNextReceipt,
   },
-  { receipt_id: "", goNextReceipt: false },
+  { id: "", goNextReceipt: false },
 );
 
 const save = page.shortcuts.saveReceipt;
@@ -168,8 +176,8 @@ check(
   },
   {
     type: "navigate",
-    url: "/mgmt/receipts/{$event.result.receipt_id}",
-    condition: { value: "{$event.result.receipt_id}" },
+    url: "/mgmt/receipts/{$event.result.id}",
+    condition: { value: "{$event.result.id}" },
   },
 );
 const nextToast = nextGet.params.onError[0];

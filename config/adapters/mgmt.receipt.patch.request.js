@@ -8,7 +8,7 @@
  *    retail_chain_id, moderation_status, decline_reason + **products** —
  *    накопитель переключений тумблера «Акционный» в таблице продукции
  *    (state.receiptData.productsChanged:
- *    {position_id: {position_id, gtin, is_promo}} — только переключённые
+ *    {position_id: {id, gtin, is_promo}} — только переключённые
  *    модератором позиции; пустой накопитель → ключ в тело не попадает);
  *    - is_promo: строго boolean (макросы из конфига могут прийти строкой
  *      "true"/"false");
@@ -31,12 +31,14 @@
  *    на бэке; фронт не чинит опечатки молча).
  *
  * Контракт PATCH api/receipts/{id} §5.4: products — опциональный массив
- * [{position_id, gtin, is_promo}] (обновление 01.12.26 по живой проверке:
- * бэкенд валидирует gtin — «products[0].gtin: Не указан GTIN позиции» —
- * идентификация позиции и по ID, и по gtin; gtin берётся из строки таблицы
- * в момент переключения тумблера, {#row.gtin}; пустой/неразрешённый gtin
- * ключ не включает). ID позиции в живых строках products приходит полем
- * position_id, item_id нет.
+ * [{id, gtin, is_promo}] (обновление 01.12.26 по живой проверке: бэкенд
+ * валидирует gtin — «products[0].gtin: Не указан GTIN позиции» — а поле
+ * идентификации позиции называется именно `id`, п.2
+ * .prompts/after_receipt_moderation-1.md; исторический `position_id`
+ * принимался адаптером на входе и нормализуется в `id`; gtin берётся из
+ * строки таблицы в момент переключения тумблера, {#row.gtin}; пустой/
+ * неразрешённый gtin ключ не включает). ID позиции в живых строках products
+ * приходит полем position_id, item_id нет.
  * @param {Object} data - Тело запроса из конфига (после разрешения макросов)
  * @returns {Object} Нормализованное тело запроса
  */
@@ -86,12 +88,15 @@ function transform(data) {
   }
 
   // products: накопитель тумблера «Акционный» приходит ОБЪЕКТОМ
-  // {position_id: {position_id, gtin, is_promo}} (state.receiptData.productsChanged —
-  // только переключённые модератором позиции; объект собирает onChange тумблера,
-  // обновление 01.12.26) → конвертируется в массив
-  // [{position_id, gtin, is_promo}]:
-  //  - идентификация позиции: position_id (ключ накопителя / поле значения)
-  //    И gtin из строки таблицы на момент переключения ({#row.gtin}) —
+  // {position_id: {id, gtin, is_promo}} (state.receiptData.productsChanged —
+  // только переключённые модератором позиции; объект собирает onChange
+  // тумблера, обновление 01.12.26) → конвертируется в массив
+  // [{id, gtin, is_promo}]:
+  //  - поле идентификации позиции на проводе — `id` (п.2
+  //    .prompts/after_receipt_moderation-1.md: API принимает «id», не
+  //    «position_id»); значение — ID позиции (ключ накопителя / поле
+  //    значения; исторический position_id в накопителе нормализуется);
+  //  - gtin из строки таблицы на момент переключения ({#row.gtin}) —
   //    бэкенд валидирует gtin («Не указан GTIN позиции»);
   //  - пустой/неразрешённый ({#row.…} при null в строке) gtin → ключ
   //    не включается;
@@ -105,13 +110,13 @@ function transform(data) {
   ) {
     out.products = Object.entries(out.products).map(([positionId, entry]) => {
       const stored = entry && typeof entry === "object" ? entry : {};
-      const item = { position_id: String(positionId) };
+      const item = { id: String(positionId) };
       if (
-        stored.position_id !== undefined &&
-        stored.position_id !== null &&
-        String(stored.position_id).trim() !== ""
+        stored.id !== undefined &&
+        stored.id !== null &&
+        String(stored.id).trim() !== ""
       ) {
-        item.position_id = String(stored.position_id).trim();
+        item.id = String(stored.id).trim();
       }
       if (
         stored.gtin !== undefined &&
@@ -135,16 +140,18 @@ function transform(data) {
   }
 
   const products = out.products
-    .filter(
-      (p) =>
+    .filter((p) => {
+      const id = p && typeof p === "object" ? p.id ?? p.position_id : undefined;
+      return (
         p &&
         typeof p === "object" &&
-        p.position_id !== undefined &&
-        p.position_id !== null &&
-        String(p.position_id).trim() !== "",
-    )
+        id !== undefined &&
+        id !== null &&
+        String(id).trim() !== ""
+      );
+    })
     .map((p) => {
-      const item = { position_id: String(p.position_id) };
+      const item = { id: String(p.id ?? p.position_id) };
       if (
         p.gtin !== undefined &&
         p.gtin !== null &&

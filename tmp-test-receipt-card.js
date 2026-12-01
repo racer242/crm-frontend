@@ -378,7 +378,7 @@ check(
 );
 
 check(
-  "mgmt.patch: products-нормализация массива сохранена (position_id)",
+  "mgmt.patch: products-нормализация массива (position_id → id, API принимает «id»)",
   patchRequest({
     moderation_status: "CHECKING",
     products: [
@@ -388,22 +388,22 @@ check(
   }),
   {
     moderation_status: "CHECKING",
-    products: [{ position_id: "103527", is_promo: true }],
+    products: [{ id: "103527", is_promo: true }],
   },
 );
 
 check(
-  "mgmt.patch: массив с gtin сохраняет gtin (бэкенд валидирует gtin позиции)",
+  "mgmt.patch: массив с id+gtin сохраняет gtin (бэкенд валидирует gtin позиции)",
   patchRequest({
     moderation_status: "CHECKING",
     products: [
-      { position_id: "103527", gtin: "4607001775058", is_promo: "true" },
+      { id: "103527", gtin: "4607001775058", is_promo: "true" },
     ],
   }),
   {
     moderation_status: "CHECKING",
     products: [
-      { position_id: "103527", gtin: "4607001775058", is_promo: true },
+      { id: "103527", gtin: "4607001775058", is_promo: true },
     ],
   },
 );
@@ -503,21 +503,21 @@ check(
 );
 
 check(
-  "mgmt.patch: products-накопитель ({position_id: {position_id, gtin, is_promo}}) → массив §5.4 (gtin обязателен на бэке)",
+  "mgmt.patch: products-накопитель ({position_id: {id, gtin, is_promo}}) → массив [{id, gtin, is_promo}] (gtin обязателен на бэке)",
   patchRequest({
     moderation_status: "CHECKING",
     products: {
-      103527: { position_id: "103527", gtin: "4607001775058", is_promo: true },
-      103528: { position_id: "103528", gtin: "4600999999999", is_promo: "false" },
-      103529: { position_id: "103529", gtin: "", is_promo: false },
+      103527: { id: "103527", gtin: "4607001775058", is_promo: true },
+      103528: { id: "103528", gtin: "4600999999999", is_promo: "false" },
+      103529: { id: "103529", gtin: "", is_promo: false },
     },
   }),
   {
     moderation_status: "CHECKING",
     products: [
-      { position_id: "103527", gtin: "4607001775058", is_promo: true },
-      { position_id: "103528", gtin: "4600999999999", is_promo: false },
-      { position_id: "103529", is_promo: false },
+      { id: "103527", gtin: "4607001775058", is_promo: true },
+      { id: "103528", gtin: "4600999999999", is_promo: false },
+      { id: "103529", is_promo: false },
     ],
   },
 );
@@ -527,15 +527,15 @@ check(
   patchRequest({
     moderation_status: "CHECKING",
     products: {
-      103527: { position_id: "103527", gtin: "{#row.gtin}", is_promo: true },
+      103527: { id: "103527", gtin: "{#row.gtin}", is_promo: true },
       103528: true,
     },
   }),
   {
     moderation_status: "CHECKING",
     products: [
-      { position_id: "103527", is_promo: true },
-      { position_id: "103528", is_promo: true },
+      { id: "103527", is_promo: true },
+      { id: "103528", is_promo: true },
     ],
   },
 );
@@ -607,7 +607,7 @@ check(
     inline: "true",
     targetMap: "state.receiptData.productsChanged.{#row.position_id}",
     storedValue: {
-      position_id: "{#row.position_id}",
+      id: "{#row.position_id}",
       gtin: "{#row.gtin}",
       is_promo: "{$event.value}",
     },
@@ -853,6 +853,63 @@ const ts = require("typescript");
     [copied.a !== plain.a, copied.a.b, plain.a.b],
     [true, 1, 1],
   );
+
+  // fiber-подобный циклический граф классов (React internals): инстансы
+  // классов остаются по ссылке БЕЗ рекурсии — иначе «Maximum call stack
+  // size exceeded» на saveReceipt (событие кнопки в data products-GET)
+  class FakeFiber {
+    constructor(tag) {
+      this.child = null;
+      this.return = null;
+      this.alternate = null;
+      this.tag = tag;
+    }
+  }
+  class FakeSyntheticEvent {
+    constructor(fiber) {
+      this._targetInst = fiber;
+      this.type = "click";
+      this.preventDefault = () => {};
+    }
+  }
+  const fiberA = new FakeFiber(3);
+  const fiberB = new FakeFiber(3);
+  fiberA.child = fiberB;
+  fiberB.return = fiberA;
+  fiberA.alternate = fiberB;
+  fiberB.alternate = fiberA;
+  const synthetic = new FakeSyntheticEvent(fiberA);
+  let fiberThrew = null;
+  let fiberFormatted = null;
+  try {
+    fiberFormatted = engine.applyFormat(synthetic, objectRules);
+  } catch (e) {
+    fiberThrew = e.message;
+  }
+  check(
+    "engine: cloneSafe не рекурсирует в инстансы классов (fiber-циклы) — по ссылке",
+    [fiberThrew, fiberFormatted === synthetic, fiberFormatted.type],
+    [null, true, "click"],
+  );
+
+  // циклический plain-объект: WeakSet-защита не даёт уйти в бесконечность
+  const cyclic = { name: "x" };
+  cyclic.self = cyclic;
+  let cyclicThrew = null;
+  let cyclicFormatted = null;
+  try {
+    cyclicFormatted = engine.applyFormat(cyclic, [
+      { prop: "name", type: "RemoveProps", params: { props: ["zzz"] } },
+    ]);
+  } catch (e) {
+    cyclicThrew = e.message;
+  }
+  check(
+    "engine: циклический plain-объект не валит клонирование (WeakSet)",
+    [cyclicThrew, cyclicFormatted && cyclicFormatted.name],
+    [null, "x"],
+  );
+
   try {
     fs.rmSync(tmp, { recursive: true, force: true });
   } catch (e) {

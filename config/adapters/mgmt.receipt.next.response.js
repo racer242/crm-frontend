@@ -5,21 +5,23 @@
  * from the management channel base_api_url of the current campaign,
  * task 3 of .prompts/receipt-moderation-cor.md).
  *
- * The page needs ONE thing — the id of the next receipt to navigate to:
- *   /mgmt/receipts/{receipt_id}.
- * The backend answers with an ERROR when there is no next receipt in the
- * queue (the page shows its message in a toast via sendRequest onError), so
- * a successful payload always carries an id. The shape is normalized
- * defensively — the exact envelope is not fixed by the spec:
+ * The page needs ONE thing — the CRM id of the next receipt to navigate to:
+ *   /mgmt/receipts/{id}.
+ * ОБНОВЛЕНИЕ 01.12.26 (живая проверка, п.1
+ * .prompts/after_receipt_moderation-1.md): бэкенд отдаёт CRM-идентификатор
+ * чека полем `id`, а `receipt_id` — это ID чека промо-инстанса (navigate по
+ * нему ведёт на чужой маршрут). Приоритет кандидатов: `id` → `receipt_id` →
+ * `receipt.id` (fallback defensive — при обоих полях выбирается CRM `id`).
+ * Форма нормализуется defensively — точная обёртка спекой не зафиксирована:
  *   - a bare UUID string;
- *   - { receipt_id: "…" };
- *   - { data: { receipt_id: "…" } } / { data: "…" } (envelope);
+ *   - { id: "…" };
+ *   - { data: { id: "…" } } / { data: "…" } (envelope);
  *   - { success, data } wrappers.
- * No id found → { receipt_id: "" } (the navigate command is guarded by a
- * truthy condition, so an empty id can never navigate to the list page).
+ * No id found → { id: "" } (the navigate command is guarded by a truthy
+ * condition, so an empty id can never navigate to the list page).
  *
  * @param {Object|string} source - Raw response of the backend
- * @returns {Object} { receipt_id: string }
+ * @returns {Object} { id: string }
  */
 function transform(source) {
   let data = source;
@@ -34,23 +36,23 @@ function transform(source) {
     data = data.data;
   }
 
-  let receiptId = "";
+  let id = "";
   if (typeof data === "string") {
-    receiptId = data.trim();
+    id = data.trim();
   } else if (data && typeof data === "object") {
     const candidate =
-      data.receipt_id ??
       data.id ??
-      (data.receipt && data.receipt.receipt_id) ??
+      data.receipt_id ??
+      (data.receipt && data.receipt.id) ??
       "";
-    receiptId = String(candidate ?? "").trim();
+    id = String(candidate ?? "").trim();
   }
 
   // The manage id is a UUID — keep only dashed-hex shapes, everything else
   // (error texts leaked into 200 responses, numbers, garbage) → ""
-  if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(receiptId)) {
-    receiptId = "";
+  if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id)) {
+    id = "";
   }
 
-  return { receipt_id: receiptId };
+  return { id };
 }

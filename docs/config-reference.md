@@ -583,7 +583,9 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 `btnApplyAndNext` («Применить и перейти к следующему», стоит перед `btnApply`)
 — одним нажатием сохраняется решение и открывается следующий чек очереди:
 
-1. `state`: `nextReceipt: {receipt_id: ""}` и флаг `goNextReceipt: false`.
+1. `state`: `nextReceipt: {id: ""}` (обновление 01.12.26: переименование с
+   `{receipt_id: ""}` — бэкенд отдаёт CRM-идентификатор полем `id`) и флаг
+   `goNextReceipt: false`.
 2. `onClick` кнопки: `setProperty goNextReceipt=true` → строка-шорткат
    `saveReceipt` → `setProperty goNextReceipt=false` (сброс выполняется
    всегда — даже после navigate цепочка прерывается переходом).
@@ -603,11 +605,15 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    undefined». Маршрут `mgmt/receipts/[receipt_id]/next/[status]`
    (`api-routes.json`, `channel: "management"`): `{camp_id}` в пути v2
    даёт `base_api_url` канала кампании, правки движка не нужны.
-4. `onSuccess` next-GET: `navigate` на `/mgmt/receipts/{$event.result.receipt_id}`
-   с `condition {$event.result.receipt_id}` — адаптер
+4. `onSuccess` next-GET: `navigate` на `/mgmt/receipts/{$event.result.id}`
+   с `condition {$event.result.id}` — адаптер
    `mgmt.receipt.next.response` (ключ `mgmt.receipt.next.response` в
    `adapters.json`) нормализует любую форму ответа (голая строка UUID /
-   `{receipt_id}` / `{id}` / конверт `{data: …}`) в `{receipt_id}`, а
+   `{id}` / `{receipt_id}` / конверт `{data: …}`) в `{id}`: бэкенд отдаёт
+   CRM-идентификатор чека полем `id`, а `receipt_id` — это ID чека
+   промо-инстанса (обновление 01.12.26, п.1
+   .prompts/after_receipt_moderation-1.md — navigate по нему вёл на чужой
+   маршрут; приоритет кандидатов `id` → `receipt_id` → `receipt.id`), а
    пустоту, числа и тексты ошибок, протёкшие в 200-ответ, — в `""`, поэтому
    navigate при пустом id невозможен. `onError` — тост
    `{$event.error.message}`: ошибка эндпоинта означает «нет следующего
@@ -721,8 +727,8 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    обрабатывается) и `state.products.value.{#row._index}.is_promo` ←
    `event.value` (мгновенное отображение без перезагрузки списка).
    Обновление 01.12.26: накопитель `productsChanged` хранит для каждой
-   переключённой позиции объект `{position_id, gtin, is_promo}` — тумблер
-   пишет `value: {position_id: "{#row.position_id}", gtin: "{#row.gtin}",
+   переключённой позиции объект `{id, gtin, is_promo}` — тумблер
+   пишет `value: {id: "{#row.position_id}", gtin: "{#row.gtin}",
    is_promo: "{$event.value}"}` (gtin берётся из строки таблицы на момент
    переключения: живой бэкенд валидирует gtin каждой позиции —
    «products[0].gtin: Не указан GTIN позиции»; пустой/неразрешённый gtin
@@ -735,7 +741,10 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    штатный PATCH `saveReceipt`, в `data` добавлен
    `"products": "{$state.receiptData.productsChanged}"`; адаптер
    `mgmt.receipt.patch.request` конвертирует map → массив
-   `[{position_id, gtin, is_promo: boolean}]` (строки с пустым position_id
+   `[{id, gtin, is_promo: boolean}]` — поле идентификации позиции на проводе
+   называется `id`, не `position_id` (обновление 01.12.26, п.2
+   .prompts/after_receipt_moderation-1.md; исторический position_id на
+   входе нормализуется в `id`; строки с пустым id
    отбрасываются; пустой/отсутствующий накопитель — ключ `products` в
    тело не попадает). Панели сохраняются раздельно (01.12.26):
    `saveReceipt` шлёт только панель «Модерация» (retail_chain_id,

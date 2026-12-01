@@ -452,6 +452,30 @@ purchase_time, total_amount, fiscal_data (пустые поля нормализ
 FormatEngine); `tmp-test-receipt-next.js` переведён на next/CHECKING;
 все 18 рабочих стендов и `tsc --noEmit` зелёные.
 
+Правки по живой проверке 01.12.26 №2 (`.prompts/after_receipt_moderation-1.md`).
+(1) «Применить и перейти к следующему» ведёт на CRM-идентификатор чека:
+бэкенд отвечает полем `id` (CRM), а `receipt_id` — это ID чека
+промо-инстанса; адаптер `mgmt.receipt.next.response` теперь выбирает
+`id` → `receipt_id` → `receipt.id` и возвращает `{id}`; state —
+`nextReceipt: {id: ""}`, navigate — `/mgmt/receipts/{$event.result.id}`.
+(2) products в PATCH — поле идентификации позиции называется `id` (не
+`position_id`, API принимает «id»): тумблер кладёт в накопитель
+`{id, gtin, is_promo}`, адаптер шлёт `[{id, gtin, is_promo}]`
+(исторический `position_id` на входе нормализуется в `id`). (3) «Maximum
+call stack size exceeded» при сохранении панели «Модерация»: первая версия
+`cloneSafe` рекурсивно копировала и инстансы классов — onSuccess-команды
+sendRequest получают ИСХОДНЫЙ event кнопки (`{...extraSources, result}` в
+`CommandExecutor.executeSendRequest`), `requestProducts` кладёт его в data
+products-GET (`"event": "{$event}"`), а React-синтетическое событие тянет
+за собой циклический fiber-граф (child↔return, alternate↔alternate) —
+бесконечная рекурсия клонирования падала в catch sendRequest и показывалась
+как ошибка сохранения (PATCH при этом уже уходил). Теперь cloneSafe глубоко
+копирует ТОЛЬКО plain-объекты/массивы (WeakSet с бэктрекингом от циклов),
+инстансы классов остаются по ссылке без рекурсии, `removeProps` на
+инстансах не мутирует оригинал. Стенды дополнены: fiber-цикл +
+циклический plain-объект (cloneSafe), приоритет `id` над `receipt_id`
+(next-адаптер), products `[{id, gtin, is_promo}]`; `tsc --noEmit` зелёный.
+
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на
 уровне таблицы — поддерево уходит в DataTable raw, `{#row.*}` подставляет

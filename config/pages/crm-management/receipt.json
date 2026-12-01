@@ -97,7 +97,7 @@
     "sentSuccessfully": false,
     "autoChecked": false,
     "nextReceipt": {
-      "receipt_id": ""
+      "id": ""
     },
     "goNextReceipt": false
   },
@@ -315,9 +315,9 @@
                       {
                         "type": "navigate",
                         "params": {
-                          "url": "/mgmt/receipts/{$event.result.receipt_id}",
+                          "url": "/mgmt/receipts/{$event.result.id}",
                           "condition": {
-                            "value": "{$event.result.receipt_id}"
+                            "value": "{$event.result.id}"
                           }
                         }
                       }
@@ -954,7 +954,7 @@
                                       "params": {
                                         "target": "state.receiptData.productsChanged.{#row.position_id}",
                                         "value": {
-                                          "position_id": "{#row.position_id}",
+                                          "id": "{#row.position_id}",
                                           "gtin": "{#row.gtin}",
                                           "is_promo": "{$event.value}"
                                         }

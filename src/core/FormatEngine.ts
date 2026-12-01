@@ -312,25 +312,40 @@ export class FormatEngine {
 
   /**
    * Безопасное «клонирование» значения для правил форматирования.
-   * Рекурсивно копируются только plain-объекты и массивы (для JSON-данных
-   * эквивалентно structuredClone); НЕ-plain значения (инстансы классов:
-   * DOM/React/PrimeReact-события, PointerEvent и т.п.) копируются в plain
-   * объект по own-свойствам, а их неплоские поля остаются по ссылке —
-   * structuredClone на таких значениях бросает DataCloneError
-   * («PointerEvent object could not be cloned»: события таблицы попадают
-   * в data запросов списков и форматируются правилами list-request-format,
-   * обновление 01.12.26). Date копируется как Date.
+   * Глубоко копируются ТОЛЬКО plain-объекты и массивы (для JSON-данных
+   * эквивалентно structuredClone) с защитой от циклов (WeakSet с
+   * бэктрекингом); инстансы классов (React-синтетические события, fiber-узлы,
+   * DOM-элементы, PointerEvent и т.п.) остаются ПО ССЫЛКЕ без рекурсии:
+   * (а) structuredClone на них бросает DataCloneError («PointerEvent object
+   * could not be cloned»), (б) их внутренние графы цикличны и огромны —
+   * клонирование fiber-дерева (child↔return/alternate) уходит в
+   * «Maximum call stack size exceeded». События попадают в data запросов
+   * списков («event»: «{$event}», onSuccess-команды получают исходный event)
+   * и форматируются правилами list-request-format — обновления 01.12.26.
+   * Date копируется как Date.
    */
-  private cloneSafe<T>(value: T): T {
+  private cloneSafe<T>(value: T, seen: WeakSet<object> = new WeakSet()): T {
     if (value === null || typeof value !== "object") return value;
     if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
     if (Array.isArray(value)) {
-      return value.map((item) => this.cloneSafe(item)) as unknown as T;
+      if (seen.has(value)) return value;
+      seen.add(value);
+      const copy = value.map((item) => this.cloneSafe(item, seen));
+      seen.delete(value);
+      return copy as unknown as T;
     }
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      // Инстанс класса — по ссылке, без рекурсии (см. комментарий выше)
+      return value;
+    }
+    if (seen.has(value)) return value;
+    seen.add(value);
     const result: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as object)) {
-      result[key] = this.cloneSafe(item);
+      result[key] = this.cloneSafe(item, seen);
     }
+    seen.delete(value);
     return result as unknown as T;
   }
 
@@ -351,6 +366,14 @@ export class FormatEngine {
     // Массив → применить ко всем элементам
     if (Array.isArray(value)) {
       return value.map((item) => this.removeProps(item, props));
+    }
+
+    // Инстанс класса → по ссылке без мутаций: собственные графы таких
+    // объектов цикличны/чужие (fiber, DOM), свойства не удаляем, чтобы
+    // не трогать оригинал
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
     }
 
     // Объект → удалить перечисленные свойства
