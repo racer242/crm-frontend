@@ -483,7 +483,7 @@ check(
 const productsMgmt = loadPlain("config/adapters/mgmt.receipt-products.response.js");
 
 check(
-  "mgmt.products.response: _index по позиции страницы, is_promo строго boolean",
+  "mgmt.products.response: _index по позиции страницы, is_promo строго boolean, _rowId = row.id (без row.id — фолбэк position_id)",
   productsMgmt({
     columns: [],
     rows: [
@@ -491,23 +491,25 @@ check(
       { id: "103528", values: { position_id: 103528, gtin: "4607001775058", product_name: "MONARCH", is_promo: false } },
       { id: "103529", values: { position_id: 103529, product_name: "Сыр", is_promo: "false" } },
       { id: "103530", values: { position_id: 103530, product_name: "Сок" } },
+      { values: { position_id: 103531, product_name: "Чай", is_promo: false } },
     ],
-    meta: { total_count: 4, first: 0, limit: 10 },
+    meta: { total_count: 5, first: 0, limit: 10 },
   }).value.map((r) => [r._index, r._rowId, r.is_promo, r.is_promo_icon]),
   [
     [0, "pos-103527", true, undefined],
     [1, "103528", false, undefined],
     [2, "103529", false, undefined],
     [3, "103530", false, undefined],
+    [4, "103531", false, undefined],
   ],
 );
 
 check(
-  "mgmt.patch: products-накопитель ({position_id: {id, gtin, is_promo}}) → массив [{id, gtin, is_promo}] (gtin обязателен на бэке)",
+  "mgmt.patch: products-накопитель ({position_id: {id=pos-…, gtin, is_promo}}) → массив [{id, gtin, is_promo}] (провод-id = API-id строки)",
   patchRequest({
     moderation_status: "CHECKING",
     products: {
-      103527: { id: "103527", gtin: "4607001775058", is_promo: true },
+      103527: { id: "pos-103527", gtin: "4607001775058", is_promo: true },
       103528: { id: "103528", gtin: "4600999999999", is_promo: "false" },
       103529: { id: "103529", gtin: "", is_promo: false },
     },
@@ -515,7 +517,7 @@ check(
   {
     moderation_status: "CHECKING",
     products: [
-      { id: "103527", gtin: "4607001775058", is_promo: true },
+      { id: "pos-103527", gtin: "4607001775058", is_promo: true },
       { id: "103528", gtin: "4600999999999", is_promo: false },
       { id: "103529", is_promo: false },
     ],
@@ -523,11 +525,12 @@ check(
 );
 
 check(
-  "mgmt.patch: неразрешённый {#row.gtin} → gtin не включается; boolean-значение толерантно",
+  "mgmt.patch: неразрешённые {#row.gtin}/{#row._rowId} отфильтрованы (gtin не включается, id → ключ накопителя); boolean-значение толерантно",
   patchRequest({
     moderation_status: "CHECKING",
     products: {
       103527: { id: "103527", gtin: "{#row.gtin}", is_promo: true },
+      103530: { id: "{#row._rowId}", gtin: "{#row.gtin}", is_promo: false },
       103528: true,
     },
   }),
@@ -536,6 +539,7 @@ check(
     products: [
       { id: "103527", is_promo: true },
       { id: "103528", is_promo: true },
+      { id: "103530", is_promo: false },
     ],
   },
 );
@@ -580,7 +584,7 @@ function findInTree(node, id) {
 }
 
 check(
-  "page: колонка is_promo — InputSwitch по центру ячейки (visibleRow position_id, биндинг строки, накопитель {position_id, gtin, is_promo})",
+  "page: колонка is_promo — InputSwitch по центру ячейки (visibleRow position_id, биндинг строки, накопитель {ключ=position_id, id=_rowId, gtin, is_promo})",
   (() => {
     const sw = findInTree(cardPage, "promoSwitch");
     if (!sw) return null;
@@ -607,7 +611,7 @@ check(
     inline: "true",
     targetMap: "state.receiptData.productsChanged.{#row.position_id}",
     storedValue: {
-      id: "{#row.position_id}",
+      id: "{#row._rowId}",
       gtin: "{#row.gtin}",
       is_promo: "{$event.value}",
     },

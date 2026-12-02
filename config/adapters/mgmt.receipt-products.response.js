@@ -60,7 +60,16 @@ function transform(data) {
       String(values.is_promo ?? "").toLowerCase() === "true";
     return {
       ...values,
-      ...(row.id && { _rowId: row.id }),
+      // Настоящий API-id строки (формат "pos-NNN") — поле id в PATCH
+      // /receipts/[id] (тумблер «Акционный» кладёт его в накопитель
+      // productsChanged как {#row._rowId}, обновление 02.12.26). Если
+      // бэкенд не прислал row.id — фолбэк на position_id из values
+      // (числовая строка), чтобы провод-id оставался хотя бы прежним.
+      ...(row.id
+        ? { _rowId: row.id }
+        : hasText(values.position_id)
+          ? { _rowId: String(values.position_id) }
+          : {}),
       // Позиция строки в текущей странице — адрес тумблера «Акционный»:
       // чтение @state.products.value.{_index}.is_promo и запись обратно
       // (setProperty state.products.value.{_index}.is_promo) обновляют

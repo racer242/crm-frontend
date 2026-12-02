@@ -34,11 +34,14 @@
  * [{id, gtin, is_promo}] (обновление 01.12.26 по живой проверке: бэкенд
  * валидирует gtin — «products[0].gtin: Не указан GTIN позиции» — а поле
  * идентификации позиции называется именно `id`, п.2
- * .prompts/after_receipt_moderation-1.md; исторический `position_id`
- * принимался адаптером на входе и нормализуется в `id`; gtin берётся из
- * строки таблицы в момент переключения тумблера, {#row.gtin}; пустой/
- * неразрешённый gtin ключ не включает). ID позиции в живых строках products
- * приходит полем position_id, item_id нет.
+ * .prompts/after_receipt_moderation-1.md). Значение id — id строки
+ * products-GET (row.id, формат "pos-NNN": тумблер кладёт {#row._rowId} в
+ * накопитель, обновление 02.12.26 — раньше уходил числовой position_id,
+ * бэк такой id не сопоставлял); исторические формы (числовой position_id в
+ * stored.id или в ключе накопителя) нормализуются как есть; пустое/
+ * неразрешённое ({#row.…}) значение stored.id → fallback на ключ
+ * накопителя. gtin берётся из строки таблицы в момент переключения тумблера
+ * ({#row.gtin}); пустой/неразрешённый gtin ключ не включает.
  * @param {Object} data - Тело запроса из конфига (после разрешения макросов)
  * @returns {Object} Нормализованное тело запроса
  */
@@ -94,8 +97,11 @@ function transform(data) {
   // [{id, gtin, is_promo}]:
   //  - поле идентификации позиции на проводе — `id` (п.2
   //    .prompts/after_receipt_moderation-1.md: API принимает «id», не
-  //    «position_id»); значение — ID позиции (ключ накопителя / поле
-  //    значения; исторический position_id в накопителе нормализуется);
+  //    «position_id»); значение — id строки products-GET (row.id,
+  //    формат "pos-NNN", тумблер кладёт {#row._rowId}, обновление
+  //    02.12.26); пустое/неразрешённое ({#row.…}) значение → fallback
+  //    на ключ накопителя (position_id) — позиция хотя бы
+  //    идентифицируется, как до обновления;
   //  - gtin из строки таблицы на момент переключения ({#row.gtin}) —
   //    бэкенд валидирует gtin («Не указан GTIN позиции»);
   //  - пустой/неразрешённый ({#row.…} при null в строке) gtin → ключ
@@ -114,7 +120,8 @@ function transform(data) {
       if (
         stored.id !== undefined &&
         stored.id !== null &&
-        String(stored.id).trim() !== ""
+        String(stored.id).trim() !== "" &&
+        !String(stored.id).includes("{#")
       ) {
         item.id = String(stored.id).trim();
       }

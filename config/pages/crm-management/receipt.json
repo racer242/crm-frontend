@@ -925,7 +925,7 @@
                                       "params": {
                                         "target": "state.receiptData.productsChanged.{#row.position_id}",
                                         "value": {
-                                          "id": "{#row.position_id}",
+                                          "id": "{#row._rowId}",
                                           "gtin": "{#row.gtin}",
                                           "is_promo": "{$event.value}"
                                         }
