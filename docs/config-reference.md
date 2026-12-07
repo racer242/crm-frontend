@@ -718,8 +718,12 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    со скроллом — `value: @state.receiptExtra.photos`, `numVisible: 5`,
    `circular`, стрелки `showItemNavigators`; item-шаблон — Image с
    `preview` (клик открывает полноэкранный просмотр), высота фото
-   `itemStyle.height: 55vh` и миниатюр `thumbStyle.height: 9vh` при
-   `width: auto` — размер ведёт высота, пропорции сохраняются.
+   `itemStyle.height: 55vh` и миниатюр `thumbStyle.height: 6vh` при
+   `width: auto` — размер ведёт высота, пропорции сохраняются; фон всей
+   области галереи — `--surface-200` (`style` на корне), фон панели
+   миниатюр — `--surface-400` (PrimeReact PassThrough:
+   `pt.thumbnailContainer.style`, поджат padding) — оба задаются
+   в конфиге компонента, не глобально.
    item/thumbnail-шаблоны Galleria — функции, в JSON их не записать:
    `renderGalleria` (ContainerComponents.tsx) строит их из `srcField`/
    `altField`/`itemStyle`/`thumbStyle`, остальные пропсы пробрасывает

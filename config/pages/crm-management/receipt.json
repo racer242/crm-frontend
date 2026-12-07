@@ -2241,8 +2241,19 @@
                                           "width": "auto"
                                         },
                                         "thumbStyle": {
-                                          "height": "9vh",
+                                          "height": "6vh",
                                           "width": "auto"
+                                        },
+                                        "style": {
+                                          "background": "var(--surface-200)"
+                                        },
+                                        "pt": {
+                                          "thumbnailContainer": {
+                                            "style": {
+                                              "background": "var(--surface-400)",
+                                              "padding": "0.25rem 0"
+                                            }
+                                          }
                                         }
                                       }
                                     }
