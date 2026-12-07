@@ -689,7 +689,11 @@ check(
     dataKeys: ["purchase_date", "purchase_time", "total_amount", "fiscal_data"],
     method: "PATCH",
     fiscalData: ["fiscal_number", "fiscal_document_number", "fiscal_sign"],
-    onSuccessFlags: ["state.saving", "state.sentSuccessfully"],
+    onSuccessFlags: [
+      "state.saving",
+      "state.sentSuccessfully",
+      "state.fiscalEditDialogVisible",
+    ],
     buttonShortcut: "saveFiscal",
   },
 );
@@ -1026,6 +1030,107 @@ check(
     value: "@state.receiptExtra.photos",
     showHeaders: false,
   },
+);
+
+// ─── Правки №7: попап «Редактировать фискальные данные» ───
+const fiscalDialog = findInTree(cardPage, "fiscalEditDialog");
+const dialogForm = findInTree(cardPage, "fiscalEditDialogForm");
+const dialogPhotos = findInTree(cardPage, "dialogPhotosTable");
+const dialogCancel = findInTree(cardPage, "dialogFiscalCancelButton");
+const dialogApply = findInTree(cardPage, "dialogFiscalApplyButton");
+const moderationDialogBtn = findInTree(cardPage, "btnFiscalEditDialog");
+
+check(
+  "state: fiscalEditDialogVisible по умолчанию false",
+  cardPage.state.fiscalEditDialogVisible,
+  false,
+);
+
+check(
+  "page: кнопка внизу панели «Модерация» открывает попап фискальных данных",
+  moderationDialogBtn && {
+    label: moderationDialogBtn.props.label,
+    target: moderationDialogBtn.events[0].commands[0].params.target,
+    value: moderationDialogBtn.events[0].commands[0].params.value,
+  },
+  {
+    label: "Редактировать фискальные данные",
+    target: "state.fiscalEditDialogVisible",
+    value: true,
+  },
+);
+
+check(
+  "page: попап фискальных данных — Dialog на всё окно, onHide закрывает",
+  fiscalDialog && {
+    componentType: fiscalDialog.componentType,
+    visible: fiscalDialog.props.visible,
+    modal: fiscalDialog.props.modal,
+    width: fiscalDialog.props.style.width,
+    onHideTarget: fiscalDialog.events[0].commands[0].params.target,
+    onHideValue: fiscalDialog.events[0].commands[0].params.value,
+  },
+  {
+    componentType: "Dialog",
+    visible: "@state.fiscalEditDialogVisible",
+    modal: true,
+    width: "95vw",
+    onHideTarget: "state.fiscalEditDialogVisible",
+    onHideValue: false,
+  },
+);
+
+check(
+  "page: попап — форма слева (6 полей receiptData) / фото справа / футер Отменить+Применить",
+  fiscalDialog && {
+    layout: fiscalDialog.props.components[0].className,
+    formCols: dialogForm.className,
+    formFields: dialogForm.props.components.map((c) => c.props.components[0].id),
+    photoValue: dialogPhotos.props.value,
+    photoCols: dialogPhotos.props.columns,
+    photoSrc: dialogPhotos.props.customColumns[0].body[0].props.src,
+    photoMaxHeight: dialogPhotos.props.style.maxHeight,
+    cancelTarget: dialogCancel.events[0].commands[0].params.target,
+    cancelValue: dialogCancel.events[0].commands[0].params.value,
+    applyShortcut: dialogApply.events[0].commands[0],
+    applyLoading: dialogApply.props.loading,
+  },
+  {
+    layout: "w-full grid",
+    formCols: "col-12 lg:col-5",
+    formFields: [
+      "dialogFiscalPurchaseDateInput",
+      "dialogFiscalPurchaseTimeInput",
+      "dialogFiscalTotalAmountInput",
+      "dialogFiscalFnInput",
+      "dialogFiscalFdInput",
+      "dialogFiscalFpInput",
+    ],
+    photoValue: "@state.receiptExtra.photos",
+    photoCols: [{ field: "photo" }],
+    photoSrc: "{#row.url}",
+    photoMaxHeight: "72vh",
+    cancelTarget: "state.fiscalEditDialogVisible",
+    cancelValue: false,
+    applyShortcut: "saveFiscal",
+    applyLoading: "@state.saving",
+  },
+);
+
+check(
+  "page: saveFiscal.onSuccess закрывает попап (третий setProperty)",
+  (() => {
+    const seq = cardPage.shortcuts.saveFiscal.params.commands;
+    const send = seq.find((c) => c.type === "sendRequest");
+    const onSuccess = send.params.onSuccess;
+    const last = onSuccess[onSuccess.length - 1];
+    return {
+      len: onSuccess.length,
+      target: last.params.target,
+      value: last.params.value,
+    };
+  })(),
+  { len: 3, target: "state.fiscalEditDialogVisible", value: false },
 );
 
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);

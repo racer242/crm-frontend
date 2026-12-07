@@ -705,6 +705,23 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    точка) — новых адаптеров и шорткатов не потребовалось. Панель
    `chanceRafflePanel` («Шанс и розыгрыш») из правой колонки удалена
    (raffle-поля уходят вместе с ней).
+   **Попап фискальных данных (обновление 02.12.26, правки №7):** внизу
+   панели «Модерация» кнопка `btnFiscalEditDialog` («Редактировать
+   фискальные данные») ставит `state.fiscalEditDialogVisible = true`;
+   диалог `fiscalEditDialog` (componentType `Dialog`, уровень страницы после
+   `rawJsonPanel`): `visible` из state, `modal`, `width: 95vw`,
+   `events.onHide` → закрытие (крестик/ESC/клик мимо). Внутри — grid-разметка:
+   слева `col-12 lg:col-5` форма из шести LabelledGroup-полей (копия
+   панельной, те же биндинги `state.receiptData.*` с `onChange → setProperty`
+   — панель и попап пишут одно состояние и всегда синхронны), справа
+   `col-12 lg:col-7` таблица `dialogPhotosTable` — все фото чека крупно
+   (Image `{#row.url}`, `preview`, явная колонка `photo` против
+   авто-колонок, прокрутка `maxHeight: 72vh`); футер — «Отменить»
+   (`setProperty visible=false`) и «Применить» (`saveFiscal` + тост успеха
+   по `{$state.sentSuccessfully}`, `loading: @state.saving`). Закрытие при
+   успехе — `setProperty state.fiscalEditDialogVisible = false` в
+   `saveFiscal.onSuccess` (при ошибке попап остаётся открытым; для
+   панельной кнопки — no-op).
 4. **Перегруппировка левой части (обновление 27.11.26).** Плоский стек
    внутри `receiptDetailsBlock` заменён на вертикальный `LayoutGroup`
    `leftColumnLayout` (`className: "flex flex-column gap-3"`) из панелей

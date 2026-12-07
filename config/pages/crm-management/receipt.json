@@ -95,6 +95,7 @@
     "saving": false,
     "saved": false,
     "sentSuccessfully": false,
+    "fiscalEditDialogVisible": false,
     "autoChecked": false,
     "nextReceipt": {
       "id": ""
@@ -403,6 +404,13 @@
                   "params": {
                     "target": "state.sentSuccessfully",
                     "value": true
+                  }
+                },
+                {
+                  "type": "setProperty",
+                  "params": {
+                    "target": "state.fiscalEditDialogVisible",
+                    "value": false
                   }
                 }
               ],
@@ -1639,6 +1647,32 @@
                               ]
                             }
                           ]
+                        },
+                        {
+                          "id": "btnFiscalEditDialog",
+                          "type": "component",
+                          "componentType": "Button",
+                          "className": "w-full",
+                          "props": {
+                            "label": "Редактировать фискальные данные",
+                            "icon": "pi pi-pencil",
+                            "severity": "secondary",
+                            "outlined": true
+                          },
+                          "events": [
+                            {
+                              "type": "onClick",
+                              "commands": [
+                                {
+                                  "type": "setProperty",
+                                  "params": {
+                                    "target": "state.fiscalEditDialogVisible",
+                                    "value": true
+                                  }
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }
@@ -2186,6 +2220,392 @@
                         }
                       ]
                     }
+                  },
+                  {
+                    "id": "fiscalEditDialog",
+                    "type": "component",
+                    "componentType": "Dialog",
+                    "props": {
+                      "header": "Редактировать фискальные данные",
+                      "visible": "@state.fiscalEditDialogVisible",
+                      "modal": true,
+                      "closable": true,
+                      "draggable": false,
+                      "resizable": false,
+                      "style": {
+                        "width": "95vw"
+                      },
+                      "components": [
+                        {
+                          "id": "fiscalEditDialogLayout",
+                          "type": "component",
+                          "componentType": "LayoutGroup",
+                          "className": "w-full grid",
+                          "props": {
+                            "components": [
+                              {
+                                "id": "fiscalEditDialogForm",
+                                "type": "component",
+                                "componentType": "LayoutGroup",
+                                "className": "col-12 lg:col-5",
+                                "props": {
+                                  "components": [
+                                    {
+                                      "id": "dialogFiscalPurchaseDateGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "Дата на чеке",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalPurchaseDateInput",
+                                            "type": "component",
+                                            "componentType": "InputText",
+                                            "className": "w-full",
+                                            "props": {
+                                              "value": "@state.receiptData.purchase_date",
+                                              "placeholder": "ГГГГ-ММ-ДД"
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.purchase_date"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "dialogFiscalPurchaseTimeGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "Время на чеке",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalPurchaseTimeInput",
+                                            "type": "component",
+                                            "componentType": "InputText",
+                                            "className": "w-full",
+                                            "props": {
+                                              "value": "@state.receiptData.purchase_time",
+                                              "placeholder": "ЧЧ:ММ"
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.purchase_time"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "dialogFiscalTotalAmountGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "Сумма на чеке",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalTotalAmountInput",
+                                            "type": "component",
+                                            "componentType": "InputNumber",
+                                            "className": "w-full",
+                                            "props": {
+                                              "value": "@state.receiptData.total_amount",
+                                              "mode": "decimal",
+                                              "minFractionDigits": 2,
+                                              "maxFractionDigits": 2
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.total_amount"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "dialogFiscalFnGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "ФН",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalFnInput",
+                                            "type": "component",
+                                            "componentType": "InputText",
+                                            "className": "w-full wrap-anywhere",
+                                            "props": {
+                                              "value": "@state.receiptData.fiscal_data.fiscal_number"
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.fiscal_data.fiscal_number"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "dialogFiscalFdGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "ФД",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalFdInput",
+                                            "type": "component",
+                                            "componentType": "InputText",
+                                            "className": "w-full wrap-anywhere",
+                                            "props": {
+                                              "value": "@state.receiptData.fiscal_data.fiscal_document_number"
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.fiscal_data.fiscal_document_number"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "dialogFiscalFpGroup",
+                                      "type": "component",
+                                      "componentType": "LabelledGroup",
+                                      "className": "w-full grid align-items-center mb-2",
+                                      "props": {
+                                        "label": "ФП",
+                                        "labelClassName": "text-sm col-4 text-right",
+                                        "containerClassName": "col-8",
+                                        "components": [
+                                          {
+                                            "id": "dialogFiscalFpInput",
+                                            "type": "component",
+                                            "componentType": "InputText",
+                                            "className": "w-full wrap-anywhere",
+                                            "props": {
+                                              "value": "@state.receiptData.fiscal_data.fiscal_sign"
+                                            },
+                                            "events": [
+                                              {
+                                                "type": "onChange",
+                                                "commands": [
+                                                  {
+                                                    "type": "setProperty",
+                                                    "params": {
+                                                      "source": "event.value",
+                                                      "target": "state.receiptData.fiscal_data.fiscal_sign"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "fiscalEditDialogPhotos",
+                                "type": "component",
+                                "componentType": "LayoutGroup",
+                                "className": "col-12 lg:col-7",
+                                "props": {
+                                  "components": [
+                                    {
+                                      "id": "dialogPhotosTable",
+                                      "type": "component",
+                                      "componentType": "DataTable",
+                                      "props": {
+                                        "value": "@state.receiptExtra.photos",
+                                        "columns": [
+                                          {
+                                            "field": "photo"
+                                          }
+                                        ],
+                                        "customColumns": [
+                                          {
+                                            "field": "photo",
+                                            "body": [
+                                              {
+                                                "componentType": "Image",
+                                                "className": "w-full",
+                                                "props": {
+                                                  "src": "{#row.url}",
+                                                  "alt": "{#row.label}",
+                                                  "preview": true,
+                                                  "imageStyle": {
+                                                    "width": "100%"
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ],
+                                        "paginator": false,
+                                        "size": "small",
+                                        "emptyMessage": "Фото отсутствуют",
+                                        "showHeaders": false,
+                                        "className": "overflow-auto",
+                                        "style": {
+                                          "maxHeight": "72vh"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "fiscalEditDialogFooter",
+                                "type": "component",
+                                "componentType": "LayoutGroup",
+                                "className": "col-12 flex justify-content-end gap-2",
+                                "props": {
+                                  "components": [
+                                    {
+                                      "id": "dialogFiscalCancelButton",
+                                      "type": "component",
+                                      "componentType": "Button",
+                                      "props": {
+                                        "label": "Отменить",
+                                        "icon": "pi pi-times",
+                                        "severity": "secondary",
+                                        "outlined": true
+                                      },
+                                      "events": [
+                                        {
+                                          "type": "onClick",
+                                          "commands": [
+                                            {
+                                              "type": "setProperty",
+                                              "params": {
+                                                "target": "state.fiscalEditDialogVisible",
+                                                "value": false
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "dialogFiscalApplyButton",
+                                      "type": "component",
+                                      "componentType": "Button",
+                                      "props": {
+                                        "label": "Применить",
+                                        "icon": "pi pi-check",
+                                        "severity": "success",
+                                        "loading": "@state.saving"
+                                      },
+                                      "events": [
+                                        {
+                                          "type": "onClick",
+                                          "commands": [
+                                            "saveFiscal",
+                                            {
+                                              "type": "showToast",
+                                              "params": {
+                                                "severity": "success",
+                                                "summary": "Успешно",
+                                                "message": "Фискальные данные сохранены",
+                                                "condition": "{$state.sentSuccessfully}"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "events": [
+                      {
+                        "type": "onHide",
+                        "commands": [
+                          {
+                            "type": "setProperty",
+                            "params": {
+                              "target": "state.fiscalEditDialogVisible",
+                              "value": false
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
