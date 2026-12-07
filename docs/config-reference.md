@@ -694,12 +694,11 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `columns: []` — при пустых колонках движок строит авто-колонки из ключей
    первой строки (name/url/url_raw/n/label), панель показывала текст полей
    вместо картинки; явная колонка даёт единственный столбец с Image) → **«Редактировать
-   фискальные данные»** (новая панель: `InputText` «Дата на чеке» /
-   «Время на чеке», `InputNumber` «Сумма на чеке», `InputText` ФН/ФД/ФП —
-   биндинги в `state.receiptData.*` (purchase_date / purchase_time /
-   total_amount / fiscal_data.*) с `onChange → setProperty`; кнопка
-   «Применить» — строка-шорткат `saveReceipt` + тост по
-   `{$state.sentSuccessfully}`, `loading: "@state.saving"`) → «Модератор»
+   фискальные данные»** (панель `receiptFiscalEditPanel`: 6 полей
+   `state.receiptData.*` с `onChange → setProperty` + кнопка «Применить» →
+   `saveFiscal`) добавлялась правками №7 и удалена правками №8 (03.12.26):
+   форма осталась только в попапе `fiscalEditDialog` (панель и попап писали
+   одно состояние) — в правой колонке после «Фото чека» сразу «Модератор»
    → «Сырой ответ ФНС». PATCH task-4 уже нормализует реквизиты
    (`mgmt.receipt.patch.request`: пустые поля не отправляются, запятая →
    точка) — новых адаптеров и шорткатов не потребовалось. Панель
@@ -714,9 +713,18 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    слева `col-12 lg:col-5` форма из шести LabelledGroup-полей (копия
    панельной, те же биндинги `state.receiptData.*` с `onChange → setProperty`
    — панель и попап пишут одно состояние и всегда синхронны), справа
-   `col-12 lg:col-7` таблица `dialogPhotosTable` — все фото чека крупно
-   (Image `{#row.url}`, `preview`, явная колонка `photo` против
-   авто-колонок, прокрутка `maxHeight: 72vh`); футер — «Отменить»
+   `col-12 lg:col-7` галерея `dialogPhotosGalleria` (componentType
+   `Galleria`, правки №8): большое активное фото + лента миниатюр в ряд
+   со скроллом — `value: @state.receiptExtra.photos`, `numVisible: 5`,
+   `circular`, стрелки `showItemNavigators`; item-шаблон — Image с
+   `preview` (клик открывает полноэкранный просмотр), высота фото
+   `itemStyle.height: 55vh` и миниатюр `thumbStyle.height: 9vh` при
+   `width: auto` — размер ведёт высота, пропорции сохраняются.
+   item/thumbnail-шаблоны Galleria — функции, в JSON их не записать:
+   `renderGalleria` (ContainerComponents.tsx) строит их из `srcField`/
+   `altField`/`itemStyle`/`thumbStyle`, остальные пропсы пробрасывает
+   в Galleria как есть, пустой `value` показывает `emptyMessage`;
+   футер — «Отменить»
    (`setProperty visible=false`) и «Применить» (`saveFiscal` + тост успеха
    по `{$state.sentSuccessfully}`, `loading: @state.saving`). Закрытие при
    успехе — `setProperty state.fiscalEditDialogVisible = false` в

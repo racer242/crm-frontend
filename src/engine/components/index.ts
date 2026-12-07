@@ -34,6 +34,7 @@ export {
   renderCarousel,
   renderPanel,
   renderDialog,
+  renderGalleria,
 } from "./ContainerComponents";
 export {
   renderSkeleton,

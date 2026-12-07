@@ -602,6 +602,25 @@ state.fiscalEditDialogVisible = false`: при ошибке попап оста�
 «Редактировать фискальные данные» сохранена. Стенд: state-дефолт, кнопка,
 конфиг диалога, состав колонок, флаги `saveFiscal.onSuccess`.
 
+Правки №8 (по задаче 03.12.26 — доработка попапа фискальных данных):
+(1) в движок добавлен конфиг-компонент `Galleria` (`renderGalleria` в
+ContainerComponents.tsx, регистрация в `ComponentRenderer.tsx`/
+`components/index.ts`): item/thumbnail-шаблоны PrimeReact Galleria —
+функции, в JSON-конфиге их не записать, поэтому renderGalleria строит их
+из `srcField`/`altField`/`itemStyle`/`thumbStyle`, остальные пропсы
+(`numVisible`, `circular`, `showItemNavigators`, …) пробрасывает как
+есть, пустой `value` показывает `emptyMessage`; (2) фото в попапе
+переведены с DataTable на Galleria (`dialogPhotosGalleria`): большое
+активное фото + лента миниатюр в ряд со скроллом (`numVisible: 5`,
+`circular`), клик по фото открывает полноэкранный preview (Image внутри
+item-шаблона), высота фото фиксирована (`itemStyle.height: 55vh`, ширина
+auto — размер ведёт высота, пропорции сохраняются, в отличие от прежнего
+`width: 100%`), миниатюры `9vh`; (3) панель «Редактировать фискальные
+данные» (`receiptFiscalEditPanel`) удалена со страницы — форма осталась
+только в попапе (панель и попап писали одно `state.receiptData.*`);
+кнопка открытия попапа и шорткат `saveFiscal` без изменений. Стенд:
+конфиг галереи, отсутствие панели, регистрация `renderGalleria`.
+
 Правки движка под эту механику (27.11.26, по живой проверке): (1)
 `useComponentBindings` не резолвит биндинги внутри `props.customColumns` на
 уровне таблицы — поддерево уходит в DataTable raw, `{#row.*}` подставляет

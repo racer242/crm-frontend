@@ -35,6 +35,7 @@ import {
   renderTabView,
   renderAccordion,
   renderCarousel,
+  renderGalleria,
   renderSkeleton,
   renderChip,
   renderAvatar,
@@ -179,6 +180,8 @@ export function ComponentRenderer({ component }: { component: Component }) {
       return renderPanel(renderProps);
     case "Dialog":
       return renderDialog(renderProps);
+    case "Galleria":
+      return renderGalleria(renderProps);
     case "Image":
       return renderImage(renderProps);
     case "QrCode":

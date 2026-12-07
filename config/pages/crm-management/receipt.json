@@ -1855,267 +1855,6 @@
                     }
                   },
                   {
-                    "id": "receiptFiscalEditPanel",
-                    "type": "component",
-                    "componentType": "Panel",
-                    "className": "w-full",
-                    "props": {
-                      "header": "Редактировать фискальные данные",
-                      "components": [
-                        {
-                          "id": "fiscalPurchaseDateGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Дата на чеке",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalPurchaseDateInput",
-                                "type": "component",
-                                "componentType": "InputText",
-                                "className": "w-full",
-                                "props": {
-                                  "value": "@state.receiptData.purchase_date",
-                                  "placeholder": "ГГГГ-ММ-ДД"
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.purchase_date"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "fiscalPurchaseTimeGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Время на чеке",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalPurchaseTimeInput",
-                                "type": "component",
-                                "componentType": "InputText",
-                                "className": "w-full",
-                                "props": {
-                                  "value": "@state.receiptData.purchase_time",
-                                  "placeholder": "ЧЧ:ММ"
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.purchase_time"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "fiscalTotalAmountGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "Сумма на чеке",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalTotalAmountInput",
-                                "type": "component",
-                                "componentType": "InputNumber",
-                                "className": "w-full",
-                                "props": {
-                                  "value": "@state.receiptData.total_amount",
-                                  "mode": "decimal",
-                                  "minFractionDigits": 2,
-                                  "maxFractionDigits": 2
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.total_amount"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "fiscalFnGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "ФН",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalFnInput",
-                                "type": "component",
-                                "componentType": "InputText",
-                                "className": "w-full wrap-anywhere",
-                                "props": {
-                                  "value": "@state.receiptData.fiscal_data.fiscal_number"
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.fiscal_data.fiscal_number"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "fiscalFdGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "ФД",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalFdInput",
-                                "type": "component",
-                                "componentType": "InputText",
-                                "className": "w-full wrap-anywhere",
-                                "props": {
-                                  "value": "@state.receiptData.fiscal_data.fiscal_document_number"
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.fiscal_data.fiscal_document_number"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "fiscalFpGroup",
-                          "type": "component",
-                          "componentType": "LabelledGroup",
-                          "className": "w-full grid align-items-center mb-2",
-                          "props": {
-                            "label": "ФП",
-                            "labelClassName": "text-sm col-4 text-right",
-                            "containerClassName": "col-8",
-                            "components": [
-                              {
-                                "id": "fiscalFpInput",
-                                "type": "component",
-                                "componentType": "InputText",
-                                "className": "w-full wrap-anywhere",
-                                "props": {
-                                  "value": "@state.receiptData.fiscal_data.fiscal_sign"
-                                },
-                                "events": [
-                                  {
-                                    "type": "onChange",
-                                    "commands": [
-                                      {
-                                        "type": "setProperty",
-                                        "params": {
-                                          "source": "event.value",
-                                          "target": "state.receiptData.fiscal_data.fiscal_sign"
-                                        }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "id": "receiptFiscalApplyButton",
-                          "type": "component",
-                          "componentType": "Button",
-                          "props": {
-                            "label": "Применить",
-                            "icon": "pi pi-check",
-                            "severity": "success",
-                            "outlined": true,
-                            "loading": "@state.saving"
-                          },
-                          "events": [
-                            {
-                              "type": "onClick",
-                              "commands": [
-                                "saveFiscal",
-                                {
-                                  "type": "showToast",
-                                  "params": {
-                                    "severity": "success",
-                                    "summary": "Успешно",
-                                    "message": "Фискальные данные сохранены",
-                                    "condition": "{$state.sentSuccessfully}"
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
                     "id": "moderatorPanel",
                     "type": "component",
                     "visible": "@state.receiptExtra.moderator_id",
@@ -2482,42 +2221,28 @@
                                 "props": {
                                   "components": [
                                     {
-                                      "id": "dialogPhotosTable",
+                                      "id": "dialogPhotosGalleria",
                                       "type": "component",
-                                      "componentType": "DataTable",
+                                      "componentType": "Galleria",
+                                      "className": "w-full",
                                       "props": {
                                         "value": "@state.receiptExtra.photos",
-                                        "columns": [
-                                          {
-                                            "field": "photo"
-                                          }
-                                        ],
-                                        "customColumns": [
-                                          {
-                                            "field": "photo",
-                                            "body": [
-                                              {
-                                                "componentType": "Image",
-                                                "className": "w-full",
-                                                "props": {
-                                                  "src": "{#row.url}",
-                                                  "alt": "{#row.label}",
-                                                  "preview": true,
-                                                  "imageStyle": {
-                                                    "width": "100%"
-                                                  }
-                                                }
-                                              }
-                                            ]
-                                          }
-                                        ],
-                                        "paginator": false,
-                                        "size": "small",
+                                        "srcField": "url",
+                                        "altField": "label",
                                         "emptyMessage": "Фото отсутствуют",
-                                        "showHeaders": false,
-                                        "className": "overflow-auto",
-                                        "style": {
-                                          "maxHeight": "72vh"
+                                        "thumbnails": true,
+                                        "numVisible": 5,
+                                        "circular": true,
+                                        "showItemNavigators": true,
+                                        "showThumbnailNavigators": false,
+                                        "showIndicators": false,
+                                        "itemStyle": {
+                                          "height": "55vh",
+                                          "width": "auto"
+                                        },
+                                        "thumbStyle": {
+                                          "height": "9vh",
+                                          "width": "auto"
                                         }
                                       }
                                     }

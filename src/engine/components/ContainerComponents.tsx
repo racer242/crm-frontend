@@ -6,6 +6,8 @@ import { Accordion, AccordionTab } from "primereact/accordion";
 import { Carousel } from "primereact/carousel";
 import { Panel } from "primereact/panel";
 import { Dialog } from "primereact/dialog";
+import { Galleria } from "primereact/galleria";
+import { Image } from "primereact/image";
 import { ComponentRendererProps } from "./types";
 import { ComponentRenderer } from "../ComponentRenderer";
 import { Component } from "@/types";
@@ -225,5 +227,71 @@ export function renderDialog(
     >
       {renderComponents()}
     </Dialog>
+  );
+}
+
+// Конфиг-галерея изображений (PrimeReact Galleria). item/thumbnail-шаблоны
+// Galleria — функции, в JSON-конфиге их не записать: renderGalleria строит
+// их из srcField/altField/itemStyle/thumbStyle. Высота большого фото
+// фиксируется itemStyle.height, ширина подстраивается пропорционально
+// (width: auto) — наоборот по отношению к imageStyle width:100%. Клик по
+// большому фото открывает полноэкранный preview (PrimeReact Image preview
+// внутри item-шаблона). Пустой value → emptyMessage.
+export function renderGalleria(
+  renderProps: ComponentRendererProps & Record<string, any>,
+) {
+  const { props, className, style } = renderProps;
+  const {
+    value,
+    srcField = "url",
+    altField = "label",
+    emptyMessage,
+    itemStyle,
+    thumbStyle,
+    ...restProps
+  } = props;
+  const items: any[] = Array.isArray(value) ? value : [];
+
+  if (items.length === 0) {
+    return (
+      <div className={className} style={style}>
+        {emptyMessage ? (
+          <span className="text-color-secondary text-sm">{emptyMessage}</span>
+        ) : null}
+      </div>
+    );
+  }
+
+  const itemTemplate = (item: any) => (
+    <div
+      className="w-full flex justify-content-center align-items-center"
+      style={{ height: itemStyle?.height }}
+    >
+      <Image
+        src={String(item?.[srcField] ?? "")}
+        alt={String(item?.[altField] ?? "")}
+        preview
+        imageStyle={itemStyle}
+      />
+    </div>
+  );
+
+  const thumbnailTemplate = (item: any) => (
+    <img
+      src={String(item?.[srcField] ?? "")}
+      alt={String(item?.[altField] ?? "")}
+      style={thumbStyle}
+    />
+  );
+
+  return (
+    <Galleria
+      value={items}
+      item={itemTemplate}
+      thumbnail={thumbnailTemplate}
+      className={className}
+      style={style}
+      {...restProps}
+    />
   );
 }

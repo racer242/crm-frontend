@@ -670,18 +670,16 @@ check(
 );
 
 check(
-  "page: saveFiscal — отдельный PATCH только реквизитами чека; кнопка «Применить» фискальной панели → saveFiscal",
+  "page: saveFiscal — отдельный PATCH только реквизитами чека (кнопка «Применить» теперь в попапе — см. check попапа)",
   (() => {
     const fiscal = cardPage.shortcuts.saveFiscal;
     const send = fiscal.params.commands.find((c) => c.type === "sendRequest");
-    const btn = findInTree(cardPage, "receiptFiscalApplyButton");
     return {
       shortcutType: fiscal.type,
       dataKeys: Object.keys(send.params.data),
       method: send.params.method,
       fiscalData: Object.keys(send.params.data.fiscal_data),
       onSuccessFlags: send.params.onSuccess.map((c) => c.params.target),
-      buttonShortcut: btn.events[0].commands[0],
     };
   })(),
   {
@@ -694,7 +692,6 @@ check(
       "state.sentSuccessfully",
       "state.fiscalEditDialogVisible",
     ],
-    buttonShortcut: "saveFiscal",
   },
 );
 
@@ -1035,7 +1032,7 @@ check(
 // ─── Правки №7: попап «Редактировать фискальные данные» ───
 const fiscalDialog = findInTree(cardPage, "fiscalEditDialog");
 const dialogForm = findInTree(cardPage, "fiscalEditDialogForm");
-const dialogPhotos = findInTree(cardPage, "dialogPhotosTable");
+const dialogPhotos = findInTree(cardPage, "dialogPhotosGalleria");
 const dialogCancel = findInTree(cardPage, "dialogFiscalCancelButton");
 const dialogApply = findInTree(cardPage, "dialogFiscalApplyButton");
 const moderationDialogBtn = findInTree(cardPage, "btnFiscalEditDialog");
@@ -1087,9 +1084,11 @@ check(
     formCols: dialogForm.className,
     formFields: dialogForm.props.components.map((c) => c.props.components[0].id),
     photoValue: dialogPhotos.props.value,
-    photoCols: dialogPhotos.props.columns,
-    photoSrc: dialogPhotos.props.customColumns[0].body[0].props.src,
-    photoMaxHeight: dialogPhotos.props.style.maxHeight,
+    photoComponent: dialogPhotos.componentType,
+    photoSrcField: dialogPhotos.props.srcField,
+    photoItemStyle: dialogPhotos.props.itemStyle,
+    photoThumbStyle: dialogPhotos.props.thumbStyle,
+    photoNumVisible: dialogPhotos.props.numVisible,
     cancelTarget: dialogCancel.events[0].commands[0].params.target,
     cancelValue: dialogCancel.events[0].commands[0].params.value,
     applyShortcut: dialogApply.events[0].commands[0],
@@ -1107,9 +1106,11 @@ check(
       "dialogFiscalFpInput",
     ],
     photoValue: "@state.receiptExtra.photos",
-    photoCols: [{ field: "photo" }],
-    photoSrc: "{#row.url}",
-    photoMaxHeight: "72vh",
+    photoComponent: "Galleria",
+    photoSrcField: "url",
+    photoItemStyle: { height: "55vh", width: "auto" },
+    photoThumbStyle: { height: "9vh", width: "auto" },
+    photoNumVisible: 5,
     cancelTarget: "state.fiscalEditDialogVisible",
     cancelValue: false,
     applyShortcut: "saveFiscal",
@@ -1131,6 +1132,42 @@ check(
     };
   })(),
   { len: 3, target: "state.fiscalEditDialogVisible", value: false },
+);
+
+check(
+  "page: панель «Редактировать фискальные данные» убрана (форма только в попапе), соседние панели целы",
+  [
+    findInTree(cardPage, "receiptFiscalEditPanel"),
+    !!findInTree(cardPage, "receiptPhotosPanel"),
+    !!findInTree(cardPage, "moderatorPanel"),
+    !!findInTree(cardPage, "btnFiscalEditDialog"),
+  ],
+  [null, true, true, true],
+);
+
+check(
+  "engine: renderGalleria зарегистрирован (galleria/image import, case в ComponentRenderer, экспорт index)",
+  [
+    fs
+      .readFileSync(
+        path.join(ROOT, "src/engine/components/ContainerComponents.tsx"),
+        "utf8",
+      )
+      .includes('from "primereact/galleria"'),
+    fs
+      .readFileSync(
+        path.join(ROOT, "src/engine/components/ContainerComponents.tsx"),
+        "utf8",
+      )
+      .includes("export function renderGalleria"),
+    fs
+      .readFileSync(path.join(ROOT, "src/engine/ComponentRenderer.tsx"), "utf8")
+      .includes('case "Galleria"'),
+    fs
+      .readFileSync(path.join(ROOT, "src/engine/components/index.ts"), "utf8")
+      .includes("renderGalleria"),
+  ],
+  [true, true, true, true],
 );
 
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);
