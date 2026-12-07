@@ -947,6 +947,87 @@ const ts = require("typescript");
   }
 })();
 
+// ─── Правки №6 (живая проверка): ссылки панелей и таблица фото ───
+
+// url navigate/downloadFile разрешает MacroEngine — только {$…}-макросы;
+// {@…} — синтаксис биндингов компонентов, в url он не разрешается и уезжает
+// в адрес литералом (%7B@state…%7D). Биндинги @state легальны только в props.
+const badUrlMacros = [];
+const collectBadUrls = (node) => {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    node.forEach(collectBadUrls);
+    return;
+  }
+  if (
+    (node.type === "navigate" || node.type === "downloadFile") &&
+    node.params &&
+    typeof node.params.url === "string" &&
+    node.params.url.includes("{@")
+  ) {
+    badUrlMacros.push(node.type + ": " + node.params.url);
+  }
+  Object.values(node).forEach(collectBadUrls);
+};
+collectBadUrls(cardPage);
+check(
+  "page: в url navigate/downloadFile нет {@…} — только {$…}-макросы (иначе адрес уезжает литералом)",
+  badUrlMacros,
+  [],
+);
+
+const navigateUrls = [];
+const collectNavigate = (node) => {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    node.forEach(collectNavigate);
+    return;
+  }
+  if (
+    node.type === "navigate" &&
+    node.params &&
+    typeof node.params.url === "string"
+  ) {
+    navigateUrls.push(node.params.url);
+  }
+  Object.values(node).forEach(collectNavigate);
+};
+collectNavigate(cardPage);
+check(
+  "page: переходы панелей — макросы {$state…} (участник / чек промо / розыгрыш)",
+  [
+    navigateUrls.includes("/ops/users/{$state.receiptData.user_id}"),
+    navigateUrls.includes("/ops/receipts/{$state.receiptData.receipt_id}"),
+    navigateUrls.includes("/ops/raffles/{$state.receiptExtra.raffle_id}"),
+  ],
+  [true, true, true],
+);
+
+// Таблица фото: явная базовая колонка photo обязательна — при columns: []
+// движок строит авто-колонки из ключей строки (name/url/url_raw/n/label —
+// текст вместо картинки); явная колонка смёржится с customColumn photo
+// (mergeCustomColumns) → единственный столбец с Image
+const photosTable = findInTree(cardPage, "receiptPhotosList");
+check(
+  "page: таблица фото — один столбец photo (Image {#row.url}, без автоколонок)",
+  photosTable && {
+    columns: photosTable.props.columns,
+    customField: photosTable.props.customColumns[0].field,
+    bodyComponent: photosTable.props.customColumns[0].body[0].componentType,
+    src: photosTable.props.customColumns[0].body[0].props.src,
+    value: photosTable.props.value,
+    showHeaders: photosTable.props.showHeaders,
+  },
+  {
+    columns: [{ field: "photo" }],
+    customField: "photo",
+    bodyComponent: "Image",
+    src: "{#row.url}",
+    value: "@state.receiptExtra.photos",
+    showHeaders: false,
+  },
+);
+
 console.log(failed === 0 ? "\nALL PASS" : "\nFAILURES: " + failed);
 process.exit(failed === 0 ? 0 : 1);
 

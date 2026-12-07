@@ -1228,7 +1228,7 @@
                                       {
                                         "type": "navigate",
                                         "params": {
-                                          "url": "/ops/receipts/{@state.receiptData.receipt_id}"
+                                          "url": "/ops/receipts/{$state.receiptData.receipt_id}"
                                         }
                                       }
                                     ]
@@ -1350,7 +1350,7 @@
                                 {
                                   "type": "navigate",
                                   "params": {
-                                    "url": "/ops/raffles/{@state.receiptExtra.raffle_id}"
+                                    "url": "/ops/raffles/{$state.receiptExtra.raffle_id}"
                                   }
                                 }
                               ]
@@ -1763,7 +1763,7 @@
                                 {
                                   "type": "navigate",
                                   "params": {
-                                    "url": "/ops/users/{@state.receiptData.user_id}"
+                                    "url": "/ops/users/{$state.receiptData.user_id}"
                                   }
                                 }
                               ]
@@ -1787,7 +1787,11 @@
                           "componentType": "DataTable",
                           "props": {
                             "value": "@state.receiptExtra.photos",
-                            "columns": [],
+                            "columns": [
+                              {
+                                "field": "photo"
+                              }
+                            ],
                             "customColumns": [
                               {
                                 "field": "photo",

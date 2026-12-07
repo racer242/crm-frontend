@@ -685,11 +685,15 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
 3. **Правая колонка** (порядок): «Модерация» (первая, содержимое без
    изменений) → «Участник» (первой строкой добавлен «Код участника» —
    `receiptExtra.participant_code`) → **«Фото чека»** — DataTable
-   без заголовков (`columns: []` + одна `customColumns`-колонка `photo` с
+   без заголовков (`columns: [{"field": "photo"}]` — явная базовая колонка,
+   смёрженная mergeCustomColumns с `customColumns`-колонкой `photo` с
    `Image`: `preview: true`, `imageStyle: {"width": "100%"}`,
    `src: "{#row.url}"` — фото в размер панели, клик открывает
    встроенный полноэкранный просмотр PrimeReact Image; download-кнопки
-   убраны, `emptyMessage: "Фото отсутствуют"`) → **«Редактировать
+   убраны, `emptyMessage: "Фото отсутствуют"`. Обновление 02.12.26: было
+   `columns: []` — при пустых колонках движок строит авто-колонки из ключей
+   первой строки (name/url/url_raw/n/label), панель показывала текст полей
+   вместо картинки; явная колонка даёт единственный столбец с Image) → **«Редактировать
    фискальные данные»** (новая панель: `InputText` «Дата на чеке» /
    «Время на чеке», `InputNumber` «Сумма на чеке», `InputText` ФН/ФД/ФП —
    биндинги в `state.receiptData.*` (purchase_date / purchase_time /
@@ -720,14 +724,16 @@ plain-строки, поэтому `optionLabel`/`optionValue` не задают
    `total_amount_label`; ФН/ФД/ФП с `wrap-anywhere`) → **«Магазин»**
    (ИНН, Адрес) → **«Дополнительно»** (ID чека (пром.); НОВАЯ кнопка
    «Перейти к чеку в Промо-инстанс» — navigate
-   `/ops/receipts/{@state.receiptData.receipt_id}`, макрос `{@state...}` в
-   navigate-URL — как у кнопки участника
-   `/ops/users/{@state.receiptData.user_id}`; «Способ загрузки»
+   `/ops/receipts/{$state.receiptData.receipt_id}`; «Способ загрузки»
    (`receiptExtra.load_type`) и «Интерфейс» (`receiptExtra.interface`) —
    из stats-фида, значения отдаются как есть (§21 .prompts/receipt.md);
    Статус шанса (Tag) и Выигрышный — строки шанса, visible по
    `chance_id`; кнопка «Перейти к розыгрышу» — navigate
-   `/ops/raffles/{@state.receiptExtra.raffle_id}`, visible по `raffle_id`).
+   `/ops/raffles/{$state.receiptExtra.raffle_id}`, visible по `raffle_id`).
+   Обновление 02.12.26: в navigate-URL макросы — только `{$…}` (MacroEngine);
+   прежние `{@state…}` — синтаксис биндингов компонентов — в URL не
+   разрешались и уезжали литералом (`/ops/users/%7B@state…%7D`); кнопка
+   участника — `/ops/users/{$state.receiptData.user_id}`.
    В `state.receiptExtra` добавлены дефолты `promo_products_count`,
    `load_type`, `interface` ("—" — до прихода stats-фида).
 5. **Тумблер «Акционный» вместо попапа (обновление 27.11.26).** В колонке
