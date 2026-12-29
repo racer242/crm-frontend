@@ -25,7 +25,7 @@ export function renderStatCard({
     actionIconColor,
     titleClassName = "text-xl font-semibold line-height-1",
     subTitleClassName = "text-xs line-height-1",
-    valueClassName = "text-5xl font-bold mt-4 line-height-1",
+    valueClassName = "text-4xl font-bold mt-4 line-height-1",
     iconClassName = "text-3xl",
     ...rest
   },
@@ -49,7 +49,7 @@ export function renderStatCard({
             <div className={titleClassName}>{title}</div>
             {subTitle && <div className={subTitleClassName}>{subTitle}</div>}
           </div>
-          <span className={valueClassName}>{value}</span>
+          <span className={`${valueClassName} crm-kpi-value`}>{value}</span>
         </div>
         {icon && (
           <i

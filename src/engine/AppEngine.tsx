@@ -333,7 +333,7 @@ export function AppEngine({
         />
       )}
       <main className="flex-1 overflow-auto pt-4rem md:pt-0">
-        <div className="px-4 py-5 md:px-6 lg:px-8 max-w-screen-xl mx-auto">
+        <div className="px-4 py-5 md:px-6 lg:px-8 crm-container mx-auto">
           <ComponentProvider
             pageId={currentPage.id}
             pageRoute={route}

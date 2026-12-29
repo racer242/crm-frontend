@@ -1,6 +1,8 @@
 {
   "login": {
     "title": "CRM Login",
+    "heroProduct": "Promo",
+    "heroTagline": "Promo campaign management platform",
     "loginLabel": "Login",
     "loginRequired": "Login is required",
     "passwordLabel": "Password",

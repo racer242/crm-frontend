@@ -18,21 +18,21 @@ function getGoogleFontVariables(): string {
   // Set NEXT_PUBLIC_USE_SYSTEM_FONTS=true in .env to skip Google Fonts.
   // Lazy-require to defer the fetch until build time if fonts are available.
   try {
-    const { Geist, Geist_Mono } =
+    const { Onest, JetBrains_Mono } =
       require("next/font/google") as typeof import("next/font/google");
-    const geistSans = Geist({
-      variable: "--font-geist-sans",
-      subsets: ["latin"],
+    const onest = Onest({
+      variable: "--font-onest",
+      subsets: ["latin", "cyrillic"],
       display: "swap",
       preload: true,
     });
-    const geistMono = Geist_Mono({
-      variable: "--font-geist-mono",
-      subsets: ["latin"],
+    const jetbrainsMono = JetBrains_Mono({
+      variable: "--font-jetmono",
+      subsets: ["latin", "cyrillic"],
       display: "swap",
       preload: true,
     });
-    return `${geistSans.variable} ${geistMono.variable}`;
+    return `${onest.variable} ${jetbrainsMono.variable}`;
   } catch {
     console.warn("Google Fonts unavailable, falling back to system fonts.");
     return "";

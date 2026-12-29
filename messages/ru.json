@@ -1,6 +1,8 @@
 {
   "login": {
     "title": "CRM Вход",
+    "heroProduct": "Промо",
+    "heroTagline": "Платформа управления промо-кампаниями",
     "loginLabel": "Логин",
     "loginRequired": "Логин обязателен",
     "passwordLabel": "Пароль",

@@ -27,6 +27,7 @@ export default function LoginPage() {
 
 import { useState, useCallback, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/auth/AuthContext";
 import { InputText } from "primereact/inputtext";
@@ -98,63 +99,84 @@ function LoginForm() {
   }, [isAuthenticated, router, returnUrl]);
 
   return (
-    <div className="flex align-items-center justify-content-center min-h-screen surface-ground">
-      <div className="surface-card w-full sm:max-w-30rem min-h-auto p-5 sm:shadow-2 sm:border-round flex flex-column">
-        <div className="text-center mb-5">
-          <h2 className="text-2xl font-bold mb-2">{t("title")}</h2>
+    // Сплит-макет прототипа: слева брендовая панель, справа форма
+    <div className="flex flex-column md:flex-row min-h-screen">
+      {/* Герой */}
+      <div className="crm-login-hero bg-primary text-white flex flex-column justify-content-between w-full md:w-6 p-6 md:py-8 md:px-8">
+        <div className="flex flex-column gap-6 flex-none">
+          <div className="flex align-items-center gap-3">
+            <Image
+              src="/favicon.png"
+              alt="Mage Digital"
+              width={34}
+              height={34}
+              className="border-round"
+            />
+            <span className="font-semibold">Mage Digital</span>
+          </div>
+          <div className="crm-login-product">{t("heroProduct")}</div>
         </div>
+        <div className="flex flex-column gap-3 flex-none mt-6 md:mt-0">
+          <h1 className="text-4xl font-normal m-0">{t("title")}</h1>
+          <p className="m-0 hidden md:block">{t("heroTagline")}</p>
+        </div>
+      </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-column gap-4">
+      {/* Форма */}
+      <div className="flex align-items-center justify-content-center w-full md:w-6 surface-ground py-6 px-4 md:p-6">
+        <div className="surface-card w-full sm:max-w-30rem p-5 flex flex-column">
           <Toast ref={toastRef} />
 
-          {/* Login field */}
-          <div className="flex flex-column gap-2">
-            <label htmlFor="login">{t("loginLabel")}</label>
-            <InputText
-              id="login"
-              value={loginField}
-              onChange={(e) => {
-                setLoginField(e.target.value);
-                clearError();
-              }}
-              className={classNames({ "p-invalid": submitted && !loginField })}
-              autoFocus
-            />
-            {submitted && !loginField && (
-              <small className="p-error">{t("loginRequired")}</small>
-            )}
-          </div>
+          <form onSubmit={handleSubmit} className="flex flex-column gap-4">
+            {/* Login field */}
+            <div className="flex flex-column gap-2">
+              <label htmlFor="login">{t("loginLabel")}</label>
+              <InputText
+                id="login"
+                value={loginField}
+                onChange={(e) => {
+                  setLoginField(e.target.value);
+                  clearError();
+                }}
+                className={classNames({ "p-invalid": submitted && !loginField })}
+                autoFocus
+              />
+              {submitted && !loginField && (
+                <small className="p-error">{t("loginRequired")}</small>
+              )}
+            </div>
 
-          {/* Password field */}
-          <div className="flex flex-column gap-2">
-            <label htmlFor="password">{t("passwordLabel")}</label>
-            <Password
-              id="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                clearError();
-              }}
-              feedback={false}
-              toggleMask
-              className={classNames({
-                "p-invalid": submitted && !password,
-              })}
-            />
-            {submitted && !password && (
-              <small className="p-error">{t("passwordRequired")}</small>
-            )}
-          </div>
+            {/* Password field */}
+            <div className="flex flex-column gap-2">
+              <label htmlFor="password">{t("passwordLabel")}</label>
+              <Password
+                id="password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearError();
+                }}
+                feedback={false}
+                toggleMask
+                className={classNames({
+                  "p-invalid": submitted && !password,
+                })}
+              />
+              {submitted && !password && (
+                <small className="p-error">{t("passwordRequired")}</small>
+              )}
+            </div>
 
-          {/* Submit button */}
-          <Button
-            type="submit"
-            label={t("signIn")}
-            icon="pi pi-sign-in"
-            loading={isLoading}
-            className="w-full"
-          />
-        </form>
+            {/* Submit button */}
+            <Button
+              type="submit"
+              label={t("signIn")}
+              icon="pi pi-sign-in"
+              loading={isLoading}
+              className="w-full"
+            />
+          </form>
+        </div>
       </div>
     </div>
   );

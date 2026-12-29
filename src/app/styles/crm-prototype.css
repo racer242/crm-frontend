@@ -1,0 +1,108 @@
+/* Mage Promo CRM — прототипный слой поверх crm-theme.css.
+   Здесь только то, что не выражается дизайн-токенами темы:
+   типографика голых h1–h3 (TextComponent), KPI-значения StatCard,
+   контейнер страницы 1360px, фокус-кольцо нативных элементов,
+   моно-шрифт для code/pre и экран логина по макету прототипа. */
+
+/* ── Контейнер страницы (прототип: max-width 1360px) ── */
+
+.crm-container {
+  max-width: 1360px;
+}
+
+/* ── Типографика заголовков TextComponent (прототип: Onest-шкала) ── */
+
+h1 {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 400;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+/* ── KPI-значения StatCard (прототип: бренд + tabular-nums) ── */
+
+.crm-kpi-value {
+  color: var(--primary-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Фокус-кольцо нативных элементов (прототип: outline 2px бренда) ──
+   PrimeReact-компоненты показывают свой ring (box-shadow) и глушат outline
+   через .p-*:focus — правило срабатывает только на «голых» элементах. */
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* ── Моно-шрифт для кода и технических ID (прототип: JetBrains Mono) ── */
+
+code,
+pre,
+.technical-id {
+  font-family: var(--font-jetmono, "JetBrains Mono"), ui-monospace, SFMono-Regular,
+    Menlo, monospace;
+}
+
+/* ── Экран логина: сплит-макет прототипа ──
+   Слева брендовая панель (bg-primary) с фото промо-товаров,
+   справа форма; на мобильных — колонкой (герой компактный). */
+
+.crm-login-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Фото промо-товаров из прототипа — правая часть брендовой панели */
+.crm-login-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 32%;
+  right: 0;
+  top: 15.58%;
+  height: 78.72%;
+  background: url("/login-hero.jpg") no-repeat;
+  background-size: auto 100%;
+  background-position: left 50%;
+}
+
+/* Крупный лёгкий продукт-ворд (прототип: font-weight 200, 96px) */
+.crm-login-product {
+  font-size: clamp(46px, 6.5vw, 96px);
+  font-weight: 200;
+  line-height: 1.1;
+}
+
+@media (max-width: 900px) {
+  .crm-login-product {
+    font-size: 72px;
+  }
+}
+
+@media (max-width: 720px) {
+  .crm-login-hero {
+    min-height: 220px;
+  }
+
+  .crm-login-hero::before {
+    left: 0;
+    background-position: right center;
+  }
+
+  .crm-login-product {
+    font-size: 46px;
+  }
+}
