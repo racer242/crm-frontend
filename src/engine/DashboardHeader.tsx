@@ -126,17 +126,19 @@ export function DashboardHeader({
   const hasCamps = !!camps && camps.length > 0;
 
   return (
-    <header className="crm-topbar sticky top-0 z-4 flex flex-wrap align-items-center gap-2 px-3 md:px-4 flex-none">
-      {/* Гамбургер — только мобильные (рейл скрыт) */}
-      <Button
-        icon="pi pi-bars"
-        text
-        rounded
-        severity="secondary"
-        className="md:hidden flex-none"
-        onClick={onMenuClick}
-        aria-label={t("menu")}
-      />
+    <header className="crm-topbar sticky top-0 z-4 flex-none">
+      {/* Контент панели выровнен по контейнеру страницы (max-width 1360px) */}
+      <div className="crm-container w-full mx-auto flex flex-wrap align-items-center gap-2 px-3 md:px-4">
+        {/* Гамбургер — только мобильные (рейл скрыт) */}
+        <Button
+          icon="pi pi-bars"
+          text
+          rounded
+          severity="secondary"
+          className="md:hidden flex-none"
+          onClick={onMenuClick}
+          aria-label={t("menu")}
+        />
 
       {/* Выбор кампании — выпадающий вниз список */}
       {hasCamps && (
@@ -230,6 +232,7 @@ export function DashboardHeader({
           aria-label={t("login")}
         />
       )}
+      </div>
     </header>
   );
 }

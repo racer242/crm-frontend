@@ -160,12 +160,20 @@
               "feature": "receipts",
               "componentType": "StatCard",
               "className": "h-full p-1",
+              "style": {
+                "backgroundColor": "#36C0F7",
+                "color": "#090911"
+              },
               "props": {
+                "titleClassName": "text-sm font-medium",
+                "valueClassName": "text-3xl font-semibold mt-2",
+                "iconClassName": "text-2xl",
                 "title": "Чеки",
                 "subTitle": "все",
                 "value": "@state.allReceiptsStats.totalRecords",
                 "icon": "pi pi-receipt",
-                "actionIcon": "pi pi-arrow-right"
+                "actionIcon": "pi pi-arrow-right",
+                "actionIconColor": "#090911"
               },
               "events": [
                 {
@@ -187,12 +195,20 @@
               "feature": "receipts",
               "componentType": "StatCard",
               "className": "h-full p-1",
+              "style": {
+                "backgroundColor": "#59D0D6",
+                "color": "#090911"
+              },
               "props": {
+                "titleClassName": "text-sm font-medium",
+                "valueClassName": "text-3xl font-semibold mt-2",
+                "iconClassName": "text-2xl",
                 "title": "Чеки",
                 "subTitle": "приняты",
                 "value": "@state.receiptsStats.totalRecords",
                 "icon": "pi pi-receipt",
-                "actionIcon": "pi pi-arrow-right"
+                "actionIcon": "pi pi-arrow-right",
+                "actionIconColor": "#090911"
               },
               "events": [
                 {
@@ -214,11 +230,19 @@
               "feature": "products",
               "componentType": "StatCard",
               "className": "h-full p-1",
+              "style": {
+                "backgroundColor": "#D458FF",
+                "color": "#090911"
+              },
               "props": {
+                "titleClassName": "text-sm font-medium",
+                "valueClassName": "text-3xl font-semibold mt-2",
+                "iconClassName": "text-2xl",
                 "title": "Продукты",
                 "value": "@state.productsStats.totalRecords",
                 "icon": "pi pi-shopping-cart",
-                "actionIcon": "pi pi-arrow-right"
+                "actionIcon": "pi pi-arrow-right",
+                "actionIconColor": "#090911"
               },
               "events": [
                 {
@@ -241,12 +265,20 @@
               "feature": "messages",
               "componentType": "StatCard",
               "className": "h-full p-1",
+              "style": {
+                "backgroundColor": "#FF739F",
+                "color": "#090911"
+              },
               "props": {
+                "titleClassName": "text-sm font-medium",
+                "valueClassName": "text-3xl font-semibold mt-2",
+                "iconClassName": "text-2xl",
                 "title": "Сообщения",
                 "subTitle": "",
                 "value": "@state.messagesStats.totalRecords",
                 "icon": "pi pi-envelope",
-                "actionIcon": "pi pi-arrow-right"
+                "actionIcon": "pi pi-arrow-right",
+                "actionIconColor": "#090911"
               },
               "events": [
                 {
@@ -521,13 +553,13 @@
                     "componentType": "StatCard",
                     "className": "h-full",
                     "style": {
-                      "backgroundColor": "var(--primary-color)",
-                      "color": "var(--primary-color-text)"
+                      "backgroundColor": "#9378FF",
+                      "color": "#090911"
                     },
                     "props": {
-                      "titleClassName": "text-base",
-                      "valueClassName": "text-4xl font-bold mt-1",
-                      "iconClassName": "text-2xl text-primary",
+                      "titleClassName": "text-sm font-medium",
+                      "valueClassName": "text-3xl font-semibold mt-2",
+                      "iconClassName": "text-2xl",
                       "title": "Баллы",
                       "value": "@state.userData.points",
                       "icon": "pi pi-trophy"
@@ -541,18 +573,18 @@
                     "componentType": "StatCard",
                     "className": "h-full",
                     "style": {
-                      "backgroundColor": "var(--primary-color)",
-                      "color": "var(--primary-color-text)"
+                      "backgroundColor": "#9378FF",
+                      "color": "#090911"
                     },
                     "props": {
-                      "titleClassName": "text-base",
-                      "valueClassName": "text-4xl font-bold mt-1",
-                      "iconClassName": "text-2xl text-primary",
+                      "titleClassName": "text-sm font-medium",
+                      "valueClassName": "text-3xl font-semibold mt-2",
+                      "iconClassName": "text-2xl",
                       "title": "Призы",
                       "value": "@state.prizesStats.totalRecords",
                       "icon": "pi pi-gift",
                       "actionIcon": "pi pi-arrow-right",
-                      "actionIconColor": "var(--primary-color-text)"
+                      "actionIconColor": "#090911"
                     },
                     "events": [
                       {

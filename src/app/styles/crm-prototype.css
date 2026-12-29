@@ -140,6 +140,29 @@ pre,
   border-radius: 10px;
 }
 
+/* Расстояние между пунктами рейла увеличено (прототип: gap 8px) */
+.crm-sidebar-dark .p-menu .p-menuitem + .p-menuitem {
+  margin-top: 6px;
+}
+
+/* Свёрнутый рейл: иконка строго по центру области кнопки
+   (текст скрыт, боковые паддинги ссылки обнулены) */
+.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-icon {
+  margin-right: 0;
+}
+
+.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-text {
+  display: none;
+}
+
 /* Состояния PrimeReact (highlight/focus) гасим — активность
    задаёт движок инлайном на li.crm-nav-active */
 .crm-sidebar-dark .p-menu .p-menuitem.p-highlight > .p-menuitem-content,

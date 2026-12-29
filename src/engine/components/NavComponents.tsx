@@ -34,7 +34,9 @@ function processMenuItems(
             href={item.route}
             className="p-menuitem-link flex align-items-center gap-2"
           >
-            {item.icon && <i className={item.icon}></i>}
+            {item.icon && (
+              <i className={`p-menuitem-icon ${item.icon}`}></i>
+            )}
             <span className="p-menuitem-text">{item.label}</span>
           </Link>
         ) : undefined,

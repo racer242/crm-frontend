@@ -2,9 +2,6 @@
   "id": "mainNavbar",
   "items": [
     {
-      "header": "Промо-инстанс"
-    },
-    {
       "label": "Участники",
       "icon": "pi pi-users",
       "route": "/ops/users"
@@ -14,6 +11,12 @@
       "icon": "pi pi-receipt",
       "route": "/ops/receipts",
       "feature": "receipts"
+    },
+    {
+      "label": "Модерация чеков",
+      "icon": "pi pi-check-square",
+      "route": "/mgmt/receipts",
+      "feature": "moderation"
     },
     {
       "label": "Призы",
@@ -43,16 +46,6 @@
       "label": "Статистика",
       "icon": "pi pi-chart-bar",
       "route": "/ops/stats"
-    },
-    {
-      "header": "CRM-управление",
-      "feature": "moderation"
-    },
-    {
-      "label": "Модерация чеков",
-      "icon": "pi pi-check-square",
-      "route": "/mgmt/receipts",
-      "feature": "moderation"
     }
   ]
 }
