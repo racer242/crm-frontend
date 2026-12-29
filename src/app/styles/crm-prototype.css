@@ -359,11 +359,16 @@ pre,
   padding: 6px;
 }
 
-/* Панель попапа — как список выбора прототипа (select.field::picker:
-   фон #fff, рамка #bed6e7, радиус 8px, отступ 4px со всех сторон,
-   тень 0 8px 24px #0e0e1a20, зазор 4px под триггером) */
-.crm-usermenu-popup {
-  width: 300px;
+/* ── Единый вид оверлеев-списков — как список выбора прототипа
+   (select.field::picker: фон #fff, рамка #bed6e7, радиус 8px, отступ 4px,
+   тень 0 8px 24px #0e0e1a20, зазор 4px под триггером). Охватывает
+   дропдауны (Dropdown/MultiSelect), popup-меню и подменю таб-меню;
+   ширина панели выстраивается компонентом по контенту ── */
+.p-select-panel,
+.p-dropdown-panel,
+.p-multiselect-panel,
+.p-menu.p-menu-overlay,
+.p-menubar .p-menubar-submenu {
   background: #ffffff;
   border: 1px solid #bed6e7;
   border-radius: 8px;
@@ -372,54 +377,115 @@ pre,
   margin-top: 4px;
 }
 
-.crm-usermenu-popup .p-menu-separator {
-  margin: 4px 0;
-  border-top-color: #ecf1f7;
+.p-select-panel .p-select-list,
+.p-dropdown-panel .p-dropdown-items,
+.p-multiselect-panel .p-multiselect-list,
+.p-menu.p-menu-overlay .p-menu-list,
+.p-menubar .p-menubar-submenu {
+  margin: 0;
+  padding: 0;
 }
 
-/* Пункты: отступы 8px, высота 36px, скругление выделения 4px,
-   наведение/фокус — плашка #e9e3ff с брендовым текстом */
-.crm-usermenu-popup .p-menuitem-content {
-  border-radius: 4px;
-}
-
-.crm-usermenu-popup .p-menuitem-link {
+.p-select-panel .p-select-item,
+.p-dropdown-panel .p-dropdown-item,
+.p-multiselect-panel .p-multiselect-item,
+.p-menu.p-menu-overlay .p-menuitem-link,
+.p-menubar .p-menubar-submenu .p-menuitem-link {
   padding: 8px;
   min-height: 36px;
   border-radius: 4px;
 }
 
-.crm-usermenu-popup
+.p-select-panel .p-select-list .p-select-item,
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item,
+.p-multiselect-panel .p-multiselect-list .p-multiselect-item,
+.p-menu.p-menu-overlay .p-menuitem-content,
+.p-menubar .p-menubar-submenu .p-menuitem-content {
+  border-radius: 4px;
+}
+
+.p-select-panel .p-select-item:not(.p-disabled):hover,
+.p-select-panel .p-select-item.p-focus,
+.p-select-panel .p-select-item.p-highlight,
+.p-dropdown-panel .p-dropdown-item:not(.p-disabled):hover,
+.p-dropdown-panel .p-dropdown-item.p-focus,
+.p-dropdown-panel .p-dropdown-item.p-highlight,
+.p-multiselect-panel .p-multiselect-item:not(.p-disabled):hover,
+.p-multiselect-panel .p-multiselect-item.p-focus,
+.p-menu.p-menu-overlay
   .p-menuitem:not(.p-highlight):not(.p-disabled)
-  > .p-menuitem-content:hover {
+  > .p-menuitem-content:hover,
+.p-menu.p-menu-overlay .p-menuitem.p-focus > .p-menuitem-content,
+.p-menubar
+  .p-menubar-submenu
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover,
+.p-menubar .p-menubar-submenu .p-menuitem.p-focus > .p-menuitem-content {
   background: #e9e3ff;
 }
 
-.crm-usermenu-popup .p-menuitem.p-focus > .p-menuitem-content {
-  background: #e9e3ff;
+.p-select-panel .p-select-item:not(.p-disabled):hover,
+.p-select-panel .p-select-item.p-focus,
+.p-select-panel .p-select-item.p-highlight,
+.p-dropdown-panel .p-dropdown-item:not(.p-disabled):hover,
+.p-dropdown-panel .p-dropdown-item.p-focus,
+.p-dropdown-panel .p-dropdown-item.p-highlight,
+.p-multiselect-panel .p-multiselect-item:not(.p-disabled):hover,
+.p-multiselect-panel .p-multiselect-item.p-focus {
+  color: #3300ff;
 }
 
-.crm-usermenu-popup
+.p-menu.p-menu-overlay
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover
   .p-menuitem-link
   .p-menuitem-text,
-.crm-usermenu-popup
+.p-menu.p-menu-overlay
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover
   .p-menuitem-link
   .p-menuitem-icon,
-.crm-usermenu-popup
+.p-menu.p-menu-overlay
   .p-menuitem.p-focus
   > .p-menuitem-content
   .p-menuitem-link
   .p-menuitem-text,
-.crm-usermenu-popup
+.p-menu.p-menu-overlay
+  .p-menuitem.p-focus
+  > .p-menuitem-content
+  .p-menuitem-link
+  .p-menuitem-icon,
+.p-menubar
+  .p-menubar-submenu
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover
+  .p-menuitem-link
+  .p-menuitem-text,
+.p-menubar
+  .p-menubar-submenu
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover
+  .p-menuitem-link
+  .p-menuitem-icon,
+.p-menubar
+  .p-menubar-submenu
+  .p-menuitem.p-focus
+  > .p-menuitem-content
+  .p-menuitem-link
+  .p-menuitem-text,
+.p-menubar
+  .p-menubar-submenu
   .p-menuitem.p-focus
   > .p-menuitem-content
   .p-menuitem-link
   .p-menuitem-icon {
   color: #3300ff;
+}
+
+.p-menu.p-menu-overlay .p-menu-separator,
+.p-menubar .p-menubar-submenu .p-menu-separator {
+  margin: 4px 0;
+  border-top-color: #ecf1f7;
 }
 
 .crm-usermenu-avatar {
