@@ -284,14 +284,16 @@ pre,
   min-height: 64px;
 }
 
-/* Триггер выбора кампании — ghost-контрол прототипа (.crm-control) */
+/* Триггер выбора кампании — серое поле как поиск прототипа (.crm-search:
+   фон #f8f9fc, радиус 8px) с поведением поля ввода темы: рамка #bed6e7,
+   hover — брендовый бордер, открытое состояние — бордер + кольцо */
 .crm-topbar-camp {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
   padding: 9px 12px;
-  background: #ffffff;
+  background: #f8f9fc;
   border: 1px solid #bed6e7;
   border-radius: 8px;
   color: var(--text-color);
@@ -299,10 +301,17 @@ pre,
   font-weight: 600;
   cursor: pointer;
   max-width: 320px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .crm-topbar-camp:hover {
-  background: #f3f0ff;
+  border-color: #3300ff;
+}
+
+.crm-topbar-camp:active,
+.crm-topbar-camp-open {
+  border-color: #3300ff;
+  box-shadow: 0 0 0 0.2rem #d0c3fb;
 }
 
 .crm-topbar-camp .pi-flag {
@@ -350,9 +359,67 @@ pre,
   padding: 6px;
 }
 
-/* Выпадающая панель (сводка + пункты) */
+/* Панель попапа — как список выбора прототипа (select.field::picker:
+   фон #fff, рамка #bed6e7, радиус 8px, отступ 4px со всех сторон,
+   тень 0 8px 24px #0e0e1a20, зазор 4px под триггером) */
 .crm-usermenu-popup {
   width: 300px;
+  background: #ffffff;
+  border: 1px solid #bed6e7;
+  border-radius: 8px;
+  padding: 4px !important;
+  box-shadow: 0 8px 24px rgba(14, 14, 26, 0.125);
+  margin-top: 4px;
+}
+
+.crm-usermenu-popup .p-menu-separator {
+  margin: 4px 0;
+  border-top-color: #ecf1f7;
+}
+
+/* Пункты: отступы 8px, высота 36px, скругление выделения 4px,
+   наведение/фокус — плашка #e9e3ff с брендовым текстом */
+.crm-usermenu-popup .p-menuitem-content {
+  border-radius: 4px;
+}
+
+.crm-usermenu-popup .p-menuitem-link {
+  padding: 8px;
+  min-height: 36px;
+  border-radius: 4px;
+}
+
+.crm-usermenu-popup
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover {
+  background: #e9e3ff;
+}
+
+.crm-usermenu-popup .p-menuitem.p-focus > .p-menuitem-content {
+  background: #e9e3ff;
+}
+
+.crm-usermenu-popup
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover
+  .p-menuitem-link
+  .p-menuitem-text,
+.crm-usermenu-popup
+  .p-menuitem:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover
+  .p-menuitem-link
+  .p-menuitem-icon,
+.crm-usermenu-popup
+  .p-menuitem.p-focus
+  > .p-menuitem-content
+  .p-menuitem-link
+  .p-menuitem-text,
+.crm-usermenu-popup
+  .p-menuitem.p-focus
+  > .p-menuitem-content
+  .p-menuitem-link
+  .p-menuitem-icon {
+  color: #3300ff;
 }
 
 .crm-usermenu-avatar {

@@ -50,6 +50,8 @@ export function DashboardHeader({
   const t = useTranslations("app");
   const campMenuRef = useRef<Menu>(null);
   const userMenuRef = useRef<Menu>(null);
+  // Открытое состояние триггера кампании: бордер + кольцо как у поля ввода
+  const [campOpen, setCampOpen] = React.useState(false);
 
   const handleCampChange = useCallback((campId: number) => {
     // Cookie и переход на корень: URL прошлой кампании (карточки с id,
@@ -92,7 +94,7 @@ export function DashboardHeader({
     return [
       {
         template: (
-          <div className="flex gap-3 align-items-center p-3 pb-2">
+          <div className="flex gap-3 align-items-center p-2">
             <Avatar
               label={initials || "?"}
               shape="circle"
@@ -146,9 +148,16 @@ export function DashboardHeader({
         <>
           <button
             type="button"
-            className="crm-topbar-camp hidden md:inline-flex flex-none"
-            onClick={(e) => campMenuRef.current?.toggle(e)}
+            className={`crm-topbar-camp hidden md:inline-flex flex-none${
+              campOpen ? " crm-topbar-camp-open" : ""
+            }`}
+            onClick={(e) => {
+              campMenuRef.current?.toggle(e);
+              setCampOpen(true);
+            }}
             aria-label={t("campaign")}
+            aria-expanded={campOpen}
+            aria-haspopup="menu"
           >
             <i className="pi pi-flag" />
             <span className="white-space-nowrap overflow-hidden text-ellipsis">
@@ -158,9 +167,16 @@ export function DashboardHeader({
           </button>
           <button
             type="button"
-            className="crm-topbar-camp crm-topbar-camp-icon md:hidden flex-none"
-            onClick={(e) => campMenuRef.current?.toggle(e)}
+            className={`crm-topbar-camp crm-topbar-camp-icon md:hidden flex-none${
+              campOpen ? " crm-topbar-camp-open" : ""
+            }`}
+            onClick={(e) => {
+              campMenuRef.current?.toggle(e);
+              setCampOpen(true);
+            }}
             aria-label={t("campaign")}
+            aria-expanded={campOpen}
+            aria-haspopup="menu"
           >
             <i className="pi pi-flag" />
           </button>
@@ -169,6 +185,7 @@ export function DashboardHeader({
             popup
             ref={campMenuRef}
             className="crm-usermenu-popup"
+            onHide={() => setCampOpen(false)}
           />
         </>
       )}
