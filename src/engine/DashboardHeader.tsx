@@ -1,66 +1,235 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { UserMenuConfig } from "@/types";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "primereact/button";
 import { Avatar } from "primereact/avatar";
+import { Menu } from "primereact/menu";
+
+interface TopbarCamp {
+  id: number;
+  name: string;
+  current: boolean;
+}
 
 interface DashboardHeaderProps {
   title: string;
   userMenu?: UserMenuConfig;
   onMenuClick: () => void;
+  camps?: TopbarCamp[];
   currentCampName?: string;
 }
 
+function initialsOf(name?: string): string {
+  return (name ?? "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+}
+
+/**
+ * Топ-панель прототипа (header.crm-topbar: белая, borderBottom #D3E7F3).
+ * Слева — выбор кампании (выпадающий вниз список), справа — юзер-меню:
+ * выпадает вниз, вверху крупный аватар со сводкой по пользователю,
+ * ниже — пункты меню из конфигурации (userMenu.items).
+ */
 export function DashboardHeader({
   title,
   userMenu,
   onMenuClick,
+  camps,
   currentCampName,
 }: DashboardHeaderProps) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const router = useRouter();
   const t = useTranslations("app");
+  const campMenuRef = useRef<Menu>(null);
+  const userMenuRef = useRef<Menu>(null);
+
+  const handleCampChange = useCallback((campId: number) => {
+    // Cookie и переход на корень: URL прошлой кампании (карточки с id,
+    // query-параметры, фича-гейты) невалидны для новой кампании.
+    // replace() заменяет запись истории — Back не вернёт к чужой кампании.
+    document.cookie = `camp_id=${campId}; path=/; max-age=31536000; SameSite=Lax`;
+    window.location.replace("/");
+  }, []);
+
+  const campModel = useMemo(
+    () =>
+      (camps ?? [])
+        .filter((c) => !c.current)
+        .map((c) => ({
+          label: c.name,
+          command: () => handleCampChange(c.id),
+        })),
+    [camps, handleCampChange],
+  );
+
+  const userDisplayName = user?.name ?? userMenu?.userName;
+  const initials = initialsOf(userDisplayName);
+
+  const userModel = useMemo(() => {
+    if (!userMenu || !isAuthenticated) return [];
+    const items = userMenu.items
+      .filter((item) => !(item as { separator?: boolean }).separator)
+      .map((item) => ({
+        label: item.label,
+        icon: item.icon,
+        command: () => {
+          if ((item as { action?: string }).action === "logout") {
+            logout();
+          } else {
+            router.push(item.route || "/");
+          }
+        },
+      }));
+    // Сводка по пользователю + пункты меню
+    return [
+      {
+        template: (
+          <div className="flex gap-3 align-items-center p-3 pb-2">
+            <Avatar
+              label={initials || "?"}
+              shape="circle"
+              className="crm-usermenu-avatar"
+            />
+            <div className="flex flex-column align-items-start min-w-0">
+              <span className="font-semibold wrap-anywhere">
+                {userDisplayName}
+              </span>
+              <span className="text-xs text-500 wrap-anywhere">
+                {user?.role ?? userMenu?.userRole}
+              </span>
+              {user?.email && (
+                <span className="text-xs text-500 wrap-anywhere">
+                  {user.email}
+                </span>
+              )}
+            </div>
+          </div>
+        ),
+      },
+      { separator: true },
+      ...items,
+    ];
+  }, [userMenu, isAuthenticated, user, logout, router, initials, userDisplayName]);
 
   const handleAuthClick = useCallback(() => {
     router.push(isAuthenticated ? "/profile" : "/login");
   }, [isAuthenticated, router]);
 
+  const hasCamps = !!camps && camps.length > 0;
+
   return (
-    <header className="md:hidden fixed top-0 left-0 right-0 h-4rem flex align-items-center justify-content-between px-3 surface-ground z-5">
+    <header className="crm-topbar sticky top-0 z-4 flex flex-wrap align-items-center gap-2 px-3 md:px-4 flex-none">
+      {/* Гамбургер — только мобильные (рейл скрыт) */}
       <Button
         icon="pi pi-bars"
-        className="p-button-rounded p-button-text p-button-secondary"
+        text
+        rounded
+        severity="secondary"
+        className="md:hidden flex-none"
         onClick={onMenuClick}
         aria-label={t("menu")}
       />
-      <div className="flex align-items-center gap-2">
-        <span className="font-semibold text-lg">{title}</span>
-        {currentCampName && (
-          <span className="text-sm text-500 hidden sm:inline">
-            | {currentCampName}
-          </span>
-        )}
-      </div>
-      <Button
-        icon={
-          isAuthenticated ? (
+
+      {/* Выбор кампании — выпадающий вниз список */}
+      {hasCamps && (
+        <>
+          <button
+            type="button"
+            className="crm-topbar-camp hidden md:inline-flex flex-none"
+            onClick={(e) => campMenuRef.current?.toggle(e)}
+            aria-label={t("campaign")}
+          >
+            <i className="pi pi-flag" />
+            <span className="white-space-nowrap overflow-hidden text-ellipsis">
+              {currentCampName}
+            </span>
+            <i className="pi pi-angle-down text-500" />
+          </button>
+          <button
+            type="button"
+            className="crm-topbar-camp crm-topbar-camp-icon md:hidden flex-none"
+            onClick={(e) => campMenuRef.current?.toggle(e)}
+            aria-label={t("campaign")}
+          >
+            <i className="pi pi-flag" />
+          </button>
+          <Menu
+            model={campModel}
+            popup
+            ref={campMenuRef}
+            className="crm-usermenu-popup"
+          />
+        </>
+      )}
+
+      {/* Заголовок — только мобильные (в прототипе .crm-topbar-title скрыт) */}
+      <span className="md:hidden font-semibold text-lg white-space-nowrap overflow-hidden text-ellipsis">
+        {title}
+      </span>
+
+      <div className="flex-1" />
+
+      {isAuthenticated ? (
+        <>
+          {/* Юзер-меню — выпадает вниз: аватар + сводка + пункты */}
+          <button
+            type="button"
+            className="crm-topbar-user hidden md:inline-flex flex-none"
+            onClick={(e) => userMenuRef.current?.toggle(e)}
+            aria-label={t("profileMenu")}
+          >
             <Avatar
-              icon="pi pi-user"
+              label={initials || "?"}
               shape="circle"
-              className="flex-none pointer-events-none"
+              className="crm-topbar-user-avatar"
             />
-          ) : (
-            "pi pi-sign-in"
-          )
-        }
-        className="p-button-rounded p-button-text p-button-secondary"
-        onClick={handleAuthClick}
-        aria-label={isAuthenticated ? t("profile") : t("login")}
-      />
+            <span className="flex flex-column align-items-start">
+              <span className="font-semibold white-space-nowrap">
+                {userDisplayName}
+              </span>
+              <span className="text-xs text-500 white-space-nowrap">
+                {user?.role ?? userMenu?.userRole}
+              </span>
+            </span>
+            <i className="pi pi-angle-down text-500" />
+          </button>
+          <button
+            type="button"
+            className="crm-topbar-user crm-topbar-user-icon md:hidden flex-none"
+            onClick={(e) => userMenuRef.current?.toggle(e)}
+            aria-label={t("profileMenu")}
+          >
+            <Avatar
+              label={initials || "?"}
+              shape="circle"
+              className="crm-topbar-user-avatar"
+            />
+          </button>
+          <Menu
+            model={userModel}
+            popup
+            ref={userMenuRef}
+            className="crm-usermenu-popup"
+          />
+        </>
+      ) : (
+        <Button
+          icon="pi pi-sign-in"
+          label={userMenu?.loginLabel}
+          text
+          onClick={handleAuthClick}
+          className="flex-none"
+          aria-label={t("login")}
+        />
+      )}
     </header>
   );
 }

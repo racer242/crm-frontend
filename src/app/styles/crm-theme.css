@@ -7097,3 +7097,27 @@
     color: #ffffff;
   }
 }
+
+  /* Скругления оверлеев и панелей (прототип: пилюли, карточки 20px) */
+  .p-menu,
+  .p-tieredmenu,
+  .p-confirmpopup,
+  .p-toast .p-toast-message {
+    border-radius: 12px;
+  }
+
+  .p-dialog {
+    border-radius: 20px;
+  }
+
+  .p-panel {
+    border-radius: 20px;
+  }
+
+  .p-dropdown-panel,
+  .p-select-overlay,
+  .p-multiselect-overlay,
+  .p-autocomplete-overlay {
+    border-radius: 8px;
+    overflow: hidden;
+  }

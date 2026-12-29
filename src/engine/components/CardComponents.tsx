@@ -33,6 +33,15 @@ export function renderStatCard({
   style,
   handleEvent,
 }: ComponentRendererProps) {
+  // Карточка с собственным фоном из конфигурации (например «Баллы»/«Призы»
+  // на брендовом фоне): значение и иконка наследуют цвет карточки
+  // (инверсия), иначе .crm-kpi-value красит значение в бренд —
+  // на брендовом фоне оно сливается с фоном.
+  const hasCustomBackground = !!(
+    style &&
+    typeof style === "object" &&
+    (style as React.CSSProperties).backgroundColor
+  );
   return (
     <Card
       className={(className || "") + " flex" + (actionIcon ? " relative" : "")}
@@ -49,12 +58,25 @@ export function renderStatCard({
             <div className={titleClassName}>{title}</div>
             {subTitle && <div className={subTitleClassName}>{subTitle}</div>}
           </div>
-          <span className={`${valueClassName} crm-kpi-value`}>{value}</span>
+          <span
+            className={`${valueClassName} crm-kpi-value`}
+            style={hasCustomBackground ? { color: "inherit" } : undefined}
+          >
+            {value}
+          </span>
         </div>
         {icon && (
           <i
-            className={`${icon} ${iconClassName} ml-3`}
-            style={{ color: iconColor || "var(--primary-color)" }}
+            className={`${icon} ${iconClassName} ml-3${
+              hasCustomBackground ? " crm-stat-icon-inherit" : ""
+            }`}
+            style={{
+              color:
+                iconColor ||
+                (hasCustomBackground
+                  ? "currentColor"
+                  : "var(--primary-color)"),
+            }}
           />
         )}
       </div>

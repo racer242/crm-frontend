@@ -306,34 +306,31 @@ export function AppEngine({
   // Campaign data from config (passed via SSR)
   const camps = (config as any)?.camps || [];
   const currentCampName = (config as any)?.currentCampName || "";
-  const currentCampId = (config as any)?.currentCampId || 0;
 
   return (
     <div className="flex flex-column md:flex-row min-h-screen surface-100">
       <Toast ref={toastRef} />
       <ConfirmDialog />
-      <DashboardHeader
-        title={title}
-        userMenu={config.userMenu}
-        onMenuClick={() => setMobileMenuOpen(true)}
-        currentCampName={currentCampName}
-      />
       {navItems.length > 0 && (
         <DashboardSidebar
           items={navItems}
           title={title}
-          userMenu={config.userMenu}
           mobileOpen={mobileMenuOpen}
           collapsed={collapsed}
           onMobileOpenChange={setMobileMenuOpen}
           onCollapseChange={onCollapseChange}
-          camps={camps}
-          currentCampId={currentCampId}
-          currentCampName={currentCampName}
         />
       )}
-      <main className="flex-1 overflow-auto pt-4rem md:pt-0">
-        <div className="px-4 py-5 md:px-6 lg:px-8 crm-container mx-auto">
+      <main className="flex-1 overflow-auto flex flex-column">
+        {/* Топ-панель: выбор кампании + юзер-меню (выпадают вниз) */}
+        <DashboardHeader
+          title={title}
+          userMenu={config.userMenu}
+          onMenuClick={() => setMobileMenuOpen(true)}
+          camps={camps}
+          currentCampName={currentCampName}
+        />
+        <div className="px-4 py-5 md:px-6 lg:px-8 crm-container mx-auto w-full">
           <ComponentProvider
             pageId={currentPage.id}
             pageRoute={route}

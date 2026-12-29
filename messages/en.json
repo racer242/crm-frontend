@@ -26,7 +26,9 @@
     "info": "Info",
     "menu": "Menu",
     "profile": "Profile",
-    "login": "Login"
+    "login": "Login",
+    "campaign": "Campaign",
+    "profileMenu": "Profile menu"
   },
   "component": {
     "notImplemented": "[Component: {type} - Not implemented]"

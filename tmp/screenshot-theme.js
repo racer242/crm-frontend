@@ -90,6 +90,8 @@ async function shoot(page, url, file, waitMs) {
     );
     await shoot(page, base + "/", "dashboard-desktop.png", 4000);
     await shoot(page, base + "/ops/receipts", "receipts-desktop.png", 6000);
+    await shoot(page, base + "/ops/users/1", "user-desktop.png", 5000);
+    await shoot(page, base + "/ops/stats", "stats-desktop.png", 4000);
     await page.close();
 
     // Мобильные (куки уже установлены в контексте браузера)

@@ -100,6 +100,10 @@ const REQUIRED_AFTER = [
   "padding: 12px 8px;",
   "font-size: 12px;\n    line-height: 16px;",
   "border: 1px solid #bed6e7;\n    font-weight: 500;",
+  // скругления оверлеев (блок 7a)
+  ".p-dialog {\n    border-radius: 20px;\n  }",
+  "border-radius: 12px;",
+  "border-radius: 8px;\n    overflow: hidden;",
 ];
 
 // Остатки слейтовых secondary-кнопок, которых быть не должно
@@ -474,6 +478,20 @@ function generate() {
   for (const [find, replace] of ROOT_OVERRIDES) {
     css = replaceOnce(css, find, replace, find);
   }
+
+  // ── 7a. Дополнения: скругления панелей и оверлеев.
+  //    Прототип оперирует радиусами 8px (контролы), 12px (меню,
+  //    уведомления), 20px (карточки, диалоги). У lara ряд оверлеев
+  //    радиуса не имеет вовсе.
+  css +=
+    "\n  /* Скругления оверлеев и панелей (прототип: пилюли, карточки 20px) */\n" +
+    [
+      "  .p-menu,\n  .p-tieredmenu,\n  .p-confirmpopup,\n  .p-toast .p-toast-message {\n    border-radius: 12px;\n  }",
+      "  .p-dialog {\n    border-radius: 20px;\n  }",
+      "  .p-panel {\n    border-radius: 20px;\n  }",
+      "  .p-dropdown-panel,\n  .p-select-overlay,\n  .p-multiselect-overlay,\n  .p-autocomplete-overlay {\n    border-radius: 8px;\n    overflow: hidden;\n  }",
+    ].join("\n\n") +
+    "\n";
 
   // 8. Контроль целостности
   const missing = REQUIRED_AFTER.filter((s) => !css.includes(s));
