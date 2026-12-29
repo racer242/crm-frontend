@@ -94,6 +94,21 @@ const REQUIRED_AFTER = [
   "--surface-border: #d3e7f3;",
   "--surface-ground: #e6f7ff;",
   "--font-family: " + FONT_STACK + ";",
+  // кнопки/таблицы прототипа
+  "padding: 9px 14px;\n    min-height: 40px;\n    font-weight: 600;",
+  "padding: 7px 10px;",
+  "padding: 12px 8px;",
+  "font-size: 12px;\n    line-height: 16px;",
+  "border: 1px solid #bed6e7;\n    font-weight: 500;",
+];
+
+// Остатки слейтовых secondary-кнопок, которых быть не должно
+// (сами слейтовые переменные палитры --slate-* остаются — они не в правилах кнопок)
+const FORBIDDEN_SECONDARY = [
+  "rgba(100, 116, 139",
+  "#475569",
+  "#334155",
+  "#e2e8f0",
 ];
 
 // Остатки старой палитры, которых в результате быть не должно
@@ -204,6 +219,257 @@ function generate() {
       body.replace("border-radius: 8px;", "border-radius: 999px;"),
   );
 
+  // ── 6a. Кнопки — размеры и начертание прототипа ──
+  //    Основная (.crm-control/.crm-export): высота 40px, паддинги 9px 14px, вес 600
+  css = replaceRuleBody(css, ".p-button", (body) =>
+    body.replace(
+      "padding: 0.75rem 1.25rem;",
+      [
+        "padding: 9px 14px;",
+        "    min-height: 40px;",
+        "    font-weight: 600;",
+      ].join("\n"),
+    ),
+  );
+  //    Компактная (.crm-control-compact): 12px, высота 32px, паддинги 7px 10px
+  css = replaceRuleBody(css, ".p-button.p-button-sm", (body) =>
+    body
+      .replace("font-size: 0.875rem;", "font-size: 12px;\n    min-height: 32px;")
+      .replace("padding: 0.65625rem 1.09375rem;", "padding: 7px 10px;"),
+  );
+
+  // ── 6b. Secondary-кнопки → нейтральный «ghost» прототипа
+  //    (.crm-control: белая, рамка #BED6E7, текст ink, вес 500).
+  //    В конфигах 83 таких кнопки (severity: secondary); слейтовые
+  //    плашки lara в прототипе отсутствуют.
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary, .p-button-group.p-button-secondary > .p-button, .p-splitbutton.p-button-secondary > .p-button, .p-fileupload-choose.p-button-secondary",
+    () =>
+      [
+        "",
+        "    color: #0e0e1a;",
+        "    background: #ffffff;",
+        "    border: 1px solid #bed6e7;",
+        "    font-weight: 500;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):hover, .p-fileupload-choose.p-button-secondary:not(:disabled):hover",
+    () =>
+      [
+        "",
+        "    background: #f3f0ff;",
+        "    color: #0e0e1a;",
+        "    border-color: #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary:not(:disabled):focus, .p-button-group.p-button-secondary > .p-button:not(:disabled):focus, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):focus, .p-fileupload-choose.p-button-secondary:not(:disabled):focus",
+    () => "\n    box-shadow: 0 0 0 0.15rem #d0c3fb;\n  ",
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary:not(:disabled):active, .p-button-group.p-button-secondary > .p-button:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):active, .p-fileupload-choose.p-button-secondary:not(:disabled):active",
+    () =>
+      [
+        "",
+        "    background: #e9e3ff;",
+        "    color: #0e0e1a;",
+        "    border-color: #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+
+  //    Outlined/text-варианты secondary — та же нейтральная логика
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-outlined, .p-button-group.p-button-secondary > .p-button.p-button-outlined, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined, .p-fileupload-choose.p-button-secondary.p-button-outlined",
+    () =>
+      [
+        "",
+        "    background-color: #ffffff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "    font-weight: 500;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-outlined:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button.p-button-outlined:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined:not(:disabled):hover, .p-fileupload-choose.p-button-secondary.p-button-outlined:not(:disabled):hover",
+    () =>
+      [
+        "",
+        "    background: #f3f0ff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-outlined:not(:disabled):active, .p-button-group.p-button-secondary > .p-button.p-button-outlined:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined:not(:disabled):active, .p-fileupload-choose.p-button-secondary.p-button-outlined:not(:disabled):active",
+    () =>
+      [
+        "",
+        "    background: #e9e3ff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-text, .p-button-group.p-button-secondary > .p-button.p-button-text, .p-splitbutton.p-button-secondary > .p-button.p-button-text, .p-fileupload-choose.p-button-secondary.p-button-text",
+    () =>
+      [
+        "",
+        "    background-color: transparent;",
+        "    color: #0e0e1a;",
+        "    border-color: transparent;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-text:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button.p-button-text:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button.p-button-text:not(:disabled):hover, .p-fileupload-choose.p-button-secondary.p-button-text:not(:disabled):hover",
+    () =>
+      [
+        "",
+        "    background: #f3f0ff;",
+        "    border-color: transparent;",
+        "    color: #0e0e1a;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-secondary.p-button-text:not(:disabled):active, .p-button-group.p-button-secondary > .p-button.p-button-text:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button.p-button-text:not(:disabled):active, .p-fileupload-choose.p-button-secondary.p-button-text:not(:disabled):active",
+    () =>
+      [
+        "",
+        "    background: #e9e3ff;",
+        "    border-color: transparent;",
+        "    color: #0e0e1a;",
+        "  ",
+      ].join("\n"),
+  );
+  //    …и вложенные кнопки SplitButton-secondary
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-outlined > .p-button",
+    () =>
+      [
+        "",
+        "    background-color: #ffffff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-outlined > .p-button:not(:disabled):hover",
+    () => "\n    background: #f3f0ff;\n    color: #0e0e1a;\n  ",
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-outlined > .p-button:not(:disabled):active",
+    () => "\n    background: #e9e3ff;\n    color: #0e0e1a;\n  ",
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-text > .p-button",
+    () =>
+      "\n    background-color: transparent;\n    color: #0e0e1a;\n    border-color: transparent;\n  ",
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-text > .p-button:not(:disabled):hover",
+    () => "\n    background: #f3f0ff;\n    border-color: transparent;\n    color: #0e0e1a;\n  ",
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-splitbutton.p-button-secondary.p-button-text > .p-button:not(:disabled):active",
+    () => "\n    background: #e9e3ff;\n    border-color: transparent;\n    color: #0e0e1a;\n  ",
+  );
+
+  // ── 6c. Таблицы прототипа (.tbl): th 500 12/16 на белом, td 12px 8px ──
+  css = replaceRuleBody(
+    css,
+    ".p-datatable .p-datatable-thead > tr > th",
+    (body) =>
+      body
+        .replace("padding: 1rem 1rem;", "padding: 8px;")
+        .replace("font-weight: 700;", "font-weight: 500;")
+        .replace(
+          "color: #0e0e1a;",
+          "color: #0e0e1a;\n    font-size: 12px;\n    line-height: 16px;",
+        )
+        .replace("background: #f8fbfd;", "background: #ffffff;"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-datatable .p-datatable-tbody > tr > td",
+    (body) => body.replace("padding: 1rem 1rem;", "padding: 12px 8px;"),
+  );
+
+  // ── 6d. Поля ввода — 40px прототипа (.crm-field: 9px 12px, высота 40px) ──
+  css = replaceRuleBody(css, ".p-inputtext", (body) =>
+    body.replace(
+      "padding: 0.75rem 0.75rem;",
+      "padding: 9px 12px;\n    min-height: 40px;",
+    ),
+  );
+
+  // ── 6e. Outlined-кнопки → тот же нейтральный ghost прототипа.
+  //    В прототипе два стиля кнопок: брендовая сплошная (.crm-export)
+  //    и белая с рамкой #BED6E7 (.crm-control). Брендовых контурных нет.
+  //    Семантические outlined-варианты (success/error/…) переопределяют
+  //    цвет своими правилами ниже и остаются цветными.
+  css = replaceRuleBody(css, ".p-button.p-button-outlined", () =>
+    [
+      "",
+      "    background-color: #ffffff;",
+      "    color: #0e0e1a;",
+      "    border: 1px solid #bed6e7;",
+      "    font-weight: 500;",
+      "  ",
+    ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-outlined:not(:disabled):hover",
+    () =>
+      [
+        "",
+        "    background: #f3f0ff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(
+    css,
+    ".p-button.p-button-outlined:not(:disabled):active",
+    () =>
+      [
+        "",
+        "    background: #e9e3ff;",
+        "    color: #0e0e1a;",
+        "    border: 1px solid #bed6e7;",
+        "  ",
+      ].join("\n"),
+  );
+  css = replaceRuleBody(css, ".p-button.p-button-outlined.p-button-plain", () =>
+    "\n    color: #0e0e1a;\n    border-color: #bed6e7;\n  ",
+  );
+
   // 7. Переопределения значений в :root (шкала surface для PrimeFlex)
   for (const [find, replace] of ROOT_OVERRIDES) {
     css = replaceOnce(css, find, replace, find);
@@ -217,6 +483,14 @@ function generate() {
   const leftovers = FORBIDDEN_AFTER.filter((s) => css.includes(s));
   if (leftovers.length) {
     throw new Error("Остатки старой палитры: " + leftovers.join(", "));
+  }
+  const secondaryLeftovers = FORBIDDEN_SECONDARY.filter((s) =>
+    css.includes(s),
+  );
+  if (secondaryLeftovers.length) {
+    throw new Error(
+      "Остатки слейтовых secondary-кнопок: " + secondaryLeftovers.join(", "),
+    );
   }
 
   // 9. Шапка-предупреждение и запись (LF)

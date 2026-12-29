@@ -1316,12 +1316,14 @@
     font-size: 1rem;
     color: #0e0e1a;
     background: #ffffff;
-    padding: 0.75rem 0.75rem;
+    padding: 9px 12px;
+    min-height: 40px;
     border: 1px solid #bed6e7;
     transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
     appearance: none;
     border-radius: 8px;
     outline-color: transparent;
+
   }
   .p-inputtext:enabled:hover {
     border-color: #3300ff;
@@ -2256,10 +2258,13 @@
     color: #ffffff;
     background: #3300ff;
     border: 1px solid #3300ff;
-    padding: 0.75rem 1.25rem;
+    padding: 9px 14px;
+    min-height: 40px;
+    font-weight: 600;
     font-size: 1rem;
     transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
     border-radius: 8px;
+
   }
   .p-button:not(:disabled):hover {
     background: #453fff;
@@ -2272,23 +2277,28 @@
     border-color: #3300ff;
   }
   .p-button.p-button-outlined {
-    background-color: transparent;
-    color: #3300ff;
-    border: 1px solid;
+    background-color: #ffffff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+    font-weight: 500;
+  
   }
   .p-button.p-button-outlined:not(:disabled):hover {
-    background: rgba(51, 0, 255, 0.04);
-    color: #3300ff;
-    border: 1px solid;
+    background: #f3f0ff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+  
   }
   .p-button.p-button-outlined:not(:disabled):active {
-    background: rgba(51, 0, 255, 0.16);
-    color: #3300ff;
-    border: 1px solid;
+    background: #e9e3ff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+  
   }
   .p-button.p-button-outlined.p-button-plain {
-    color: #596377;
-    border-color: #596377;
+    color: #0e0e1a;
+    border-color: #bed6e7;
+  
   }
   .p-button.p-button-outlined.p-button-plain:not(:disabled):hover {
     background: #f3f0ff;
@@ -2371,8 +2381,10 @@
     height: 3rem;
   }
   .p-button.p-button-sm {
-    font-size: 0.875rem;
-    padding: 0.65625rem 1.09375rem;
+    font-size: 12px;
+    min-height: 32px;
+    padding: 7px 10px;
+
   }
   .p-button.p-button-sm .p-button-icon {
     font-size: 0.875rem;
@@ -2412,52 +2424,64 @@
     flex: 1;
   }
   .p-button.p-button-secondary, .p-button-group.p-button-secondary > .p-button, .p-splitbutton.p-button-secondary > .p-button, .p-fileupload-choose.p-button-secondary {
-    color: #ffffff;
-    background: #64748b;
-    border: 1px solid #64748b;
+    color: #0e0e1a;
+    background: #ffffff;
+    border: 1px solid #bed6e7;
+    font-weight: 500;
+  
   }
   .p-button.p-button-secondary:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):hover, .p-fileupload-choose.p-button-secondary:not(:disabled):hover {
-    background: #475569;
-    color: #ffffff;
-    border-color: #475569;
+    background: #f3f0ff;
+    color: #0e0e1a;
+    border-color: #bed6e7;
+  
   }
   .p-button.p-button-secondary:not(:disabled):focus, .p-button-group.p-button-secondary > .p-button:not(:disabled):focus, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):focus, .p-fileupload-choose.p-button-secondary:not(:disabled):focus {
-    box-shadow: 0 0 0 0.2rem #e2e8f0;
+    box-shadow: 0 0 0 0.15rem #d0c3fb;
+  
   }
   .p-button.p-button-secondary:not(:disabled):active, .p-button-group.p-button-secondary > .p-button:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button:not(:disabled):active, .p-fileupload-choose.p-button-secondary:not(:disabled):active {
-    background: #334155;
-    color: #ffffff;
-    border-color: #334155;
+    background: #e9e3ff;
+    color: #0e0e1a;
+    border-color: #bed6e7;
+  
   }
   .p-button.p-button-secondary.p-button-outlined, .p-button-group.p-button-secondary > .p-button.p-button-outlined, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined, .p-fileupload-choose.p-button-secondary.p-button-outlined {
-    background-color: transparent;
-    color: #64748b;
-    border: 1px solid;
+    background-color: #ffffff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+    font-weight: 500;
+  
   }
   .p-button.p-button-secondary.p-button-outlined:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button.p-button-outlined:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined:not(:disabled):hover, .p-fileupload-choose.p-button-secondary.p-button-outlined:not(:disabled):hover {
-    background: rgba(100, 116, 139, 0.04);
-    color: #64748b;
-    border: 1px solid;
+    background: #f3f0ff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+  
   }
   .p-button.p-button-secondary.p-button-outlined:not(:disabled):active, .p-button-group.p-button-secondary > .p-button.p-button-outlined:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button.p-button-outlined:not(:disabled):active, .p-fileupload-choose.p-button-secondary.p-button-outlined:not(:disabled):active {
-    background: rgba(100, 116, 139, 0.16);
-    color: #64748b;
-    border: 1px solid;
+    background: #e9e3ff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+  
   }
   .p-button.p-button-secondary.p-button-text, .p-button-group.p-button-secondary > .p-button.p-button-text, .p-splitbutton.p-button-secondary > .p-button.p-button-text, .p-fileupload-choose.p-button-secondary.p-button-text {
     background-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
     border-color: transparent;
+  
   }
   .p-button.p-button-secondary.p-button-text:not(:disabled):hover, .p-button-group.p-button-secondary > .p-button.p-button-text:not(:disabled):hover, .p-splitbutton.p-button-secondary > .p-button.p-button-text:not(:disabled):hover, .p-fileupload-choose.p-button-secondary.p-button-text:not(:disabled):hover {
-    background: rgba(100, 116, 139, 0.04);
+    background: #f3f0ff;
     border-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
+  
   }
   .p-button.p-button-secondary.p-button-text:not(:disabled):active, .p-button-group.p-button-secondary > .p-button.p-button-text:not(:disabled):active, .p-splitbutton.p-button-secondary > .p-button.p-button-text:not(:disabled):active, .p-fileupload-choose.p-button-secondary.p-button-text:not(:disabled):active {
-    background: rgba(100, 116, 139, 0.16);
+    background: #e9e3ff;
     border-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
+  
   }
   .p-button.p-button-info, .p-button-group.p-button-info > .p-button, .p-splitbutton.p-button-info > .p-button, .p-fileupload-choose.p-button-info {
     color: #ffffff;
@@ -2857,32 +2881,38 @@
     border-bottom-left-radius: 0;
   }
   .p-splitbutton.p-button-secondary.p-button-outlined > .p-button {
-    background-color: transparent;
-    color: #64748b;
-    border: 1px solid;
+    background-color: #ffffff;
+    color: #0e0e1a;
+    border: 1px solid #bed6e7;
+  
   }
   .p-splitbutton.p-button-secondary.p-button-outlined > .p-button:not(:disabled):hover {
-    background: rgba(100, 116, 139, 0.04);
-    color: #64748b;
+    background: #f3f0ff;
+    color: #0e0e1a;
+  
   }
   .p-splitbutton.p-button-secondary.p-button-outlined > .p-button:not(:disabled):active {
-    background: rgba(100, 116, 139, 0.16);
-    color: #64748b;
+    background: #e9e3ff;
+    color: #0e0e1a;
+  
   }
   .p-splitbutton.p-button-secondary.p-button-text > .p-button {
     background-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
     border-color: transparent;
+  
   }
   .p-splitbutton.p-button-secondary.p-button-text > .p-button:not(:disabled):hover {
-    background: rgba(100, 116, 139, 0.04);
+    background: #f3f0ff;
     border-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
+  
   }
   .p-splitbutton.p-button-secondary.p-button-text > .p-button:not(:disabled):active {
-    background: rgba(100, 116, 139, 0.16);
+    background: #e9e3ff;
     border-color: transparent;
-    color: #64748b;
+    color: #0e0e1a;
+  
   }
   .p-splitbutton.p-button-info.p-button-outlined > .p-button {
     background-color: transparent;
@@ -3161,13 +3191,16 @@
   }
   .p-datatable .p-datatable-thead > tr > th {
     text-align: left;
-    padding: 1rem 1rem;
+    padding: 8px;
     border: 1px solid #d3e7f3;
     border-width: 0 0 1px 0;
-    font-weight: 700;
+    font-weight: 500;
     color: #0e0e1a;
-    background: #f8fbfd;
+    font-size: 12px;
+    line-height: 16px;
+    background: #ffffff;
     transition: box-shadow 0.2s;
+
   }
   .p-datatable .p-datatable-tfoot > tr > td {
     text-align: left;
@@ -3225,7 +3258,8 @@
     text-align: left;
     border: 1px solid #d3e7f3;
     border-width: 0 0 1px 0;
-    padding: 1rem 1rem;
+    padding: 12px 8px;
+
   }
   .p-datatable .p-datatable-tbody > tr > td .p-row-toggler,
   .p-datatable .p-datatable-tbody > tr > td .p-row-editor-init,

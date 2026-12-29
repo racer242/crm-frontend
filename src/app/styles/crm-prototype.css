@@ -10,6 +10,27 @@
   max-width: 1360px;
 }
 
+/* ── Базовая строка прототипа: 14px/20px, мелкий текст 12px,
+   ссылки брендовые (a / a:hover из 00-base.css прототипа) ── */
+
+body {
+  line-height: 20px;
+}
+
+/* PrimeFlex .text-xs (0.75rem = 10.5px при базе 14px) мельче
+   «мелкого текста» прототипа (12px) — выравниваем шкалу */
+.text-xs {
+  font-size: 12px !important;
+}
+
+a {
+  color: var(--primary-color);
+}
+
+a:hover {
+  color: #2400b8;
+}
+
 /* ── Типографика заголовков TextComponent (прототип: Onest-шкала) ── */
 
 h1 {
@@ -38,10 +59,10 @@ h3 {
 }
 
 /* ── Фокус-кольцо нативных элементов (прототип: outline 2px бренда) ──
-   PrimeReact-компоненты показывают свой ring (box-shadow) и глушат outline
-   через .p-*:focus — правило срабатывает только на «голых» элементах. */
+   Только «голые» элементы без классов PrimeReact (p-*): у компонентов
+   темы свой focus-ring (box-shadow), outline поверх даёт двойную рамку. */
 
-:where(a, button, input, select, textarea):focus-visible {
+:where(a, button, input, select, textarea):focus-visible:not([class*="p-"]) {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
