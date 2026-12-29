@@ -23,18 +23,14 @@ const LOGO_PATH =
  */
 function RailLogo({
   title,
-  collapsed,
   onHome,
 }: {
   title: string;
-  collapsed: boolean;
   onHome: () => void;
 }) {
   return (
     <div
-      className={`flex align-items-center flex-shrink-0 ${
-        collapsed ? "justify-content-center" : "justify-content-start px-4"
-      }`}
+      className="flex align-items-center justify-content-center flex-shrink-0"
       style={{ paddingTop: 14, marginBottom: 28 }}
     >
       <button
@@ -164,15 +160,12 @@ export const DashboardSidebar = React.memo(function DashboardSidebar({
         visible={mobileOpen}
         onHide={() => onMobileOpenChange(false)}
         position="left"
-        className="w-13rem crm-sidebar-dark"
+        className="crm-sidebar-dark"
+        style={{ width: "14.3rem" }}
         blockScroll
       >
         <div className="flex flex-column h-full">
-          <RailLogo
-            title={title}
-            collapsed={false}
-            onHome={() => handleNav("/")}
-          />
+          <RailLogo title={title} onHome={() => handleNav("/")} />
           <Menu
             model={mobileItems}
             className="border-none w-full flex-shrink-0"
@@ -180,17 +173,12 @@ export const DashboardSidebar = React.memo(function DashboardSidebar({
         </div>
       </Sidebar>
 
-      {/* Десктопный рейл (разложенный — на 20% уже прежнего) */}
+      {/* Десктопный рейл (разложенный — 14.3rem: +10% к базовым 13rem) */}
       <aside
-        className={`crm-sidebar-dark hidden md:flex flex-column h-screen sticky top-0 z-4 transition-all transition-duration-300 ${
-          collapsed ? "w-4rem" : "w-13rem"
-        }`}
+        className="crm-sidebar-dark hidden md:flex flex-column h-screen sticky top-0 z-4 transition-all transition-duration-300"
+        style={{ width: collapsed ? "4rem" : "14.3rem" }}
       >
-        <RailLogo
-          title={title}
-          collapsed={collapsed}
-          onHome={() => handleNav("/")}
-        />
+        <RailLogo title={title} onHome={() => handleNav("/")} />
 
         <div className={`flex-shrink-0 p-1`}>
           <Menu

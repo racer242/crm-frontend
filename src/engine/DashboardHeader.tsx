@@ -127,8 +127,9 @@ export function DashboardHeader({
 
   return (
     <header className="crm-topbar sticky top-0 z-4 flex-none">
-      {/* Контент панели выровнен по контейнеру страницы (max-width 1360px) */}
-      <div className="crm-container w-full mx-auto flex flex-wrap align-items-center gap-2 px-3 md:px-4">
+      {/* Контент панели выровнен по контейнеру страницы (max-width 1360px),
+          горизонтальные отступы — как у секции контента */}
+      <div className="crm-container w-full mx-auto flex flex-wrap align-items-center gap-2 px-4 md:px-6 lg:px-8">
         {/* Гамбургер — только мобильные (рейл скрыт) */}
         <Button
           icon="pi pi-bars"
