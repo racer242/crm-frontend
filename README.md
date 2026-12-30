@@ -1112,3 +1112,10 @@ StateManager, ElementIndex, PathResolver, Component Rendering, Event System.
 ## Авторизация
 
 → [docs/auth-reference.md](docs/auth-reference.md)
+
+## Стенды
+
+`tmp-test-*.js` в корне — регрессионные стенды конфигов и движка (проверки
+без браузера, прогон `node tmp-test-<имя>.js`); упомянуты в CHANGELOG при
+каждом изменении. Устаревшие стенды (проверяющие заменённые структуры)
+удаляются, актуальные — поддерживаются зелёными.
