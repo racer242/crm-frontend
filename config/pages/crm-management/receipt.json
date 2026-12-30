@@ -756,214 +756,233 @@
                     }
                   },
                   {
-                    "id": "productsSearchLayout",
+                    "id": "productsListPanel",
                     "type": "component",
                     "componentType": "LayoutGroup",
-                    "className": "w-full flex gap-3 mt-3",
+                    "className": "crm-list-panel",
                     "props": {
                       "components": [
                         {
-                          "id": "productsSearchInput",
+                          "id": "productsSearchLayout",
                           "type": "component",
-                          "className": "w-full p-inputtext-sm mb-0",
-                          "componentType": "InputTextWithThrottle",
+                          "componentType": "LayoutGroup",
+                          "className": "w-full flex flex-column gap-3 md:flex-row md:flex-wrap md:align-items-center",
                           "props": {
-                            "placeholder": "Быстрый поиск...",
-                            "throttleDelay": 500,
-                            "value": "@state.products.search"
-                          },
-                          "events": [
-                            {
-                              "type": "onChange",
-                              "commands": [
-                                {
-                                  "type": "setProperty",
-                                  "params": {
-                                    "source": "event.value",
-                                    "target": "state.products.search"
-                                  }
+                            "components": [
+                              {
+                                "id": "productsSearchInput",
+                                "type": "component",
+                                "className": "flex-1 min-w-0 p-inputtext-sm mb-0",
+                                "componentType": "InputTextWithThrottle",
+                                "props": {
+                                  "placeholder": "Быстрый поиск...",
+                                  "throttleDelay": 500,
+                                  "value": "@state.products.search"
                                 },
-                                "requestProducts"
-                              ]
-                            }
-                          ]
+                                "events": [
+                                  {
+                                    "type": "onChange",
+                                    "commands": [
+                                      {
+                                        "type": "setProperty",
+                                        "params": {
+                                          "source": "event.value",
+                                          "target": "state.products.search"
+                                        }
+                                      },
+                                      "requestProducts"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "productsToggleFilters",
+                                "type": "component",
+                                "componentType": "Button",
+                                "className": "min-w-max flex-grow-0 px-3 mb-0",
+                                "props": {
+                                  "icon": "pi pi-filter",
+                                  "severity": "primary",
+                                  "outlined": true,
+                                  "size": "small",
+                                  "label": "Фильтры"
+                                },
+                                "events": [
+                                  {
+                                    "type": "onClick",
+                                    "commands": [
+                                      {
+                                        "type": "toggleProperty",
+                                        "params": {
+                                          "target": "state.filtersVisible"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
                         },
                         {
-                          "id": "productsToggleFilters",
+                          "id": "productsActiveFilterLayout",
                           "type": "component",
-                          "componentType": "Button",
-                          "className": "min-w-max flex-grow-0 px-3 mb-0",
+                          "componentType": "LayoutGroup",
+                          "className": "w-full",
                           "props": {
-                            "icon": "pi pi-filter",
-                            "severity": "primary",
-                            "outlined": true,
+                            "components": [
+                              {
+                                "id": "productsActiveFilterChips",
+                                "type": "component",
+                                "componentType": "ActiveFiltersBar",
+                                "props": {
+                                  "value": "@state.products.filters"
+                                },
+                                "events": [
+                                  {
+                                    "type": "onChange",
+                                    "commands": [
+                                      {
+                                        "type": "setProperty",
+                                        "params": {
+                                          "source": "event.value",
+                                          "target": "state.products.filters"
+                                        }
+                                      },
+                                      "requestProducts"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "productsFilterDrawer",
+                                "type": "component",
+                                "componentType": "FiltersPanel",
+                                "props": {
+                                  "value": "@state.products.filters",
+                                  "visible": "@state.filtersVisible",
+                                  "position": "right",
+                                  "header": "Фильтры"
+                                },
+                                "events": [
+                                  {
+                                    "type": "onChange",
+                                    "commands": [
+                                      {
+                                        "type": "setProperty",
+                                        "params": {
+                                          "source": "event.value",
+                                          "target": "state.products.filters"
+                                        }
+                                      },
+                                      {
+                                        "type": "toggleProperty",
+                                        "params": {
+                                          "target": "state.filtersVisible"
+                                        }
+                                      },
+                                      "requestProducts"
+                                    ]
+                                  },
+                                  {
+                                    "type": "onHide",
+                                    "commands": [
+                                      {
+                                        "type": "toggleProperty",
+                                        "params": {
+                                          "target": "state.filtersVisible"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "productsTable",
+                          "type": "component",
+                          "componentType": "DataTable",
+                          "className": "w-full",
+                          "props": {
+                            "value": "@state.products.value",
+                            "columns": "@state.products.columns",
+                            "totalRecords": "@state.products.totalRecords",
+                            "rows": "@state.products.rows",
+                            "first": "@state.products.first",
+                            "sortField": "@state.products.sortField",
+                            "sortOrder": "@state.products.sortOrder",
+                            "paginator": true,
+                            "lazy": true,
                             "size": "small",
-                            "label": "Фильтры"
+                            "rowsPerPageOptions": [
+                              5,
+                              10,
+                              25,
+                              50
+                            ],
+                            "customColumns": [
+                              {
+                                "field": "is_promo",
+                                "body": [
+                                  {
+                                    "id": "promoSwitch",
+                                    "type": "component",
+                                    "componentType": "InputSwitch",
+                                    "visibleRow": "{#row.position_id}",
+                                    "className": "mb-0 w-full justify-content-center",
+                                    "props": {
+                                      "inline": "true",
+                                      "value": "@state.products.value.{#row._index}.is_promo"
+                                    },
+                                    "events": [
+                                      {
+                                        "type": "onChange",
+                                        "commands": [
+                                          {
+                                            "type": "setProperty",
+                                            "params": {
+                                              "target": "state.receiptData.productsChanged.{#row.position_id}",
+                                              "value": {
+                                                "id": "{#row._rowId}",
+                                                "gtin": "{#row.gtin}",
+                                                "is_promo": "{$event.value}"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "setProperty",
+                                            "params": {
+                                              "target": "state.products.value.{#row._index}.is_promo",
+                                              "source": "event.value"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
                           },
                           "events": [
                             {
-                              "type": "onClick",
+                              "type": "onPage",
                               "commands": [
-                                {
-                                  "type": "toggleProperty",
-                                  "params": {
-                                    "target": "state.filtersVisible"
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "id": "productsActiveFilterLayout",
-                    "type": "component",
-                    "componentType": "LayoutGroup",
-                    "className": "w-full",
-                    "props": {
-                      "components": [
-                        {
-                          "id": "productsActiveFilterChips",
-                          "type": "component",
-                          "componentType": "ActiveFiltersBar",
-                          "props": {
-                            "value": "@state.products.filters"
-                          },
-                          "events": [
-                            {
-                              "type": "onChange",
-                              "commands": [
-                                {
-                                  "type": "setProperty",
-                                  "params": {
-                                    "source": "event.value",
-                                    "target": "state.products.filters"
-                                  }
-                                },
-                                "requestProducts"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "id": "productsFilterDrawer",
-                          "type": "component",
-                          "componentType": "FiltersPanel",
-                          "props": {
-                            "value": "@state.products.filters",
-                            "visible": "@state.filtersVisible",
-                            "position": "right",
-                            "header": "Фильтры"
-                          },
-                          "events": [
-                            {
-                              "type": "onChange",
-                              "commands": [
-                                {
-                                  "type": "setProperty",
-                                  "params": {
-                                    "source": "event.value",
-                                    "target": "state.products.filters"
-                                  }
-                                },
-                                {
-                                  "type": "toggleProperty",
-                                  "params": {
-                                    "target": "state.filtersVisible"
-                                  }
-                                },
                                 "requestProducts"
                               ]
                             },
                             {
-                              "type": "onHide",
+                              "type": "onSort",
                               "commands": [
-                                {
-                                  "type": "toggleProperty",
-                                  "params": {
-                                    "target": "state.filtersVisible"
-                                  }
-                                }
+                                "requestProducts"
                               ]
                             }
                           ]
                         }
                       ]
                     }
-                  },
-                  {
-                    "id": "productsTable",
-                    "type": "component",
-                    "componentType": "DataTable",
-                    "className": "mb-3",
-                    "props": {
-                      "value": "@state.products.value",
-                      "columns": "@state.products.columns",
-                      "totalRecords": "@state.products.totalRecords",
-                      "rows": "@state.products.rows",
-                      "first": "@state.products.first",
-                      "sortField": "@state.products.sortField",
-                      "sortOrder": "@state.products.sortOrder",
-                      "paginator": true,
-                      "lazy": true,
-                      "size": "small",
-                      "rowsPerPageOptions": [5, 10, 25, 50],
-                      "customColumns": [
-                        {
-                          "field": "is_promo",
-                          "body": [
-                            {
-                              "id": "promoSwitch",
-                              "type": "component",
-                              "componentType": "InputSwitch",
-                              "visibleRow": "{#row.position_id}",
-                              "className": "mb-0 w-full justify-content-center",
-                              "props": {
-                                "inline": "true",
-                                "value": "@state.products.value.{#row._index}.is_promo"
-                              },
-                              "events": [
-                                {
-                                  "type": "onChange",
-                                  "commands": [
-                                    {
-                                      "type": "setProperty",
-                                      "params": {
-                                        "target": "state.receiptData.productsChanged.{#row.position_id}",
-                                        "value": {
-                                          "id": "{#row._rowId}",
-                                          "gtin": "{#row.gtin}",
-                                          "is_promo": "{$event.value}"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "type": "setProperty",
-                                      "params": {
-                                        "target": "state.products.value.{#row._index}.is_promo",
-                                        "source": "event.value"
-                                      }
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    "events": [
-                      {
-                        "type": "onPage",
-                        "commands": ["requestProducts"]
-                      },
-                      {
-                        "type": "onSort",
-                        "commands": ["requestProducts"]
-                      }
-                    ]
                   },
                   {
                     "id": "receiptFiscalPanel",
