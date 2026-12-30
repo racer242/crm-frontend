@@ -377,12 +377,12 @@
         {
           "id": "prizesSearchBlock",
           "type": "block",
-          "className": "w-full flex flex-wrap gap-3 align-items-center",
+          "className": "w-full flex flex-column gap-3 md:flex-row md:flex-wrap md:align-items-center",
           "components": [
             {
               "id": "prizesSearchInput",
               "type": "component",
-              "className": "w-full p-inputtext-sm mb-0",
+              "className": "flex-1 min-w-0 p-inputtext-sm mb-0",
               "componentType": "InputTextWithThrottle",
               "props": {
                 "placeholder": "Быстрый поиск...",
