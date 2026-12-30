@@ -277,8 +277,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "messagesSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "messagesPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Обращения участников по темам. Выберите диалог, ответьте участнику или пометьте сообщение решённым."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "messagesListPanel",

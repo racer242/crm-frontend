@@ -187,8 +187,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "eventsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "eventsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Хронология событий участника: чеки, баллы, призы и статусы. Ищите событие поиском, чтобы быстро восстановить историю."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "eventsListPanel",

@@ -405,8 +405,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "receiptsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "receiptsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Чеки, загруженные этим участником, и их статусы проверки. Подтвердите чек или отклоните его с указанием причины."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "receiptsListPanel",

@@ -330,8 +330,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "statsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "statsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Ключевые показатели кампании: участники, чеки, баллы и призы. Выберите кампанию и период — графики пересчитаются автоматически."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "mainSection",

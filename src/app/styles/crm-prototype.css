@@ -28,6 +28,21 @@
   border-radius: 20px;
 }
 
+/* Подзаголовок страницы — пояснение под H1 (как .adm-muted в прототипе:
+   12px / 1.55 / #667085, отступ 5px от заголовка) */
+.crm-page-subtitle {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #667085;
+}
+
+/* В хедере с подзаголовком H1 не добавляет свой нижний отступ
+   (в прототипе .adm-section-title без margin) */
+section:has(.crm-page-subtitle) > div:first-child > h1 {
+  margin-bottom: 0;
+}
+
 /* ── Базовая строка прототипа: 14px/20px, мелкий текст 12px,
    ссылки брендовые (a / a:hover из 00-base.css прототипа) ── */
 

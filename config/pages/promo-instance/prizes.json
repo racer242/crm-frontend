@@ -329,8 +329,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "prizesSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "prizesPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Заказы призов всех участников и их статусы выдачи. Найдите заказ по участнику или статусу и проверьте детали вручения."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "prizesListPanel",

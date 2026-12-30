@@ -302,8 +302,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "actsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "actsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Акты на выданные призы и их согласование. Отфильтруйте по периоду или статусу и откройте акт, чтобы проверить состав."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "actsListPanel",

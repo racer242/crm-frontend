@@ -305,8 +305,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "transactionsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "transactionsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Движение баллов по кампании: начисления, списания и корректировки. Фильтруйте по типу операции и периоду, чтобы проверить историю."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "transactionsListPanel",

@@ -110,8 +110,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "rafflesSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "rafflesPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Розыгрыши призов среди участников. Создайте розыгрыш, задайте условия и выберите победителей — результаты появятся в списке."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "rafflesListPanel",

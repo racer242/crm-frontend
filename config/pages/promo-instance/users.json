@@ -327,8 +327,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "usersSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "usersPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Участники кампании: балансы, статусы и активность. Найдите участника поиском или фильтром и откройте карточку для деталей."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "usersListPanel",

@@ -187,8 +187,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "messagesSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "messagesPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Переписка с этим участником по всем темам. Откройте диалог, чтобы ответить или посмотреть вложения."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "messagesListPanel",

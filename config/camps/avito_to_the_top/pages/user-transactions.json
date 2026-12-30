@@ -318,8 +318,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "transactionsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "transactionsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Все операции с баллами этого участника. Отсортируйте по дате, чтобы проследить хронологию изменения баланса."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "transactionsListPanel",

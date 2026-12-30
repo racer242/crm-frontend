@@ -327,8 +327,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "receiptsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "receiptsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Все чеки, загруженные участниками, со статусами проверки. Откройте чек, чтобы сверить фото и данные перед подтверждением."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "receiptsListPanel",

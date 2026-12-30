@@ -311,8 +311,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "receiptsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "receiptsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Чеки на проверке в один клик: подтвердите или отклоните прямо из списка — за одобренный чек баллы начислятся автоматически."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "receiptsListPanel",

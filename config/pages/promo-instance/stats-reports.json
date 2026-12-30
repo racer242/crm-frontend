@@ -394,8 +394,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "statsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "statsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Сохранённые отчёты по статистике кампании. Откройте отчёт, чтобы увидеть актуальные цифры, или скопируйте его под свой период."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "statsListPanel",

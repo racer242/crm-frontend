@@ -141,12 +141,12 @@
     {
       "id": "actsHeader",
       "type": "section",
-      "className": "flex align-items-center justify-content-between",
+      "className": "flex flex-column mb-5",
       "blocks": [
         {
           "id": "actsTitle",
           "type": "block",
-          "className": "flex gap-3 align-items-center",
+          "className": "w-full flex gap-3 align-items-center",
           "components": [
             {
               "id": "actsPageTitle",
@@ -155,7 +155,8 @@
               "props": {
                 "value": "Акты",
                 "level": 1
-              }
+              },
+              "className": "w-full"
             },
             {
               "id": "actsRefreshButton",
@@ -184,13 +185,7 @@
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          "id": "actsAddBlock",
-          "type": "block",
-          "components": [
+            },
             {
               "id": "actsAddButton",
               "type": "component",
@@ -214,6 +209,21 @@
                   ]
                 }
               ]
+            }
+          ]
+        },
+        {
+          "id": "actsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "actsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Акты на призы этого участника. Нажмите «Добавить акт», чтобы оформить передачу призов контрагенту."
+              }
             }
           ]
         }

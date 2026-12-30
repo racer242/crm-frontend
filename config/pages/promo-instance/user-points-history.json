@@ -347,8 +347,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pointsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "pointsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Все операции с баллами участника: начисления за чеки, списания за призы и корректировки. Наведите на запись, чтобы увидеть связанный чек."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "pointsListPanel",

@@ -186,8 +186,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "productsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "productsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Товары, купленные участником, со статусами заказов. Найдите покупку поиском по названию или артикулу."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "productsListPanel",

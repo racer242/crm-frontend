@@ -394,8 +394,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "statsSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "statsPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "SQL-запросы к данным кампании и их результаты. Запустите готовый запрос или отредактируйте его условие под свою задачу."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "statsListPanel",

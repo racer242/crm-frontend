@@ -366,8 +366,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "prizesSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "prizesPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Заказы призов этого участника и их статусы. Отметьте приз «требует акта», чтобы он попал в следующий акт контрагенту."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "prizesListPanel",

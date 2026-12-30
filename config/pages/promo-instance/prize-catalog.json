@@ -334,8 +334,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "catalogSubtitle",
+          "type": "block",
+          "components": [
+            {
+              "id": "catalogPageSubtitle",
+              "type": "component",
+              "componentType": "Text",
+              "className": "crm-page-subtitle",
+              "props": {
+                "value": "Призы, доступные участникам за баллы: цены, остатки и описания. Добавляйте позиции, меняйте стоимость и скрывайте распроданные."
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "className": "flex flex-column mb-5"
     },
     {
       "id": "catalogListPanel",
