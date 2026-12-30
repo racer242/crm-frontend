@@ -305,9 +305,19 @@ pre,
   text-align: center;
 }
 
+/* Иконка — собственная плитка-бокс (прототип: .crm-admin-gear-icon);
+   подсветка пункта живёт только на ней, лейбл — под боксом */
 .crm-sidebar-rail .p-menu .p-menuitem-link .p-menuitem-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
   margin-right: 0;
   font-size: 1.25rem;
+  border-radius: 10px;
+  background: transparent;
+  transition: background-color 0.15s ease;
 }
 
 .crm-sidebar-rail .p-menu .p-menuitem-link .p-menuitem-text {
@@ -316,6 +326,34 @@ pre,
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
+}
+
+/* Hover неактивного пункта: подсвечивается только бокс иконки,
+   строка остаётся прозрачной (в прототипе строка не красится);
+   :not-цепочка — перебить hover-правило .crm-sidebar-dark */
+.crm-sidebar-rail
+  .p-menu
+  .p-menuitem:not(.p-highlight):not(.p-disabled):not(.crm-nav-active)
+  > .p-menuitem-content:hover {
+  background: transparent;
+}
+
+.crm-sidebar-rail
+  .p-menu
+  .p-menuitem:not(.crm-nav-active)
+  > .p-menuitem-content:hover
+  .p-menuitem-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Активный раздел: брендовая плитка только на иконке, лейбл белым под ней.
+   Инлайн-плашку движка на li (она нужна мобильной шторке) гасим */
+.crm-sidebar-rail .p-menu .p-menuitem.crm-nav-active {
+  background: transparent !important;
+}
+
+.crm-sidebar-rail .p-menu .p-menuitem.crm-nav-active .p-menuitem-icon {
+  background: var(--primary-color);
 }
 
 /* ── Топ-панель (прототип: header.crm-topbar — белая, снизу #D3E7F3) ── */
