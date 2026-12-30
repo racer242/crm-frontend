@@ -347,6 +347,20 @@ pre,
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Активный раздел не подсвечивается при наведении (перебиваем
+   hover-правило .crm-sidebar-dark; плитка иконки остаётся брендовой) */
+.crm-sidebar-rail
+  .p-menu
+  .p-menuitem.crm-nav-active:not(.p-highlight):not(.p-disabled)
+  > .p-menuitem-content:hover {
+  background: transparent;
+}
+
+/* Клик-анимация (ripple) обрезается по скруглению плитки */
+.crm-sidebar-rail .p-menu .p-menuitem > .p-menuitem-content {
+  overflow: hidden;
+}
+
 /* Активный раздел: брендовая плитка только на иконке, лейбл белым под ней.
    Инлайн-плашку движка на li (она нужна мобильной шторке) гасим */
 .crm-sidebar-rail .p-menu .p-menuitem.crm-nav-active {
