@@ -362,13 +362,19 @@ pre,
 /* ── Единый вид оверлеев-списков — как список выбора прототипа
    (select.field::picker: фон #fff, рамка #bed6e7, радиус 8px, отступ 4px,
    тень 0 8px 24px #0e0e1a20, зазор 4px под триггером). Охватывает
-   дропдауны (Dropdown/MultiSelect), popup-меню и подменю таб-меню;
-   ширина панели выстраивается компонентом по контенту ── */
+   дропдауны (Dropdown/MultiSelect/AutoComplete), popup-меню, подменю
+   таб-меню (в установленной версии — legacy-имя .p-submenu-list) и панель
+   календаря; ширина панелей выстраивается компонентом по контенту.
+   Меню-панели — width: max-content: abspos shrink-to-fit сжимал панель до
+   доступного места (триггер у правого края) и пункты врапились ── */
 .p-select-panel,
 .p-dropdown-panel,
 .p-multiselect-panel,
+.p-autocomplete-panel,
 .p-menu.p-menu-overlay,
-.p-menubar .p-menubar-submenu {
+.p-menubar .p-submenu-list,
+.p-datepicker,
+.p-calendar-panel {
   background: #ffffff;
   border: 1px solid #bed6e7;
   border-radius: 8px;
@@ -377,11 +383,20 @@ pre,
   margin-top: 4px;
 }
 
+/* Панели меню (popup Menu и подменю Menubar) — по полной ширине
+   самого широкого пункта, без врапа; не шире вьюпорта */
+.p-menu.p-menu-overlay,
+.p-menubar .p-submenu-list {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+
 .p-select-panel .p-select-list,
 .p-dropdown-panel .p-dropdown-items,
 .p-multiselect-panel .p-multiselect-list,
+.p-autocomplete-panel .p-autocomplete-items,
 .p-menu.p-menu-overlay .p-menu-list,
-.p-menubar .p-menubar-submenu {
+.p-menubar .p-submenu-list {
   margin: 0;
   padding: 0;
 }
@@ -389,18 +404,21 @@ pre,
 .p-select-panel .p-select-item,
 .p-dropdown-panel .p-dropdown-item,
 .p-multiselect-panel .p-multiselect-item,
+.p-autocomplete-panel .p-autocomplete-item,
 .p-menu.p-menu-overlay .p-menuitem-link,
-.p-menubar .p-menubar-submenu .p-menuitem-link {
+.p-menubar .p-submenu-list .p-menuitem-link {
   padding: 8px;
   min-height: 36px;
   border-radius: 4px;
+  white-space: nowrap;
 }
 
 .p-select-panel .p-select-list .p-select-item,
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item,
 .p-multiselect-panel .p-multiselect-list .p-multiselect-item,
+.p-autocomplete-panel .p-autocomplete-items .p-autocomplete-item,
 .p-menu.p-menu-overlay .p-menuitem-content,
-.p-menubar .p-menubar-submenu .p-menuitem-content {
+.p-menubar .p-submenu-list .p-menuitem-content {
   border-radius: 4px;
 }
 
@@ -412,15 +430,17 @@ pre,
 .p-dropdown-panel .p-dropdown-item.p-highlight,
 .p-multiselect-panel .p-multiselect-item:not(.p-disabled):hover,
 .p-multiselect-panel .p-multiselect-item.p-focus,
+.p-autocomplete-panel .p-autocomplete-item:not(.p-disabled):hover,
+.p-autocomplete-panel .p-autocomplete-item.p-focus,
 .p-menu.p-menu-overlay
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover,
 .p-menu.p-menu-overlay .p-menuitem.p-focus > .p-menuitem-content,
 .p-menubar
-  .p-menubar-submenu
+  .p-submenu-list
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover,
-.p-menubar .p-menubar-submenu .p-menuitem.p-focus > .p-menuitem-content {
+.p-menubar .p-submenu-list .p-menuitem.p-focus > .p-menuitem-content {
   background: #e9e3ff;
 }
 
@@ -431,7 +451,9 @@ pre,
 .p-dropdown-panel .p-dropdown-item.p-focus,
 .p-dropdown-panel .p-dropdown-item.p-highlight,
 .p-multiselect-panel .p-multiselect-item:not(.p-disabled):hover,
-.p-multiselect-panel .p-multiselect-item.p-focus {
+.p-multiselect-panel .p-multiselect-item.p-focus,
+.p-autocomplete-panel .p-autocomplete-item:not(.p-disabled):hover,
+.p-autocomplete-panel .p-autocomplete-item.p-focus {
   color: #3300ff;
 }
 
@@ -456,25 +478,25 @@ pre,
   .p-menuitem-link
   .p-menuitem-icon,
 .p-menubar
-  .p-menubar-submenu
+  .p-submenu-list
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover
   .p-menuitem-link
   .p-menuitem-text,
 .p-menubar
-  .p-menubar-submenu
+  .p-submenu-list
   .p-menuitem:not(.p-highlight):not(.p-disabled)
   > .p-menuitem-content:hover
   .p-menuitem-link
   .p-menuitem-icon,
 .p-menubar
-  .p-menubar-submenu
+  .p-submenu-list
   .p-menuitem.p-focus
   > .p-menuitem-content
   .p-menuitem-link
   .p-menuitem-text,
 .p-menubar
-  .p-menubar-submenu
+  .p-submenu-list
   .p-menuitem.p-focus
   > .p-menuitem-content
   .p-menuitem-link
@@ -483,7 +505,7 @@ pre,
 }
 
 .p-menu.p-menu-overlay .p-menu-separator,
-.p-menubar .p-menubar-submenu .p-menu-separator {
+.p-menubar .p-submenu-list .p-menu-separator {
   margin: 4px 0;
   border-top-color: #ecf1f7;
 }

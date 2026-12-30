@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { UserMenuConfig } from "@/types";
@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "primereact/button";
 import { Avatar } from "primereact/avatar";
 import { Menu } from "primereact/menu";
+import { DomHandler } from "primereact/utils";
 
 interface TopbarCamp {
   id: number;
@@ -50,8 +51,15 @@ export function DashboardHeader({
   const t = useTranslations("app");
   const campMenuRef = useRef<Menu>(null);
   const userMenuRef = useRef<Menu>(null);
+  // Триггеры попапов в двух состояниях лэйаута (десктоп/мобильный):
+  // при смене брейкпоинта CSS прячет одну кнопку и показывает другую
+  const campDesktopRef = useRef<HTMLButtonElement>(null);
+  const campMobileRef = useRef<HTMLButtonElement>(null);
+  const userDesktopRef = useRef<HTMLButtonElement>(null);
+  const userMobileRef = useRef<HTMLButtonElement>(null);
   // Открытое состояние триггера кампании: бордер + кольцо как у поля ввода
   const [campOpen, setCampOpen] = React.useState(false);
+  const [userOpen, setUserOpen] = React.useState(false);
 
   const handleCampChange = useCallback((campId: number) => {
     // Cookie и переход на корень: URL прошлой кампании (карточки с id,
@@ -71,6 +79,41 @@ export function DashboardHeader({
         })),
     [camps, handleCampChange],
   );
+
+  // Смена брейкпоинта переключает триггер попапа между десктопной и
+  // мобильной кнопками (обе смонтированы, CSS прячет одну из них) —
+  // панель теряет якорь и улетает в угол экрана. Перепривязываем её
+  // к видимой кнопке.
+  useEffect(() => {
+    const reanchor = (
+      menu: { current: Menu | null },
+      desktop: { current: HTMLButtonElement | null },
+      mobile: { current: HTMLButtonElement | null },
+    ) => {
+      const el = menu.current?.getElement();
+      if (!el) return;
+      const target = [desktop.current, mobile.current].find(
+        (b) => b && b.offsetParent !== null,
+      );
+      if (!target) return;
+      // show() перевязывает внутренний targetRef меню — re-anchoring
+      // при скролле дальше остаётся на видимой кнопке
+      menu.current?.show({
+        currentTarget: target,
+      } as unknown as React.SyntheticEvent);
+      DomHandler.absolutePosition(el, target);
+    };
+    const onResize = () => {
+      if (campOpen) reanchor(campMenuRef, campDesktopRef, campMobileRef);
+      if (userOpen) reanchor(userMenuRef, userDesktopRef, userMobileRef);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, [campOpen, userOpen]);
 
   const userDisplayName = user?.name ?? userMenu?.userName;
   const initials = initialsOf(userDisplayName);
@@ -100,17 +143,13 @@ export function DashboardHeader({
               shape="circle"
               className="crm-usermenu-avatar"
             />
-            <div className="flex flex-column align-items-start min-w-0">
-              <span className="font-semibold wrap-anywhere">
-                {userDisplayName}
-              </span>
-              <span className="text-xs text-500 wrap-anywhere">
+            <div className="flex flex-column align-items-start">
+              <span className="font-semibold">{userDisplayName}</span>
+              <span className="text-xs text-500">
                 {user?.role ?? userMenu?.userRole}
               </span>
               {user?.email && (
-                <span className="text-xs text-500 wrap-anywhere">
-                  {user.email}
-                </span>
+                <span className="text-xs text-500">{user.email}</span>
               )}
             </div>
           </div>
@@ -148,6 +187,7 @@ export function DashboardHeader({
         <>
           <button
             type="button"
+            ref={campDesktopRef}
             className={`crm-topbar-camp hidden md:inline-flex flex-none${
               campOpen ? " crm-topbar-camp-open" : ""
             }`}
@@ -167,6 +207,7 @@ export function DashboardHeader({
           </button>
           <button
             type="button"
+            ref={campMobileRef}
             className={`crm-topbar-camp crm-topbar-camp-icon md:hidden flex-none${
               campOpen ? " crm-topbar-camp-open" : ""
             }`}
@@ -202,6 +243,7 @@ export function DashboardHeader({
           {/* Юзер-меню — выпадает вниз: аватар + сводка + пункты */}
           <button
             type="button"
+            ref={userDesktopRef}
             className="crm-topbar-user hidden md:inline-flex flex-none"
             onClick={(e) => userMenuRef.current?.toggle(e)}
             aria-label={t("profileMenu")}
@@ -223,6 +265,7 @@ export function DashboardHeader({
           </button>
           <button
             type="button"
+            ref={userMobileRef}
             className="crm-topbar-user crm-topbar-user-icon md:hidden flex-none"
             onClick={(e) => userMenuRef.current?.toggle(e)}
             aria-label={t("profileMenu")}
@@ -238,6 +281,8 @@ export function DashboardHeader({
             popup
             ref={userMenuRef}
             className="crm-usermenu-popup"
+            onShow={() => setUserOpen(true)}
+            onHide={() => setUserOpen(false)}
           />
         </>
       ) : (
