@@ -463,6 +463,8 @@ UI-компонент PrimeReact.
 | Баллы участника | `promo-instance/user-points-history.json` | `type` (`""`) |
 | Отчёты (статистика) | `promo-instance/stats-reports.json` | `is_active` (`""`) |
 | Запросы (SQL) | `promo-instance/queries.json` | `is_active` (`""`) |
+| Транзакции (кемп avito) | `camps/avito_to_the_top/pages/transactions-list.json` | `sortField`/`sortOrder`/`filters` (`""` / `"-1"` / `"[]"`) |
+| Транзакции участника (кемп avito) | `camps/avito_to_the_top/pages/user-transactions.json` | `sortField`/`sortOrder` (`""` / `"-1"`) |
 
 Без сохранения состояния (по ТЗ): «Статистика» (`stats.json`), карточки чеков
 (`receipt.json` обеих зон, `user-receipt.json`) и списки без фильтров/сортировки

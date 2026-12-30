@@ -26,7 +26,10 @@
       "title": "",
       "columns": [],
       "filters": []
-    }
+    },
+    "pageStateKey": "",
+    "savedUrl": "",
+    "restoreUrl": ""
   },
   "meta": {
     "title": "Транзакции участника — CRM Platform"
@@ -106,6 +109,50 @@
                 "sortOrder": "{$state.userTransactionsQuery.sortOrder}",
                 "search": "{$state.userTransactionsQuery.search}"
               }
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "{$location.pathname}{$location.search}",
+              "format": [
+                {
+                  "prop": "value",
+                  "type": "RemoveUrlParams",
+                  "params": {
+                    "props": [
+                      "first",
+                      "rows",
+                      "search",
+                      "sortField",
+                      "sortOrder"
+                    ],
+                    "values": {
+                      "sortField": "",
+                      "sortOrder": "-1"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "",
+              "condition": {
+                "value": "{$state.savedUrl}",
+                "equals": "{$location.pathname}"
+              }
+            }
+          },
+          {
+            "type": "setToLocalStorage",
+            "params": {
+              "key": "{$state.pageStateKey}",
+              "value": "{$state.savedUrl}"
             }
           }
         ]
@@ -225,6 +272,50 @@
                   ]
                 }
               ]
+            },
+            {
+              "id": "userTransactionsResetStateButton",
+              "type": "component",
+              "componentType": "Button",
+              "visible": "@state.savedUrl",
+              "props": {
+                "icon": "pi pi-filter-slash",
+                "rounded": true,
+                "text": true,
+                "severity": "secondary",
+                "size": "small",
+                "aria-label": "Сбросить сохранённое состояние",
+                "tooltip": "Сбросить сохранённое состояние",
+                "tooltipOptions": {
+                  "position": "left"
+                }
+              },
+              "events": [
+                {
+                  "type": "onClick",
+                  "commands": [
+                    {
+                      "type": "removeFromLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}"
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.savedUrl",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "navigate",
+                      "params": {
+                        "url": "{$location.pathname}"
+                      }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -326,6 +417,58 @@
               ]
             }
           ]
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "onLoad",
+      "commands": [
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.pageStateKey",
+            "value": "pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}"
+          }
+        },
+        {
+          "type": "getFromLocalStorage",
+          "params": {
+            "key": "{$state.pageStateKey}",
+            "target": "state.savedUrl"
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "{$state.savedUrl}",
+            "condition": {
+              "value": "{$location.search}",
+              "not": true
+            }
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "",
+            "condition": {
+              "value": "{$state.restoreUrl}",
+              "equals": "{$location.pathname}{$location.search}"
+            }
+          }
+        },
+        {
+          "type": "navigate",
+          "params": {
+            "url": "{$state.restoreUrl}",
+            "condition": {
+              "value": "{$state.restoreUrl}"
+            }
+          }
         }
       ]
     }
