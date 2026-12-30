@@ -587,6 +587,8 @@ const label = categories[category];
 
 `params` — объект с полем `props` — массив имён query-параметров. Параметры сравниваются по ключу (часть до первого `=`), удаляются **все** вхождения; параметр без значения (`?first`) тоже удаляется. Значения URL-кодированы (сырых `&` внутри значений нет), поэтому разбиение query по `&` безопасно.
 
+Опциональное поле `values` (обновление 12.26) — карта «параметр → значение по умолчанию»: параметр удаляется, только если его **декодированное** значение совпало с картой (параметр без значения декодируется в пустую строку; битые `%-последовательности` сравниваются в сыром виде). Ключи из `props`, отсутствующие в `values`, удаляются безусловно. Так снимок состояния страницы не принимает дефолтную сортировку и пустые фильтры (которые `mergeUrlParams` пишет в URL при любом запросе) за «изменённое состояние».
+
 ### Примеры
 
 ```json
@@ -608,9 +610,24 @@ const label = categories[category];
 // → "/x?a=1&b=2" (ни один не найден — строка как есть)
 ```
 
+```json
+{
+  "prop": "value",
+  "type": "RemoveUrlParams",
+  "params": {
+    "props": ["first", "rows", "search", "sortField", "sortOrder", "filters"],
+    "values": { "sortField": "registration_date", "sortOrder": "-1", "filters": "[]" }
+  }
+}
+// "/mgmt/receipts?first=0&rows=10&sortField=registration_date&sortOrder=-1&search=abc&filters=%5B%5D"
+// → "/mgmt/receipts" (пагинация/поиск — безусловно; сортировка и фильтры равны дефолтам)
+// "/mgmt/receipts?sortField=receipt_id&sortOrder=1&filters=%5B%5D"
+// → "/mgmt/receipts?sortField=receipt_id&sortOrder=1" (изменённая сортировка остаётся)
+```
+
 ### Применение в командах
 
-Снимок состояния страницы «Модерация чеков» в localStorage сохраняется без пагинации и поиска — живой URL (deep-link) при этом не меняется:
+Снимок состояния страницы «Модерация чеков» в localStorage сохраняется без пагинации, поиска и параметров, равных дефолтам (сортировка/фильтры), — живой URL (deep-link) при этом не меняется:
 
 ```json
 {
@@ -622,7 +639,14 @@ const label = categories[category];
       {
         "prop": "value",
         "type": "RemoveUrlParams",
-        "params": { "props": ["first", "rows", "search"] }
+        "params": {
+          "props": ["first", "rows", "search", "sortField", "sortOrder", "filters"],
+          "values": {
+            "sortField": "registration_date",
+            "sortOrder": "-1",
+            "filters": "[]"
+          }
+        }
       }
     ]
   }

@@ -460,19 +460,29 @@ UI-компонент PrimeReact.
 
 1. `state`: `pageStateKey: ""`, `savedUrl: ""`, `restoreUrl: ""`,
    `receipts.moderation_status_value: ""`, `receipts.fns_status_value: ""`.
-2. Автосохранение — последние две команды шортката `requestReceipts`
+2. Автосохранение — последние три команды шортката `requestReceipts`
    (после `sendRequest` и `mergeUrlParams`, т.е. когда URL уже обновлён
    pushState'ом): `setProperty state.savedUrl =
    "{$location.pathname}{$location.search}"` с format-правилом
-   `RemoveUrlParams` (`props: ["first", "rows", "search"]` — универсальное
+   `RemoveUrlParams`
+   (`props: ["first", "rows", "search", "sortField", "sortOrder", "filters"]` +
+   карта `values` с дефолтами страницы — универсальное
    правило движка, data-format-reference §9: снимок в LS без пагинации и
-   поиска; живой URL не трогается — deep-link остаётся полным) →
+   поиска, а сортировка и фильтры вырезаются, только если равны дефолтам;
+   живой URL не трогается — deep-link остаётся полным) → guard
+   `setProperty state.savedUrl = ""` с `condition {value, equals:
+   "{$location.pathname}"}` — если после зачистки снимок совпал с чистым
+   pathname (в URL были только first/rows/search — например, ввели поиск),
+   состояние считается пустым (поиск снимком не является — кнопка сброса
+   не появляется; устаревшая запись LS затирается пустой строкой) →
    `setToLocalStorage`
    (`key: "{$state.pageStateKey}"`,
-   `value: "{$state.savedUrl}"`). Никаких условий и флагов: сохраняется
+   `value: "{$state.savedUrl}"`). Условий на уровне команд нет (guard —
+   отдельная условная команда): сохраняется
    URL целиком (кроме исключённых правилом параметров) при любом изменении
    (чипы, панель, сортировка, пагинация, поиск), кнопка сброса появляется
-   сразу после первого изменения. Location-макросы читаются заново на каждую
+   сразу после первого изменения фильтров/сортировки. Location-макросы
+   читаются заново на каждую
    команду (`createExtraSources`), поэтому `savedUrl` всегда актуален.
 3. Кнопка «Сбросить сохранённое состояние» (`pi pi-filter-slash`) —
    `visible: "@state.savedUrl"` (строковый биндинг — truthiness). Клик:

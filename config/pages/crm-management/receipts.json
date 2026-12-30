@@ -160,9 +160,34 @@
                 {
                   "prop": "value",
                   "type": "RemoveUrlParams",
-                  "params": { "props": ["first", "rows", "search"] }
+                  "params": {
+                    "props": [
+                      "first",
+                      "rows",
+                      "search",
+                      "sortField",
+                      "sortOrder",
+                      "filters"
+                    ],
+                    "values": {
+                      "sortField": "registration_date",
+                      "sortOrder": "-1",
+                      "filters": "[]"
+                    }
+                  }
                 }
               ]
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "",
+              "condition": {
+                "value": "{$state.savedUrl}",
+                "equals": "{$location.pathname}"
+              }
             }
           },
           {

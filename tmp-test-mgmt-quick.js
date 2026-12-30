@@ -608,14 +608,15 @@ check(
 // шортката savePageState больше нет
 check("page: шорткат savePageState удалён", page.shortcuts.savePageState, undefined);
 
-// requestReceipts: [sendRequest, mergeUrlParams, setProperty savedUrl, setToLocalStorage]
+// requestReceipts: [sendRequest, mergeUrlParams, setProperty savedUrl,
+// setProperty guard (сброс пустого состояния), setToLocalStorage]
 // (отладочная команда "log" в начале цепочки допускается и игнорируется)
 check(
   "page: requestReceipts — отправка, URL, автосохранение URL в LS",
   page.shortcuts.requestReceipts.params.commands
     .filter((c) => c.type !== "log")
     .map((c) => c.type),
-  ["sendRequest", "mergeUrlParams", "setProperty", "setToLocalStorage"],
+  ["sendRequest", "mergeUrlParams", "setProperty", "setProperty", "setToLocalStorage"],
 );
 
 // sendRequest data — универсальные поля + значения обоих дропдаунов и сырный
@@ -676,7 +677,7 @@ check(
 // снимок URL зачищается универсальным format-правилом RemoveUrlParams:
 // first/rows/search не попадают в LS; живой URL (mergeUrlParams) не трогается
 check(
-  "page: setProperty savedUrl — format RemoveUrlParams [first, rows, search]",
+  "page: setProperty savedUrl — format RemoveUrlParams [props+values]",
   (() => {
     const cmds = page.shortcuts.requestReceipts.params.commands;
     const saved = cmds.find(
@@ -690,7 +691,14 @@ check(
       {
         prop: "value",
         type: "RemoveUrlParams",
-        params: { props: ["first", "rows", "search"] },
+        params: {
+          props: ["first", "rows", "search", "sortField", "sortOrder", "filters"],
+          values: {
+            sortField: "registration_date",
+            sortOrder: "-1",
+            filters: "[]",
+          },
+        },
       },
     ],
   ],
@@ -699,6 +707,33 @@ check(
   "page: setToLocalStorage в конфиге ровно один — в requestReceipts",
   (pageRaw.match(/"setToLocalStorage"/g) || []).length,
   1,
+);
+
+// guard пустого состояния: если после RemoveUrlParams снимок совпал с чистым
+// pathname (в URL были только first/rows/search — например, ввели поиск),
+// savedUrl очищается — поиск не является состоянием, кнопка сброса не должна
+// появляться; setToLocalStorage при этом пишет "" (затирая устаревший снимок)
+check(
+  "page: guard — savedUrl очищается, если снимок равен чистому pathname",
+  (() => {
+    const cmds = page.shortcuts.requestReceipts.params.commands;
+    const setSaved = cmds.filter(
+      (c) => c.type === "setProperty" && c.params.target === "state.savedUrl",
+    );
+    const guard = setSaved[1];
+    return [
+      setSaved.length,
+      [guard.params.target, guard.params.value, guard.params.condition],
+    ];
+  })(),
+  [
+    2,
+    [
+      "state.savedUrl",
+      "",
+      { value: "{$state.savedUrl}", equals: "{$location.pathname}" },
+    ],
+  ],
 );
 
 // onLoad: ключ → чтение LS → guard от зацикливания → navigate

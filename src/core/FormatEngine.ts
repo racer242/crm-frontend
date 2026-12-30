@@ -48,6 +48,15 @@ export interface PopIfHasNullPropsParams {
 export interface RemoveUrlParamsParams {
   /** Массив имён query-параметров, которые нужно удалить из URL-строки */
   props: string[];
+  /**
+   * Карта «параметр → значение по умолчанию» (обновление 12.26): параметр
+   * удаляется, только если его ДЕКОДИРОВАННОЕ значение совпадает с указанным
+   * (снимок состояния не считает дефолтные сортировки/пустые фильтры
+   * «изменённым состоянием»). Параметры из props, отсутствующие в карте,
+   * удаляются безусловно (прежнее поведение); параметр без значения
+   * декодируется в пустую строку и сравнивается с картой как есть.
+   */
+  values?: Record<string, string>;
 }
 
 export interface FormatRule {
@@ -302,7 +311,11 @@ export class FormatEngine {
 
       case "RemoveUrlParams": {
         const params = rule.params as RemoveUrlParamsParams;
-        return this.removeUrlParams(value, params?.props || []);
+        return this.removeUrlParams(
+          value,
+          params?.props || [],
+          params?.values,
+        );
       }
 
       default:
@@ -444,10 +457,18 @@ export class FormatEngine {
    *   вхождения; значения URL-кодированы (сырых "&" внутри значений нет),
    *   поэтому разбиение query по "&" безопасно
    * - Параметр без значения ("?first") тоже удаляется
+   * - values (обновление 12.26): параметр удаляется, только если его
+   *   декодированное значение совпало с values[ключ] — так снимок состояния
+   *   не принимает дефолтную сортировку/пустые фильтры за «изменение»;
+   *   ключи не из values удаляются безусловно
    * - Если query опустела → "?" убирается; "?" нет → строка не меняется;
    *   если ни один параметр не удалён → строка возвращается как есть
    */
-  private removeUrlParams(value: any, props: string[]): any {
+  private removeUrlParams(
+    value: any,
+    props: string[],
+    values?: Record<string, string>,
+  ): any {
     // Не строка → вернуть без изменений
     if (typeof value !== "string" || value === "" || props.length === 0) {
       return value;
@@ -462,14 +483,26 @@ export class FormatEngine {
     const query = value.slice(queryStart + 1, queryEnd);
     const after = value.slice(queryEnd);
 
-    const dropped = new Set(props);
     const kept = query
       .split("&")
       .filter((part) => {
         if (part === "") return true;
         const eq = part.indexOf("=");
         const key = eq === -1 ? part : part.slice(0, eq);
-        return !dropped.has(key);
+        if (!props.includes(key)) return true;
+        const defaults = values?.[key];
+        if (defaults === undefined) return false; // безусловно из props
+        // декодированное значение сравнивается с дефолтом (часть после "=";
+        // параметр без значения — пустая строка; битые %-последовательности —
+        // сравнение по сырому значению)
+        const raw = eq === -1 ? "" : part.slice(eq + 1);
+        let decoded = raw;
+        try {
+          decoded = decodeURIComponent(raw);
+        } catch {
+          // оставляем сырое значение
+        }
+        return decoded !== defaults;
       })
       .join("&");
 

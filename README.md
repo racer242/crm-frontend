@@ -263,13 +263,22 @@ URL — дефолт не затирается). Данные таблицы п�
 через шорткат `requestReceipts`: `sendRequest` → `mergeUrlParams` (pushState)
 → автосохранение: `state.savedUrl =
 "{$location.pathname}{$location.search}"` с format-правилом `RemoveUrlParams`
-(`props: ["first", "rows", "search"]` — универсальное правило движка,
-data-format-reference §9: снимок в LS без пагинации и поиска; живой URL не
-трогается — deep-link остаётся полным) → `setToLocalStorage` с ключом
+(`props: ["first", "rows", "search", "sortField", "sortOrder", "filters"]` +
+карта `values` с дефолтами страницы — универсальное правило движка,
+data-format-reference §9: снимок в LS без пагинации и поиска, а сортировка и
+фильтры вырезаются, только если равны дефолтам (иначе дефолтная сортировка,
+которую mergeUrlParams пишет в URL при любом запросе, считалась бы
+«изменённым состоянием»); живой URL не трогается — deep-link остаётся
+полным) → guard `setProperty state.savedUrl =
+""` с `condition {value, equals: "{$location.pathname}"}` — если после
+зачистки снимок совпал с чистым pathname (в URL были только пагинация/поиск),
+состояние считается пустым: поиск снимком не является, устаревшая запись LS
+затирается пустой строкой и кнопка сброса не появляется →
+`setToLocalStorage` с ключом
 `pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}` —
 весь URL целиком (кроме исключённых правилом параметров), без перечисления
-полей «что сохранять» и без условий; кнопка сброса
-появляется сразу после первого изменения. Restore ведёт на зачищенный URL —
+полей «что сохранять»; кнопка сброса появляется сразу после первого изменения
+фильтров или сортировки (не поиска). Restore ведёт на зачищенный URL —
 SSR восстанавливает фильтры и сортировку, пагинация стартует с первой
 страницы, поиск пуст. «Сбросить сохранённое состояние»
 (`pi pi-filter-slash`, `visible: "@state.savedUrl"`): `removeFromLocalStorage`,

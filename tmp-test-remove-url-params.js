@@ -114,6 +114,70 @@ check(
   "/x?first=1",
 );
 
+// л) values: параметр удаляется, только если декодированное значение совпало
+// с дефолтом (снимок «Модерации чеков» не считает дефолтную сортировку и
+// пустые фильтры изменением состояния)
+const ruleDefaults = {
+  prop: "",
+  type: "RemoveUrlParams",
+  params: {
+    props: ["first", "rows", "search", "sortField", "sortOrder", "filters"],
+    values: { sortField: "registration_date", sortOrder: "-1", filters: "[]" },
+  },
+};
+const stripDefaults = (url) => engine.formatValue(url, ruleDefaults);
+
+// л.1) дефолтные сортировка/фильтры вырезаны → снимок равен чистому pathname
+check(
+  "правило: дефолтные sort/filters вырезаны → чистый pathname",
+  stripDefaults(
+    "/mgmt/receipts?first=0&rows=10&sortField=registration_date&sortOrder=-1&search=%D1%82&filters=" +
+      encodeURIComponent("[]"),
+  ),
+  "/mgmt/receipts",
+);
+
+// л.2) изменённая сортировка остаётся
+check(
+  "правило: изменённая сортировка остаётся",
+  stripDefaults(
+    "/mgmt/receipts?sortField=receipt_id&sortOrder=1&filters=" +
+      encodeURIComponent("[]"),
+  ),
+  "/mgmt/receipts?sortField=receipt_id&sortOrder=1",
+);
+
+// л.3) непустые фильтры остаются
+check(
+  "правило: непустые фильтры остаются",
+  stripDefaults("/mgmt/receipts?filters=" + encodeURIComponent([{ id: "x" }])),
+  "/mgmt/receipts?filters=" + encodeURIComponent([{ id: "x" }]),
+);
+
+// л.4) безусловные ключи (first) удаляются всегда, даже если есть в values;
+// дефолтные sort/filters вырезаются вместе с ними → чистый pathname
+check(
+  "правило: first/rows/search безусловно + дефолтные sort/filters → pathname",
+  stripDefaults(
+    "/mgmt/receipts?first=20&rows=10&search=x&sortField=registration_date&sortOrder=-1",
+  ),
+  "/mgmt/receipts",
+);
+
+// л.5) параметр без значения декодируется в "" и сравнивается с картой
+check(
+  "правило: параметр без значения не совпал с дефолтом → остался",
+  stripDefaults("/mgmt/receipts?filters&sortField=registration_date"),
+  "/mgmt/receipts?filters",
+);
+
+// л.6) битые %-последовательности — сравнение по сырому значению (не падает)
+check(
+  "правило: битый % в значении — сырая строка против дефолта",
+  stripDefaults("/mgmt/receipts?sortField=%E0%A4%A"),
+  "/mgmt/receipts?sortField=%E0%A4%A",
+);
+
 fs.rmSync(tmp, { recursive: true, force: true });
 
 console.log("\nPASS: " + pass + ", FAIL: " + fail);
