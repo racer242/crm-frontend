@@ -306,14 +306,14 @@
       ]
     },
     {
-      "id": "actsFilters",
+      "id": "actsListPanel",
       "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "actsSearchBlock",
           "type": "block",
-          "className": "w-full flex gap-3",
+          "className": "w-full flex flex-wrap gap-3 align-items-center",
           "components": [
             {
               "id": "actsSearchInput",
@@ -397,7 +397,8 @@
                     "requestActs"
                   ]
                 }
-              ]
+              ],
+              "className": "w-full min-w-0"
             },
             {
               "id": "actsFilterDrawer",
@@ -442,14 +443,9 @@
                 }
               ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "actsTableSection",
-      "type": "section",
-      "blocks": [
+          ],
+          "className": "w-full"
+        },
         {
           "id": "actsTableBlock",
           "type": "block",

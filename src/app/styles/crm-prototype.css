@@ -10,6 +10,24 @@
   max-width: 1360px;
 }
 
+/* ── Единая панель списковой страницы (прототип: .card + .adm-card из
+   01-layout-and-controls.css / 06-management-pages.css) ──
+   Поиск, виджеты-фильтры и таблица списка на одной белой панели:
+   column-flex, скругление 20px, бордер #d3e7f3, паддинг 24px, gap 22px.
+   Вешается на section («Тулбар» + «Таблица» — два блока) либо на block,
+   когда список уже объединён с поиском в одном блоке (stats). */
+
+.crm-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px;
+  gap: 22px;
+  background: #fff;
+  border: 1px solid #d3e7f3;
+  border-radius: 20px;
+}
+
 /* ── Базовая строка прототипа: 14px/20px, мелкий текст 12px,
    ссылки брендовые (a / a:hover из 00-base.css прототипа) ── */
 

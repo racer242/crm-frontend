@@ -191,8 +191,9 @@
       ]
     },
     {
-      "id": "eventsTableSection",
+      "id": "eventsListPanel",
       "type": "section",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "eventsTableBlock",

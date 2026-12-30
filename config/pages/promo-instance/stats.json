@@ -347,7 +347,7 @@
         {
           "id": "reportsBlock",
           "type": "block",
-          "className": "w-full",
+          "className": "w-full crm-list-panel",
           "components": [
             {
               "id": "searchInput",
@@ -449,7 +449,7 @@
         {
           "id": "runBlock",
           "type": "block",
-          "className": "w-full flex flex-column gap-3",
+          "className": "w-full crm-list-panel",
           "components": [
             {
               "id": "selectedReportTitle",
@@ -789,7 +789,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "className": "crm-list-panel"
         }
       ]
     }

@@ -106,14 +106,20 @@
                   "prop": "filters",
                   "type": "PopIfHasNullProps",
                   "params": {
-                    "props": ["value"]
+                    "props": [
+                      "value"
+                    ]
                   }
                 },
                 {
                   "prop": "filters",
                   "type": "RemoveProps",
                   "params": {
-                    "props": ["name", "type", "opts"]
+                    "props": [
+                      "name",
+                      "type",
+                      "opts"
+                    ]
                   }
                 }
               ]
@@ -125,7 +131,7 @@
   },
   "sections": [
     {
-      "id": "usersFilters",
+      "id": "usersListPanel",
       "blocks": [
         {
           "id": "usersSearchBlock",
@@ -221,12 +227,7 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "usersTableSection",
-      "blocks": [
+        },
         {
           "id": "usersTableBlock",
           "components": [

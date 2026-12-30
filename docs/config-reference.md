@@ -259,6 +259,25 @@
 
 > **Важно:** При использовании `grid` не нужно указывать col-классы в `block.className` или `block.wrapper.className` — они задаются только в `grid.cols`.
 
+### Единая панель списковой страницы (`crm-list-panel`, обновление 30.12.26)
+
+Все списковые страницы собирают поиск, виджеты-фильтры и таблицу в ОДНУ
+секцию-панель: `section.className = "crm-list-panel mb-5"` (белый фон,
+скругление 20px, бордер `#d3e7f3`, паддинг 24px, gap 22px — прототипные
+`.card`/`.adm-card`; CSS в `src/app/styles/crm-prototype.css`). Внутри —
+вертикальный стек блоков: тулбар (`className: "w-full flex flex-wrap
+gap-3 align-items-center"`: поиск + дропдауны + кнопка «Фильтры»), блок
+активных фильтров (чипы + дровер `FiltersPanel` — там, где панель фильтров
+есть; чипы `w-full min-w-0` занимают отдельную строку тулбар-стека только
+при наличии активных фильтров) и таблица. Прежняя пара секций «фильтры» +
+«таблица» слита в одну `<x>ListPanel` на всех списковых страницах
+(Участники, Чеки, Модерация чеков, Призы, Каталог призов, Акты, Сообщения,
+Розыгрыши, Статистика, Отчёты, Запросы, списки карточки участника и
+кемп-страницы транзакций); **id блоков сохранены** — дельты кемпов и стенды
+ссылаются на них, изменились только id секций. На «Статистике» (`stats.json`)
+панельный класс висит на блоках (`reportsBlock`/`runBlock`/`resultBlock`) —
+страница композитная (список отчётов + панель запуска + результат).
+
 ---
 
 ## 4. Block (Блок)
@@ -1292,7 +1311,7 @@ api-routes, `url` — dataFeed (матч фида по адресу: можно 
       "dataInit": [ …эталонные 4 записи + category/league (замена целиком)… ],
       "shortcuts": { "requestUsers": { …commands целиком: эталонные 2 команды + category/league… } },
       "sections": [
-        { "id": "usersFilters", "blocks": [ { "id": "usersSearchBlock", "components": [
+        { "id": "usersListPanel", "blocks": [ { "id": "usersSearchBlock", "components": [
             { "id": "usersToggleFilters", "need_to_remove": true },
             { "id": "usersCategoryFilter", "type": "component", "componentType": "Dropdown",
               "props": { "options": "@state.avitoCategories.options", "value": "@state.usersQuery.category",
@@ -1302,7 +1321,7 @@ api-routes, `url` — dataFeed (матч фида по адресу: можно 
                 "requestUsers" ] } ] },
             { "id": "usersLeagueFilter", …аналогично по league… },
             { "id": "usersToggleFilters", …полная копия из эталона: кнопка «Фильтры» уезжает в конец… } ] } ] },
-        { "id": "usersTableSection", "blocks": [ { "id": "usersTableBlock", "components": [
+        { "id": "usersTableBlock", "components": [
             { "id": "usersTable", "props": { "customColumns": [ { "field": "mailing", "need_to_remove": true } ] } } ] } ] }
       ]
 }

@@ -338,14 +338,14 @@
       ]
     },
     {
-      "id": "catalogFilters",
+      "id": "catalogListPanel",
       "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "catalogSearchBlock",
           "type": "block",
-          "className": "w-full flex gap-3",
+          "className": "w-full flex flex-wrap gap-3 align-items-center",
           "components": [
             {
               "id": "catalogSearchInput",
@@ -429,7 +429,8 @@
                     "requestPrizeCatalog"
                   ]
                 }
-              ]
+              ],
+              "className": "w-full min-w-0"
             },
             {
               "id": "catalogFilterDrawer",
@@ -474,14 +475,9 @@
                 }
               ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "catalogTableSection",
-      "type": "section",
-      "blocks": [
+          ],
+          "className": "w-full"
+        },
         {
           "id": "catalogTableBlock",
           "type": "block",

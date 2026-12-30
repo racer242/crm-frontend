@@ -157,8 +157,11 @@ check(
 const s = page.sections || [];
 const sectionIds = s.map((x) => x.id);
 check(
-  "page: sections actsHeader → actsFilters → actsTableSection",
-  sectionIds.join(",") === "actsHeader,actsFilters,actsTableSection",
+  "page: sections actsHeader → actsListPanel (тулбар + чипы + таблица)",
+  sectionIds.join(",") === "actsHeader,actsListPanel" &&
+    s[1].className === "crm-list-panel mb-5" &&
+    s[1].blocks.map((b) => b.id).join(",") ===
+      "actsSearchBlock,actsActiveFilterBlock,actsTableBlock",
 );
 check(
   "page: state — actsQuery по умолчанию act_scan_uploaded_at DESC, report, pageStateKey/savedUrl/restoreUrl",
@@ -321,7 +324,7 @@ check(
 check(
   "page: таблица — value/columns/sort биндинги, customColumns user+button сохранены (instance_id)",
   (() => {
-    const table = s[2].blocks[0].components.find((c) => c.id === "actsTable");
+    const table = s[1].blocks[2].components.find((c) => c.id === "actsTable");
     const props = table.props;
     const cc = props.customColumns;
     const raw = JSON.stringify(page);
@@ -354,7 +357,7 @@ check(
 check(
   "page: события таблицы — onPage/onSort (setProperty×2 → requestActs)/onRowClick по instance_id",
   (() => {
-    const table = s[2].blocks[0].components.find((c) => c.id === "actsTable");
+    const table = s[1].blocks[2].components.find((c) => c.id === "actsTable");
     const events = table.events;
     const onPage = events.find((e) => e.type === "onPage");
     const onSort = events.find((e) => e.type === "onSort");

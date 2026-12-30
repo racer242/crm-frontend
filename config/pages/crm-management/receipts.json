@@ -70,7 +70,10 @@
           "params": {
             "target": "state.restoreUrl",
             "value": "{$state.savedUrl}",
-            "condition": { "value": "{$location.search}", "not": true }
+            "condition": {
+              "value": "{$location.search}",
+              "not": true
+            }
           }
         },
         {
@@ -88,7 +91,9 @@
           "type": "navigate",
           "params": {
             "url": "{$state.restoreUrl}",
-            "condition": { "value": "{$state.restoreUrl}" }
+            "condition": {
+              "value": "{$state.restoreUrl}"
+            }
           }
         }
       ]
@@ -123,7 +128,9 @@
                 "filters": "{$state.receipts.filters}",
                 "filters_raw": "{$state.receipts.filters}"
               },
-              "format": { "$ref": "../../system/list-request-format.json" }
+              "format": {
+                "$ref": "../../system/list-request-format.json"
+              }
             }
           },
           {
@@ -141,12 +148,22 @@
                 {
                   "prop": "filters",
                   "type": "PopIfHasNullProps",
-                  "params": { "props": ["value"] }
+                  "params": {
+                    "props": [
+                      "value"
+                    ]
+                  }
                 },
                 {
                   "prop": "filters",
                   "type": "RemoveProps",
-                  "params": { "props": ["name", "type", "opts"] }
+                  "params": {
+                    "props": [
+                      "name",
+                      "type",
+                      "opts"
+                    ]
+                  }
                 }
               ]
             }
@@ -233,7 +250,9 @@
                 "size": "small",
                 "aria-label": "Обновить",
                 "tooltip": "Обновить",
-                "tooltipOptions": { "position": "left" }
+                "tooltipOptions": {
+                  "position": "left"
+                }
               },
               "events": [
                 {
@@ -260,7 +279,9 @@
                 "size": "small",
                 "aria-label": "Сбросить сохранённое состояние",
                 "tooltip": "Сбросить сохранённое состояние",
-                "tooltipOptions": { "position": "left" }
+                "tooltipOptions": {
+                  "position": "left"
+                }
               },
               "events": [
                 {
@@ -294,14 +315,14 @@
       ]
     },
     {
-      "id": "receiptsFilters",
+      "id": "receiptsListPanel",
       "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "receiptsSearchBlock",
           "type": "block",
-          "className": "w-full flex gap-3",
+          "className": "w-full flex flex-wrap gap-3 align-items-center",
           "components": [
             {
               "id": "receiptsSearchInput",
@@ -439,7 +460,8 @@
                     "requestReceipts"
                   ]
                 }
-              ]
+              ],
+              "className": "w-full min-w-0"
             },
             {
               "id": "receiptsFilterDrawer",
@@ -493,14 +515,9 @@
                 }
               ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "receiptsTableSection",
-      "type": "section",
-      "blocks": [
+          ],
+          "className": "w-full"
+        },
         {
           "id": "receiptsTableBlock",
           "type": "block",
@@ -523,7 +540,12 @@
                 "size": "normal",
                 "stripedRows": true,
                 "selectionMode": "single",
-                "rowsPerPageOptions": [5, 10, 25, 50],
+                "rowsPerPageOptions": [
+                  5,
+                  10,
+                  25,
+                  50
+                ],
                 "customColumns": [
                   {
                     "field": "user",
@@ -562,7 +584,11 @@
                           "icon": "pi pi-arrow-right",
                           "link": true,
                           "size": "small",
-                          "pt": { "label": { "className": "font-normal" } }
+                          "pt": {
+                            "label": {
+                              "className": "font-normal"
+                            }
+                          }
                         },
                         "events": [
                           {

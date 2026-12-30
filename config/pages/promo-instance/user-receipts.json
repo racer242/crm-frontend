@@ -409,14 +409,14 @@
       ]
     },
     {
-      "id": "receiptsFilters",
+      "id": "receiptsListPanel",
       "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "receiptsSearchBlock",
           "type": "block",
-          "className": "w-full flex gap-3",
+          "className": "w-full flex flex-wrap gap-3 align-items-center",
           "components": [
             {
               "id": "userReceiptsSearchInput",
@@ -526,7 +526,8 @@
                     "requestReceipts"
                   ]
                 }
-              ]
+              ],
+              "className": "w-full min-w-0"
             },
             {
               "id": "userReceiptsFilterDrawer",
@@ -571,14 +572,9 @@
                 }
               ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "receiptsTableSection",
-      "type": "section",
-      "blocks": [
+          ],
+          "className": "w-full"
+        },
         {
           "id": "receiptsTableBlock",
           "type": "block",

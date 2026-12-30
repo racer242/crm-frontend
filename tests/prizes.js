@@ -120,9 +120,10 @@ async function main() {
     return cmds.length === 5 && snaps.length === 2 && snaps[0].params.format[0].type === "RemoveUrlParams" && JSON.stringify(snaps[0].params.format[0].params.values) === JSON.stringify({ sortField: "issued_at", sortOrder: "-1", filters: "[]" }) && snaps[1].params.condition.equals === "{$location.pathname}" && cmds[cmds.length - 1].type === "setToLocalStorage";
   })());
   check("prizes: поиск с throttle + кнопка Фильтры + ActiveFiltersBar/FiltersPanel", JSON.stringify(prizesDeref).includes("InputTextWithThrottle") && JSON.stringify(prizesDeref).includes("ActiveFiltersBar") && JSON.stringify(prizesDeref).includes("FiltersPanel"));
-  const filtersSection = prizesDeref.sections.find((s) => s.id === "prizesFilters");
-  check("prizes: FiltersPanel/чипы привязаны к report.filters + запрос после применения", JSON.stringify(filtersSection).includes("@state.report.filters") && JSON.stringify(filtersSection).includes("requestPrizes"));
-  const table = prizesDeref.sections.find((s) => s.id === "prizesTableSection").blocks[0].components[0];
+  const panelSection = prizesDeref.sections.find((s) => s.id === "prizesListPanel");
+  check("prizes: единая панель crm-list-panel (тулбар + чипы + таблица)", !!panelSection && panelSection.className === "crm-list-panel mb-5" && panelSection.blocks.map((b) => b.id).join(",") === "prizesSearchBlock,prizesActiveFilterBlock,prizesTableBlock" && panelSection.blocks[0].className === "w-full flex flex-wrap gap-3 align-items-center");
+  check("prizes: FiltersPanel/чипы привязаны к report.filters + запрос после применения", JSON.stringify(panelSection).includes("@state.report.filters") && JSON.stringify(panelSection).includes("requestPrizes"));
+  const table = panelSection.blocks[2].components[0];
   check("prizes: ленивая таблица на report.columns + value/totalRecords", table.componentType === "DataTable" && table.props.lazy === true && table.props.columns === "@state.report.columns" && table.props.value === "@state.prizes.value" && table.props.totalRecords === "@state.prizes.totalRecords" && table.props.sortField === "@state.prizesQuery.sortField");
   const userCol = (table.props.customColumns || []).find((c) => c.field === "user_id");
   const userBtn = userCol && userCol.body && userCol.body[0];

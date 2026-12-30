@@ -231,14 +231,14 @@
       ]
     },
     {
-      "id": "transactionsSearchSection",
+      "id": "transactionsListPanel",
       "type": "section",
-      "className": "flex flex-column gap-3 mb-3",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "transactionsSearchBlock",
           "type": "block",
-          "className": "w-full flex gap-3",
+          "className": "w-full flex flex-wrap gap-3 align-items-center",
           "components": [
             {
               "id": "transactionsSearchInput",
@@ -267,13 +267,7 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "transactionsTableSection",
-      "type": "section",
-      "blocks": [
+        },
         {
           "id": "transactionsTableBlock",
           "type": "block",

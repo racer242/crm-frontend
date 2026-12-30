@@ -114,8 +114,9 @@
       ]
     },
     {
-      "id": "rafflesTableSection",
+      "id": "rafflesListPanel",
       "type": "section",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "rafflesTableBlock",

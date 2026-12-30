@@ -384,9 +384,9 @@
       ]
     },
     {
-      "id": "documentsSection",
+      "id": "documentsListPanel",
       "type": "section",
-      "className": "mb-5",
+      "className": "crm-list-panel mb-5",
       "blocks": [
         {
           "id": "documentsBlock",
@@ -487,7 +487,8 @@
                 "emptyMessage": "Документы не загружены"
               }
             }
-          ]
+          ],
+          "className": "w-full"
         }
       ]
     },

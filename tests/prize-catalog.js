@@ -131,9 +131,10 @@ async function main() {
   const shortcut = catalog.shortcuts.requestPrizeCatalog;
   check("catalog: shortcut — execute + mergeUrlParams + list-request-format", !!shortcut && shortcut.params.commands[0].type === "sendRequest" && shortcut.params.commands[0].params.url === "/api/ops/prize-catalog/execute" && shortcut.params.commands[0].params.data.filters === "{$state.report.filters}" && shortcut.params.commands[1].type === "mergeUrlParams");
   check("catalog: поиск с throttle + кнопка Фильтры + ActiveFiltersBar/FiltersPanel", JSON.stringify(catalogDeref).includes("InputTextWithThrottle") && JSON.stringify(catalogDeref).includes("ActiveFiltersBar") && JSON.stringify(catalogDeref).includes("FiltersPanel"));
-  const filtersSection = catalogDeref.sections.find((s) => s.id === "catalogFilters");
-  check("catalog: FiltersPanel/чипы привязаны к report.filters + запрос после применения", JSON.stringify(filtersSection).includes("@state.report.filters") && JSON.stringify(filtersSection).includes("requestPrizeCatalog"));
-  const table = catalogDeref.sections.find((s) => s.id === "catalogTableSection").blocks[0].components[0];
+  const panelSection = catalogDeref.sections.find((s) => s.id === "catalogListPanel");
+  check("catalog: единая панель crm-list-panel (тулбар + чипы + таблица)", !!panelSection && panelSection.className === "crm-list-panel mb-5" && panelSection.blocks.map((b) => b.id).join(",") === "catalogSearchBlock,catalogActiveFilterBlock,catalogTableBlock");
+  check("catalog: FiltersPanel/чипы привязаны к report.filters + запрос после применения", JSON.stringify(panelSection).includes("@state.report.filters") && JSON.stringify(panelSection).includes("requestPrizeCatalog"));
+  const table = panelSection.blocks[2].components[0];
   check("catalog: ленивая таблица на report.columns + value/totalRecords", table.componentType === "DataTable" && table.props.lazy === true && table.props.columns === "@state.report.columns" && table.props.value === "@state.prizeCatalog.value" && table.props.totalRecords === "@state.prizeCatalog.totalRecords");
   const detailsCol = (table.props.customColumns || []).find((c) => c.field === "prizeDetails");
   const detailsBtn = detailsCol && detailsCol.body && detailsCol.body[0];
