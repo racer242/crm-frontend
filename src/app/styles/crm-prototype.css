@@ -45,12 +45,6 @@
   color: #667085;
 }
 
-/* В хедере с подзаголовком H1 не добавляет свой нижний отступ
-   (в прототипе .adm-section-title без margin) */
-section:has(.crm-page-subtitle) > div:first-child > h1 {
-  margin-bottom: 0;
-}
-
 /* ── Базовая строка прототипа: 14px/20px, мелкий текст 12px,
    ссылки брендовые (a / a:hover из 00-base.css прототипа) ── */
 
@@ -75,6 +69,7 @@ a:hover {
 /* ── Типографика заголовков TextComponent (прототип: Onest-шкала) ── */
 
 h1 {
+  margin: 0;
   font-size: 36px;
   line-height: 40px;
   font-weight: 400;
