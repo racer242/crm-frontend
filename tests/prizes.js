@@ -21,10 +21,11 @@
  * {value,totalRecords,first,rows}, метки статусов §5.1, Да/Нет;
  * 6) кросс-проверка whitelist↔ORDER_MAP.
  *
- * Запуск: node tmp-test-prizes.js
+ * Запуск: node tests/prizes.js
  */
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 // Тот же пакет, что в src/core/config.ts (движок резолвит $ref им)
 const RefParserMod = require("@apidevtools/json-schema-ref-parser");
 const $RefParser = RefParserMod.default || RefParserMod;
@@ -62,7 +63,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 function runAdapter(scriptPath, data) {
   const script = fs.readFileSync(scriptPath, "utf-8");
   const fn = new Function("data", `${SHARED}; ${script}; return transform(data);`);
@@ -70,13 +71,13 @@ function runAdapter(scriptPath, data) {
 }
 
 async function main() {
-  const prizesPath = "config/pages/promo-instance/prizes.json";
+  const prizesPath = path.join(ROOT, "config/pages/promo-instance/prizes.json")
 
   // 1) JSON-валидность
   const prizes = JSON.parse(fs.readFileSync(prizesPath, "utf-8"));
-  const menu = JSON.parse(fs.readFileSync("config/menus/prizes.json", "utf-8"));
-  const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf-8"));
-  const adapters = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf-8"));
+  const menu = JSON.parse(fs.readFileSync(path.join(ROOT, "config/menus/prizes.json"), "utf-8"));
+  const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"));
+  const adapters = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"));
   check("json: все затронутые конфиги валидны", true);
 
   // 2) Реестры
@@ -88,9 +89,9 @@ async function main() {
   check("routing: /ops/prizes/execute → маршрут execute", resolveRoute(routes, "/ops/prizes/execute", "POST").path === "ops/prizes/execute");
   check("routing: GET /ops/prizes/uuid не резолвится — классический GET карточки удалён (страница приза участника на execute)", resolveRoute(routes, "/ops/prizes/abc", "GET") === undefined);
   check("routing: /ops/prizes/uuid/status — смена статуса не задета", resolveRoute(routes, "/ops/prizes/abc/status", "POST").path === "ops/prizes/[prize_id]/status");
-  check("adapters: 3 ключа stats.prizes.* → файлы на диске", ["stats.prizes.report.response", "stats.prizes.execute.request", "stats.prizes.execute.response"].every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
-  check("adapters: осиротевший prizes.response удалён (ключ + файл)", adapters["prizes.response"] === undefined && !fs.existsSync("config/adapters/prizes.response.js"));
-  check("adapters: prizes.get.request остался (маршрут призов участника)", !!adapters["prizes.get.request"] && fs.existsSync(adapters["prizes.get.request"].script.replace("./", "")));
+  check("adapters: 3 ключа stats.prizes.* → файлы на диске", ["stats.prizes.report.response", "stats.prizes.execute.request", "stats.prizes.execute.response"].every((key) => adapters[key] && fs.existsSync(path.join(ROOT, adapters[key].script.replace("./", "")))))
+  check("adapters: осиротевший prizes.response удалён (ключ + файл)", adapters["prizes.response"] === undefined && !fs.existsSync(path.join(ROOT, "config/adapters/prizes.response.js")));
+  check("adapters: prizes.get.request остался (маршрут призов участника)", !!adapters["prizes.get.request"] && fs.existsSync(path.join(ROOT, adapters["prizes.get.request"].script.replace("./", ""))));
 
   // 3) Меню раздела (dereference как в initApp)
   const prizesDeref = await new $RefParser().dereference(path.resolve(prizesPath));
@@ -131,9 +132,9 @@ async function main() {
   check("prizes: onPage → requestPrizes", table.events.some((e) => e.type === "onPage" && e.commands[0] === "requestPrizes"));
 
   // 5) Исполнение адаптеров
-  const reqPath = "config/adapters/stats.prizes.execute.request.js";
-  const metaPath = "config/adapters/stats.prizes.report.response.js";
-  const respPath = "config/adapters/stats.prizes.execute.response.js";
+  const reqPath = path.join(ROOT, "config/adapters/stats.prizes.execute.request.js")
+  const metaPath = path.join(ROOT, "config/adapters/stats.prizes.report.response.js")
+  const respPath = path.join(ROOT, "config/adapters/stats.prizes.execute.response.js")
 
   // metadata: ошибка/пусто → фолбэк из спеки (24 колонки §3, 8 фильтров §5.1)
   const metaFallback = runAdapter(metaPath, { status: "error", message: "query not found" });

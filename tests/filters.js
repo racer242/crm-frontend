@@ -10,15 +10,16 @@
  * (Array.isArray ? ... : []) → все *_FILTER = "" → таблица без фильтров.
  * stats.users.execute.request строку парсит — поэтому на «Участниках» работало.
  *
- * Запуск: node tmp-test-filters.js
+ * Запуск: node tests/filters.js
  */
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
-const SHARED = fs.readFileSync(path.join(__dirname, "config/adapters/_shared.js"), "utf8");
+const SHARED = fs.readFileSync(path.join(__dirname, "..", "config/adapters/_shared.js"), "utf8");
 
 function compileAdapter(rel) {
-  const script = fs.readFileSync(path.join(__dirname, rel), "utf8");
+  const script = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
   return new Function("data", `${SHARED}; ${script}; return transform(data);`);
 }
 

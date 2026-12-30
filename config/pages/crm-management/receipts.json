@@ -338,7 +338,6 @@
                 "inline": "true",
                 "options": "@state.receipts.filter_options.moderation_status",
                 "placeholder": "Статус модерации",
-                "showClear": true,
                 "value": "@state.receipts.moderation_status_value"
               },
               "events": [
@@ -366,7 +365,6 @@
                 "inline": "true",
                 "options": "@state.receipts.filter_options.fns_status",
                 "placeholder": "Статус ФНС",
-                "showClear": true,
                 "value": "@state.receipts.fns_status_value"
               },
               "events": [

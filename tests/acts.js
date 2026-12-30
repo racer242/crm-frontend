@@ -26,9 +26,11 @@
  * Вне стенда: правка FiltersPanelComponent (подписи фильтров text-200 →
  * text-400) — общий компонент движка, покрывается tsc и регрессом.
  *
- * Запуск: node tmp-test-acts.js
+ * Запуск: node tests/acts.js
  */
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 let pass = 0;
 let fail = 0;
@@ -43,7 +45,7 @@ function check(name, cond) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 function runAdapter(scriptPath, data) {
   const script = fs.readFileSync(scriptPath, "utf-8");
   const fn = new Function("data", `${SHARED}; ${script}; return transform(data);`);
@@ -71,13 +73,13 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 const page = JSON.parse(
-  fs.readFileSync("config/pages/promo-instance/acts.json", "utf-8"),
+  fs.readFileSync(path.join(ROOT, "config/pages/promo-instance/acts.json"), "utf-8"),
 );
 const routes = JSON.parse(
-  fs.readFileSync("config/system/api-routes.json", "utf-8"),
+  fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"),
 );
 const registry = JSON.parse(
-  fs.readFileSync("config/system/adapters.json", "utf-8"),
+  fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"),
 );
 const UUID = "00000000-0000-0000-0000-000000000000";
 // --- 1. api-routes: метаданные + execute, классические маршруты акта целы ---
@@ -147,9 +149,9 @@ check(
   !registry["acts.get.request"] &&
     !registry["acts.get.response"] &&
     !registry["acts.response"] &&
-    !fs.existsSync("config/adapters/acts.get.request.js") &&
-    !fs.existsSync("config/adapters/acts.get.response.js") &&
-    !fs.existsSync("config/adapters/acts.response.js"),
+    !fs.existsSync(path.join(ROOT, "config/adapters/acts.get.request.js")) &&
+    !fs.existsSync(path.join(ROOT, "config/adapters/acts.get.response.js")) &&
+    !fs.existsSync(path.join(ROOT, "config/adapters/acts.response.js")),
 );
 // --- 3. Структура страницы acts.json ---
 const s = page.sections || [];
@@ -345,7 +347,7 @@ check(
   })(),
 );
 // --- 4. Request-адаптер: 23 макроса, §5.2/§6.2/§7, дефолт сортировки ---
-const REQ = "config/adapters/stats.acts.execute.request.js";
+const REQ = path.join(ROOT, "config/adapters/stats.acts.execute.request.js")
 const t = (params) => runAdapter(REQ, params);
 
 const empty = t({});
@@ -546,7 +548,7 @@ check(
   })(),
 );
 // --- 5. Report response: фолбэк спеки / серверные метаданные ---
-const REPORT = "config/adapters/stats.acts.report.response.js";
+const REPORT = path.join(ROOT, "config/adapters/stats.acts.report.response.js")
 const r = (data) => runAdapter(REPORT, data);
 
 // Спека §3 — полный список колонок фолбэка (35 минус 3 popup-only)
@@ -671,7 +673,7 @@ check(
     serverMeta.filters[0].id === "act_status",
 );
 // --- 6. Execute response: полный state-объект, лейблы, legacy-формы ---
-const EXEC = "config/adapters/stats.acts.execute.response.js";
+const EXEC = path.join(ROOT, "config/adapters/stats.acts.execute.response.js")
 const e = (data) => runAdapter(EXEC, data);
 
 const rowsShape = e({

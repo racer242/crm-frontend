@@ -27,7 +27,7 @@ const fs = require("fs");
 const os = require("os");
 const ts = require("typescript");
 
-const ROOT = path.resolve(__dirname);
+const ROOT = path.resolve(__dirname, "..");
 const UUID = "aa000000-0000-0000-0000-0000000000aa";
 // CRM id следующего чека — число (живой случай: адаптер next-ответа
 // пропускает «компактный id», не только dashed-UUID)

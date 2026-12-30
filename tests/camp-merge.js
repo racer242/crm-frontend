@@ -10,15 +10,18 @@
  */
 const { execSync } = require("child_process");
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 // 1) Компиляция configMerge.ts (чистый модуль без импортов)
+const CAMP_OUT = path.join(ROOT, "tmp", "merge-build-camp");
 execSync(
-  "npx tsc src/core/configMerge.ts --outDir tmp-merge-build-camp --module commonjs --target es2020 --lib es2020,dom --skipLibCheck",
+  `npx tsc "${path.join(ROOT, "src/core/configMerge.ts")}" --outDir "${CAMP_OUT}" --module commonjs --target es2020 --lib es2020,dom --skipLibCheck`,
   { stdio: "pipe" },
 );
-const { applyConfigDelta } = require("./tmp-merge-build-camp/configMerge.js");
+const { applyConfigDelta } = require(path.join(CAMP_OUT, "configMerge.js"));
 // Собранный JS больше не нужен — модуль загружен в память
-fs.rmSync("tmp-merge-build-camp", { recursive: true, force: true });
+fs.rmSync(CAMP_OUT, { recursive: true, force: true });
 
 let pass = 0;
 let fail = 0;

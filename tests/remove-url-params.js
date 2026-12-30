@@ -1,4 +1,4 @@
-// tmp-test-remove-url-params.js — стенд нового универсального format-правила
+// tests/remove-url-params.js — стенд нового универсального format-правила
 // RemoveUrlParams (src/core/FormatEngine.ts): удаление перечисленных
 // query-параметров из URL-строки (снимок состояния «Модерации чеков» в
 // localStorage сохраняется без пагинации и поиска). TS-файлы движка
@@ -12,7 +12,7 @@ const path = require("path");
 const os = require("os");
 const ts = require("typescript");
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(__dirname, "..");
 
 function transpile(rel) {
   const src = fs.readFileSync(path.join(ROOT, rel), "utf8");

@@ -1,4 +1,4 @@
-﻿// tmp-test-mgmt-quick.js — стенд списка «Модерация чеков» (универсальные
+﻿// tests/mgmt-quick.js — стенд списка «Модерация чеков» (универсальные
 // фильтры БЕЗ справочников и quick + проводка дропдаунов статусов):
 //  1) mgmt.receipts.get.request.js — фильтры проходят БЕЗ преобразований
 //     значений: их формы определяет сервер (options — boolean-массивы по
@@ -30,7 +30,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(__dirname, "..");
 const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf8");
 
 function loadAdapter(rel) {
@@ -904,7 +904,7 @@ check(
         "requestReceipts",
       ],
       "Статус модерации",
-      true,
+      null,
     ],
     [
       "Dropdown",
@@ -916,7 +916,7 @@ check(
         "requestReceipts",
       ],
       "Статус ФНС",
-      true,
+      null,
     ],
   ],
 );

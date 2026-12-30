@@ -29,10 +29,11 @@
  *     rows}, метки булевых;
  *  6) кросс-проверка whitelist↔ORDER_MAP.
  *
- * Запуск: node tmp-test-prize-catalog.js
+ * Запуск: node tests/prize-catalog.js
  */
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 // Тот же пакет, что в src/core/config.ts (движок резолвит $ref им)
 const RefParserMod = require("@apidevtools/json-schema-ref-parser");
 const $RefParser = RefParserMod.default || RefParserMod;
@@ -70,7 +71,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 // ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
 function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
@@ -79,16 +80,16 @@ function runAdapter(scriptPath, data, ctx) {
 }
 
 async function main() {
-  const catalogPath = "config/pages/promo-instance/prize-catalog.json";
-  const prizesPath = "config/pages/promo-instance/prizes.json";
+  const catalogPath = path.join(ROOT, "config/pages/promo-instance/prize-catalog.json")
+  const prizesPath = path.join(ROOT, "config/pages/promo-instance/prizes.json")
 
   // 1) JSON-валидность
   const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf-8"));
   const prizes = JSON.parse(fs.readFileSync(prizesPath, "utf-8"));
-  const menu = JSON.parse(fs.readFileSync("config/menus/prizes.json", "utf-8"));
-  const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf-8"));
-  const adapters = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf-8"));
-  const crmConfig = JSON.parse(fs.readFileSync("config/crm-config.json", "utf-8"));
+  const menu = JSON.parse(fs.readFileSync(path.join(ROOT, "config/menus/prizes.json"), "utf-8"));
+  const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"));
+  const adapters = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"));
+  const crmConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "config/crm-config.json"), "utf-8"));
   check("json: все затронутые конфиги валидны", true);
 
   // 2) Реестры
@@ -103,7 +104,7 @@ async function main() {
   check("routing: /ops/prize-catalog → маршрут метаданных (не [prize_id])", resolveRoute(routes, "/ops/prize-catalog", "GET").path === "ops/prize-catalog");
   check("routing: /ops/prize-catalog/execute → маршрут execute", resolveRoute(routes, "/ops/prize-catalog/execute", "POST").path === "ops/prize-catalog/execute");
   check("routing: GET /ops/prizes/uuid не резолвится — классический GET карточки удалён (страница приза участника на execute)", resolveRoute(routes, "/ops/prizes/abc", "GET") === undefined);
-  check("adapters: 3 ключа → файлы на диске", ["stats.prize-catalog.report.response", "stats.prize-catalog.execute.request", "stats.prize-catalog.execute.response"].every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
+  check("adapters: 3 ключа → файлы на диске", ["stats.prize-catalog.report.response", "stats.prize-catalog.execute.request", "stats.prize-catalog.execute.response"].every((key) => adapters[key] && fs.existsSync(path.join(ROOT, adapters[key].script.replace("./", "")))))
 
   // 3) Меню раздела
   check("menu: 2 пункта в порядке Призы → Каталог", menu.model.length === 2 && menu.model[0].id === "prizes" && menu.model[0].label === "Призы" && menu.model[0].route === "/ops/prizes" && menu.model[1].id === "catalog" && menu.model[1].label === "Каталог призов" && menu.model[1].route === "/ops/prize-catalog");
@@ -148,9 +149,9 @@ async function main() {
   check("catalog: даты в попапе — dataType date (создания и обновления)", dialog.props.components.some((c) => c.props && c.props.components && c.props.components.some((t) => t.props && t.props.value === "@state.prizeDialog.created_at" && t.props.dataType === "date")) && dialog.props.components.some((c) => c.props && c.props.components && c.props.components.some((t) => t.props && t.props.value === "@state.prizeDialog.updated_at" && t.props.dataType === "date")));
 
   // 5) Исполнение адаптеров
-  const reqPath = "config/adapters/stats.prize-catalog.execute.request.js";
-  const metaPath = "config/adapters/stats.prize-catalog.report.response.js";
-  const respPath = "config/adapters/stats.prize-catalog.execute.response.js";
+  const reqPath = path.join(ROOT, "config/adapters/stats.prize-catalog.execute.request.js")
+  const metaPath = path.join(ROOT, "config/adapters/stats.prize-catalog.report.response.js")
+  const respPath = path.join(ROOT, "config/adapters/stats.prize-catalog.execute.response.js")
 
   // request: options с числовой картой 0/1
   const reqBoth = runAdapter(reqPath, { filters: [{ id: "active", value: [true, false] }, { id: "is_removed", value: [true, true] }] });

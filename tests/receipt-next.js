@@ -1,4 +1,4 @@
-// tmp-test-receipt-next.js — стенд задачи 3 («Применить и перейти к следующему»):
+// tests/receipt-next.js — стенд задачи 3 («Применить и перейти к следующему»):
 //  1) config/adapters/mgmt.receipt.next.response.js — нормализация всех форм
 //     ответа v2-эндпоинта (строка / receipt_id / конверт data / мусор → "");
 //  2) config/system/api-routes.json — маршрут mgmt/receipts/[receipt_id]/next/[status]
@@ -11,7 +11,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(__dirname, "..");
 let pass = 0;
 let fail = 0;
 function check(name, actual, expected) {

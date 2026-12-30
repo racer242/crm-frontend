@@ -12,9 +12,11 @@
  *  4) адаптер stats.prize-details.execute.response.js: флаг has_owner
  *     (владелец есть/нет/пустой ответ).
  *
- * Запуск: node tmp-test-prize-owner.js
+ * Запуск: node tests/prize-owner.js
  */
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 let pass = 0;
 let fail = 0;
@@ -49,7 +51,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 // ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
 function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
@@ -58,8 +60,8 @@ function runAdapter(scriptPath, data, ctx) {
 }
 
 // ==================== 1) JSON ====================
-const page = JSON.parse(fs.readFileSync("config/pages/promo-instance/prize.json", "utf-8"));
-const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf-8"));
+const page = JSON.parse(fs.readFileSync(path.join(ROOT, "config/pages/promo-instance/prize.json"), "utf-8"));
+const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"));
 check("json: prize.json и api-routes.json валидны", true);
 
 // ==================== 2) api-routes ====================
@@ -404,19 +406,16 @@ const detRow = {
     status: "RECEIVED",
   },
 };
-const detOwner = runAdapter("config/adapters/stats.prize-details.execute.response.js", {
+const detOwner = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), {
   rows: [detRow],
 });
-const detNoOwner = runAdapter(
-  "config/adapters/stats.prize-details.execute.response.js",
+const detNoOwner = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"),
   { rows: [{ values: { instance_id: "i2", user_id: null } }] },
 );
-const detEmpty = runAdapter(
-  "config/adapters/stats.prize-details.execute.response.js",
+const detEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"),
   { rows: [] },
 );
-const detGarbage = runAdapter(
-  "config/adapters/stats.prize-details.execute.response.js",
+const detGarbage = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"),
   "garbage",
 );
 check(
@@ -434,8 +433,8 @@ check(
 
 
 // ==================== 5) адаптер assign (raffle_id опциональный) ====================
-const asAdp = "config/adapters/user-prizes.assign.request.js";
-const adaptersRegistry = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf-8"));
+const asAdp = path.join(ROOT, "config/adapters/user-prizes.assign.request.js")
+const adaptersRegistry = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"));
 const a1 = runAdapter(asAdp, { prize_id: "p-1", raffle_id: "r-1" });
 const a2 = runAdapter(asAdp, { prize_id: "p-1", raffle_id: "" });
 const a3 = runAdapter(asAdp, { prize_id: "p-1", raffle_id: "   " });
@@ -444,7 +443,7 @@ const a5 = runAdapter(asAdp, { prize_id: "p-1" });
 check(
   "adapters: user-prizes.assign.request зарегистрирован, файл на диске",
   !!adaptersRegistry["user-prizes.assign.request"] &&
-    fs.existsSync(adaptersRegistry["user-prizes.assign.request"].script.replace("./", "")),
+    fs.existsSync(path.join(ROOT, adaptersRegistry["user-prizes.assign.request"].script.replace("./", ""))),
 );
 check(
   "adapter.assign: raffle_id непустой — передаётся (trim по краям); пустой/пробельный — ключ отбрасывается (приз без розыгрыша)",

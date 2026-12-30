@@ -17,9 +17,11 @@
  * конверты, словари §5.4 + severity, источники шансов, готовность комплекта
  * §5.5, размеры, свободный экземпляр, пустой ответ → полный дефолт).
  *
- * Запуск: node tmp-test-act.js
+ * Запуск: node tests/act.js
  */
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 let pass = 0;
 let fail = 0;
@@ -54,7 +56,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 // ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
 function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
@@ -63,13 +65,13 @@ function runAdapter(scriptPath, data, ctx) {
 }
 
 function main() {
-  const pagePath = "config/pages/promo-instance/act.json";
+  const pagePath = path.join(ROOT, "config/pages/promo-instance/act.json")
 
   // 1) JSON-валидность
   const page = JSON.parse(fs.readFileSync(pagePath, "utf-8"));
-  const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf-8"));
-  const adapters = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf-8"));
-  const crmConfig = JSON.parse(fs.readFileSync("config/crm-config.json", "utf-8"));
+  const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"));
+  const adapters = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"));
+  const crmConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "config/crm-config.json"), "utf-8"));
   check("json: все затронутые конфиги валидны", true);
 
   // 2) Реестры
@@ -107,7 +109,7 @@ function main() {
   const respKey = adapters["stats.act.execute.response"];
   check(
     "adapters: ключи stats.act.execute.* существуют и файлы на диске",
-    !!reqKey && !!respKey && fs.existsSync(reqKey.script.replace("./", "")) && fs.existsSync(respKey.script.replace("./", "")),
+    !!reqKey && !!respKey && fs.existsSync(path.join(ROOT, reqKey.script.replace("./", ""))) && fs.existsSync(path.join(ROOT, respKey.script.replace("./", ""))),
   );
   check(
     "adapters: request алиасится на stats.prize-card.execute.request.js (контракты идентичны, §0)",
@@ -115,7 +117,7 @@ function main() {
   );
   check(
     "adapters: act.get.response остался (classic GET/скачивание бланка)",
-    !!adapters["act.get.response"] && fs.existsSync(adapters["act.get.response"].script.replace("./", "")),
+    !!adapters["act.get.response"] && fs.existsSync(path.join(ROOT, adapters["act.get.response"].script.replace("./", ""))),
   );
   check(
     "crm-config: страница act.json по-прежнему зарегистрирована",
@@ -158,7 +160,7 @@ function main() {
 
   // Паритет ключей state.act ↔ адаптер emptyState (setStateField заменяет
   // объект ЦЕЛИКОМ — лишние/недостающие ключи недопустимы)
-  const respSrc = fs.readFileSync("config/adapters/stats.act.execute.response.js", "utf-8");
+  const respSrc = fs.readFileSync(path.join(ROOT, "config/adapters/stats.act.execute.response.js"), "utf-8");
   const m = respSrc.match(/function emptyState\(\) \{\s*return \{([\s\S]*?)\};\s*\}/);
   const adapterKeys = [...m[1].matchAll(/^\s{4}([a-zA-Z_][a-zA-Z0-9_]*):/gm)].map((x) => x[1]);
   const pageKeys = Object.keys(actState);
@@ -326,7 +328,7 @@ function main() {
   // 4) Исполнение адаптеров
 
   // request (алиас = файл stats.prize-card.execute.request.js, §0)
-  const reqScript = adapters["stats.act.execute.request"].script.replace("./", "");
+  const reqScript = path.join(ROOT, adapters["stats.act.execute.request"].script.replace("./", ""));
   const UUID = "123e4567-e89b-12d3-a456-426614174000";
   const reqOk = runAdapter(reqScript, { instance_id: UUID });
   check(
@@ -344,7 +346,7 @@ function main() {
   );
 
   // response — полный акт
-  const resp = "config/adapters/stats.act.execute.response.js";
+  const resp = path.join(ROOT, "config/adapters/stats.act.execute.response.js")
   const row = {
     values: {
       instance_id: "9f1c9b1e-1111-4222-8333-444455556666",
@@ -568,7 +570,7 @@ function main() {
   );
 
   // classic GET не задет — скачивание бланка через прокси
-  const classic = runAdapter("config/adapters/act.get.response.js", { status: "ok", data: { act_id: "a1", status: "APPROVED", file_url: "/upload/acts/1/scan.pdf" } });
+  const classic = runAdapter(path.join(ROOT, "config/adapters/act.get.response.js"), { status: "ok", data: { act_id: "a1", status: "APPROVED", file_url: "/upload/acts/1/scan.pdf" } });
   check(
     "adapter.classic: act.get.response не задет — file_url проксируется",
     classic.file_url === "/api/ops/files/upload/acts/1/scan.pdf" &&

@@ -1,13 +1,14 @@
 /**
  * Временный тест-стенд серверной сборки initialDataFeed (src/utils/initialResult.ts).
- * Запуск: node tmp-test-initial.js
+ * Запуск: node tests/initial.js
  */
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 const ts = require("typescript");
 const vm = require("vm");
 
-const file = path.join(__dirname, "src", "utils", "initialResult.ts");
+const file = path.join(__dirname, "..", "src", "utils", "initialResult.ts");
 let src = fs.readFileSync(file, "utf8");
 // Импорт "@/types" — только типы: в рантайме стенда не нужен
 src = src.replace(/import\s*\{[^}]*\}\s*from\s*"@\/types";\s*/g, "");

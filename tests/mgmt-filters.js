@@ -1,10 +1,10 @@
 // Стенд проверки хардененинга transformFilters в mgmt.receipts.get.request.js
-// (исполнение адаптера как в движке — через new Function; см. tmp-test-filters.js)
+// (исполнение адаптера как в движке — через new Function; см. tests/filters.js)
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
-const adapterPath = path.join(
-  __dirname,
+const adapterPath = path.join(__dirname, "..",
   "config",
   "adapters",
   "mgmt.receipts.get.request.js",
@@ -14,7 +14,7 @@ const src = fs.readFileSync(adapterPath, "utf8");
 // (адаптер больше не использует из неё ничего — фильтры универсальные,
 // без справочников; препенд сохранён для соответствия движку)
 const shared = fs.readFileSync(
-  path.join(__dirname, "config", "adapters", "_shared.js"),
+  path.join(__dirname, "..", "config", "adapters", "_shared.js"),
   "utf8",
 );
 const transform = new Function(`${shared}\n${src};return transform;`)();

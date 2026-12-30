@@ -19,9 +19,11 @@
  *  6) адаптер stats.prize-details.execute.response (общий с карточкой
  *     приза) — has_owner на трёх кейсах.
  *
- * Запуск: node tmp-test-user-prize.js
+ * Запуск: node tests/user-prize.js
  */
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 let pass = 0;
 let fail = 0;
@@ -56,7 +58,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 // ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
 function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
@@ -65,10 +67,10 @@ function runAdapter(scriptPath, data, ctx) {
 }
 
 // ==================== 1) JSON ====================
-const page = JSON.parse(fs.readFileSync("config/pages/promo-instance/user-prize.json", "utf8"));
-const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf8"));
-const adapters = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf8"));
-const crmConfig = JSON.parse(fs.readFileSync("config/crm-config.json", "utf8"));
+const page = JSON.parse(fs.readFileSync(path.join(ROOT, "config/pages/promo-instance/user-prize.json"), "utf8"));
+const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf8"));
+const adapters = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf8"));
+const crmConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "config/crm-config.json"), "utf8"));
 check("json: все затронутые конфиги валидны", true);
 check("crm-config: страница user-prize.json зарегистрирована", JSON.stringify(crmConfig).includes("pages/promo-instance/user-prize.json"));
 
@@ -94,9 +96,9 @@ check(
 );
 
 // ==================== 3) реестр адаптеров ====================
-check("adapters: prize.get.response удалён из реестра и с диска", adapters["prize.get.response"] === undefined && !fs.existsSync("config/adapters/prize.get.response.js"));
+check("adapters: prize.get.response удалён из реестра и с диска", adapters["prize.get.response"] === undefined && !fs.existsSync(path.join(ROOT, "config/adapters/prize.get.response.js")));
 const commonKeys = ["stats.prize-card.execute.request", "stats.prize-details.execute.response", "stats.prize-raffle.execute.response", "stats.prize-act.execute.response", "user-prizes.assign.request"];
-check("adapters: общие stats-ключи и user-prizes.assign.request на месте (файлы на диске)", commonKeys.every((key) => !!adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
+check("adapters: общие stats-ключи и user-prizes.assign.request на месте (файлы на диске)", commonKeys.every((key) => !!adapters[key] && fs.existsSync(path.join(ROOT, adapters[key].script.replace("./", "")))))
 
 // ==================== 4) структура страницы ====================
 check("page: route/id/meta", page.route === "/ops/users/[user_id]/prizes/[prize_id]" && page.id === "user-prize" && page.meta.title === "Приз участника — CRM Platform");
@@ -314,11 +316,11 @@ check(
 );
 
 // ==================== 9) общий адаптер details (обслуживает и эту страницу) ====================
-const detOwner = runAdapter("config/adapters/stats.prize-details.execute.response.js", {
+const detOwner = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), {
   rows: [{ id: "inst-1", values: { instance_id: "inst-1", user_id: "u-1", full_name: "Иван", status: "RECEIVED" } }],
 });
-const detNoOwner = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [{ values: { instance_id: "i2", user_id: null } }] });
-const detEmpty = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [] });
+const detNoOwner = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [{ values: { instance_id: "i2", user_id: null } }] });
+const detEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [] });
 check("adapter.details: владелец есть → has_owner=true («Отозвать» видна), user_go_disabled=false", detOwner.has_owner === true && detOwner.user_go_disabled === false && detOwner.user_id === "u-1");
 check("adapter.details: владельца нет → has_owner=false («Отозвать» скрыта — свободный приз), user_go_disabled=true", detNoOwner.has_owner === false && detNoOwner.user_go_disabled === true);
 check("adapter.details: пусто → has_owner=false (панели «—»)", detEmpty.has_owner === false);

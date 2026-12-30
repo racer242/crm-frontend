@@ -12,19 +12,21 @@
  * 3) исполнение адаптеров карточки через new Function с _shared.js (как
  *    DataAdapterEngine): rating request/response, tasks report/execute;
  * 4) регресс: эталон страницы user не задет, список участников работает
- *    (глубокий регресс — tmp-test-avito-patch.js).
+ *    (глубокий регресс — tests/avito-patch.js).
  */
 const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 // 1) Компиляция configMerge.ts (чистый модуль без импортов)
+const CARD_OUT = path.join(ROOT, "tmp", "merge-build-card");
 execSync(
-  "npx tsc src/core/configMerge.ts --outDir tmp-merge-build-card --module commonjs --target es2020 --lib es2020,dom --skipLibCheck",
+  `npx tsc "${path.join(ROOT, "src/core/configMerge.ts")}" --outDir "${CARD_OUT}" --module commonjs --target es2020 --lib es2020,dom --skipLibCheck`,
   { stdio: "pipe" },
 );
-const { applyConfigDelta } = require("./tmp-merge-build-card/configMerge.js");
-fs.rmSync("tmp-merge-build-card", { recursive: true, force: true });
+const { applyConfigDelta } = require(path.join(CARD_OUT, "configMerge.js"));
+fs.rmSync(CARD_OUT, { recursive: true, force: true });
 
 let pass = 0;
 let fail = 0;
@@ -39,7 +41,7 @@ function check(name, cond) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 function runAdapter(scriptPath, data) {
   const script = fs.readFileSync(scriptPath, "utf-8");
   const fn = new Function("data", `${SHARED}; ${script}; return transform(data);`);
@@ -73,7 +75,7 @@ async function main() {
   const refParserModule = await import("@apidevtools/json-schema-ref-parser");
   const $RefParser = refParserModule.default || refParserModule;
   const parser = new $RefParser();
-  const reference = await parser.dereference(path.resolve("config/crm-config.json"));
+  const reference = await parser.dereference(path.resolve(ROOT, "config/crm-config.json"));
 
   const registry = new Map();
   for (const camp of reference.camps || []) {
@@ -82,7 +84,7 @@ async function main() {
       registry.set(key, reference);
       continue;
     }
-    const patchPath = path.resolve("config", camp.config_patch);
+    const patchPath = path.resolve(ROOT, "config", camp.config_patch);
     const patchParser = new $RefParser();
     const delta = await patchParser.dereference(patchPath);
     const campConfig = structuredClone(reference);
@@ -203,13 +205,13 @@ async function main() {
   // 3) Исполнение адаптеров карточки
 
   // rating request: USER_ID из route-параметра страницы
-  const ratingReqEmpty = runAdapter("config/adapters/stats.users.rating.execute.request.avito.js", {});
+  const ratingReqEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.request.avito.js"), {});
   check("rating request: empty user_id → empty macro", ratingReqEmpty.replacements.USER_ID === "" && Object.keys(ratingReqEmpty.replacements).length === 1 && ratingReqEmpty.page === 1 && ratingReqEmpty.limit === 10);
-  const ratingReq = runAdapter("config/adapters/stats.users.rating.execute.request.avito.js", { user_id: "01a1c048-835a-7be0-99ca-7439c620be03" });
+  const ratingReq = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.request.avito.js"), { user_id: "01a1c048-835a-7be0-99ca-7439c620be03" });
   check("rating request: USER_ID quoted", ratingReq.replacements.USER_ID === "'01a1c048-835a-7be0-99ca-7439c620be03'");
 
   // rating response: одна строка → плоский объект + фраза; пустой ответ
-  const ratingRow = runAdapter("config/adapters/stats.users.rating.execute.response.avito.js", {
+  const ratingRow = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.response.avito.js"), {
     status: "ok",
     data: {
       items: [
@@ -226,11 +228,11 @@ async function main() {
   });
   check("rating response: row mapped, nulls → empty strings", ratingRow.avito_id === "145626859" && ratingRow.telegram_id === "" && ratingRow.category_name === "Пассажиры" && ratingRow.league_name === "" && ratingRow.place === "3");
   check("rating response: label composed", ratingRow.better_than_percent === "73" && ratingRow.better_than_percent_label === "73% участников");
-  const ratingZero = runAdapter("config/adapters/stats.users.rating.execute.response.avito.js", { status: "ok", data: { items: [{ better_than_percent: 0, place: 1 }] } });
+  const ratingZero = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.response.avito.js"), { status: "ok", data: { items: [{ better_than_percent: 0, place: 1 }] } });
   check("rating response: zero percent is a valid value", ratingZero.better_than_percent === "0" && ratingZero.better_than_percent_label === "0% участников");
-  const ratingEmpty = runAdapter("config/adapters/stats.users.rating.execute.response.avito.js", { status: "ok", data: { items: [] } });
+  const ratingEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.response.avito.js"), { status: "ok", data: { items: [] } });
   check("rating response: zero rows → empty strings (normal per the doc)", ratingEmpty.avito_id === "" && ratingEmpty.better_than_percent_label === "" && Object.keys(ratingEmpty).length === 7);
-  const ratingRowsContract = runAdapter("config/adapters/stats.users.rating.execute.response.avito.js", { status: "ok", data: { rows: [{ values: { place: 2, better_than_percent: 50 } }] } });
+  const ratingRowsContract = runAdapter(path.join(ROOT, "config/adapters/stats.users.rating.execute.response.avito.js"), { status: "ok", data: { rows: [{ values: { place: 2, better_than_percent: 50 } }] } });
   check("rating response: future rows/values contract", ratingRowsContract.place === "2" && ratingRowsContract.better_than_percent_label === "50% участников");
 
   // tasks report response: из 16 полей sql2_1 — 9 табличных колонок в
@@ -254,7 +256,7 @@ async function main() {
     { name: "assigned_at", type: "datetime", title: "Дата назначения", sortable: true },
     { name: "updated_at", type: "datetime", title: "Дата обновления", sortable: true },
   ];
-  const tasksMeta = runAdapter("config/adapters/stats.users.tasks.report.response.avito.js", { status: "ok", data: { id: "user-avito-tasks", title: "Задания участника", fields: sql21Fields } });
+  const tasksMeta = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.report.response.avito.js"), { status: "ok", data: { id: "user-avito-tasks", title: "Задания участника", fields: sql21Fields } });
   const metaFields = tasksMeta.columns.map((c) => c.field);
   check("tasks metadata: 9 table columns in the fixed task order", JSON.stringify(metaFields) === JSON.stringify(["task_code", "title", "display_status", "start_date", "finish_date", "is_continuous", "assigned_at", "accrued_at", "updated_at"]));
   check("tasks metadata: titles from the task (not server ones)", tasksMeta.columns.find((c) => c.field === "display_status").header === "Статус" && tasksMeta.columns.find((c) => c.field === "task_code").header === "Код задания" && tasksMeta.id === "user-avito-tasks");
@@ -263,34 +265,34 @@ async function main() {
   check("tasks metadata: datetimes → dataType date", tasksMeta.columns.filter((c) => c.dataType === "date").length === 5);
   check("tasks metadata: no filters (empty fallback)", tasksMeta.filters.length === 0);
   // Деградация: бэкенд ещё на старом SQL (без полей календаря) — 5 колонок
-  const tasksMetaOld = runAdapter("config/adapters/stats.users.tasks.report.response.avito.js", { status: "ok", data: { fields: [sql21Fields[0], { name: "task_code", type: "string" }, { name: "display_status", type: "string" }, { name: "accrued_at", type: "datetime" }, { name: "assigned_at", type: "datetime" }, { name: "updated_at", type: "datetime" }] } });
+  const tasksMetaOld = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.report.response.avito.js"), { status: "ok", data: { fields: [sql21Fields[0], { name: "task_code", type: "string" }, { name: "display_status", type: "string" }, { name: "accrued_at", type: "datetime" }, { name: "assigned_at", type: "datetime" }, { name: "updated_at", type: "datetime" }] } });
   check("tasks metadata: old backend → 5 columns (graceful degradation)", tasksMetaOld.columns.length === 5 && tasksMetaOld.columns.every((c) => c.field !== "title" && c.field !== "start_date"));
-  const tasksMetaEmpty = runAdapter("config/adapters/stats.users.tasks.report.response.avito.js", { status: "ok", data: { fields: [] } });
+  const tasksMetaEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.report.response.avito.js"), { status: "ok", data: { fields: [] } });
   check("tasks metadata: empty fields → empty columns", tasksMetaEmpty.columns.length === 0);
 
   // tasks execute request: USER_ID + сортировка по маппингу §sql2
-  const tasksReqEmpty = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", {});
+  const tasksReqEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), {});
   check("tasks request: 3 macros, default assigned_at DESC", Object.keys(tasksReqEmpty.replacements).length === 3 && tasksReqEmpty.replacements.USER_ID === "" && tasksReqEmpty.replacements.ORDER_BY === "assigned_at" && tasksReqEmpty.replacements.ORDER_DIR === "DESC");
-  const tasksReqSort = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { user_id: "uuid'x", sortField: "task_id", sortOrder: 1 });
+  const tasksReqSort = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { user_id: "uuid'x", sortField: "task_id", sortOrder: 1 });
   check("tasks request: mapping alias → SQL, USER_ID escaped", tasksReqSort.replacements.ORDER_BY === "bt.id" && tasksReqSort.replacements.ORDER_DIR === "ASC" && tasksReqSort.replacements.USER_ID === "'uuid''x'");
-  const tasksReqTitle = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { sortField: "title", sortOrder: 1 });
-  check("tasks request: calendar fields mapped (tc.title/tc.is_continuous)", tasksReqTitle.replacements.ORDER_BY === "tc.title" && runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { sortField: "is_continuous", sortOrder: 1 }).replacements.ORDER_BY === "tc.is_continuous");
-  const tasksReqAlias = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { sortField: "display_status", sortOrder: -1 });
+  const tasksReqTitle = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { sortField: "title", sortOrder: 1 });
+  check("tasks request: calendar fields mapped (tc.title/tc.is_continuous)", tasksReqTitle.replacements.ORDER_BY === "tc.title" && runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { sortField: "is_continuous", sortOrder: 1 }).replacements.ORDER_BY === "tc.is_continuous");
+  const tasksReqAlias = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { sortField: "display_status", sortOrder: -1 });
   check("tasks request: display_status sorted by alias", tasksReqAlias.replacements.ORDER_BY === "display_status" && tasksReqAlias.replacements.ORDER_DIR === "DESC");
-  const tasksReqUnknown = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { sortField: "evil; DROP", sortOrder: 1 });
+  const tasksReqUnknown = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { sortField: "evil; DROP", sortOrder: 1 });
   check("tasks request: non-whitelisted alias → default", tasksReqUnknown.replacements.ORDER_BY === "assigned_at" && tasksReqUnknown.replacements.ORDER_DIR === "DESC");
-  const tasksReqDesc = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { sortField: "description", sortOrder: 1 });
+  const tasksReqDesc = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { sortField: "description", sortOrder: 1 });
   check("tasks request: description not sortable → default", tasksReqDesc.replacements.ORDER_BY === "assigned_at" && tasksReqDesc.replacements.ORDER_DIR === "DESC");
-  const tasksReqPage = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { first: 20, rows: 10 });
+  const tasksReqPage = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { first: 20, rows: 10 });
   check("tasks request: first/rows → page", tasksReqPage.page === 3 && tasksReqPage.limit === 10);
-  const tasksReqCap = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { rows: 200 });
+  const tasksReqCap = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { rows: 200 });
   check("tasks request: limit capped at 100", tasksReqCap.limit === 100);
-  const tasksReqEvent = runAdapter("config/adapters/stats.users.tasks.execute.request.avito.js", { first: 0, rows: 10, event: { sortField: "task_code", sortOrder: 1 } });
+  const tasksReqEvent = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.request.avito.js"), { first: 0, rows: 10, event: { sortField: "task_code", sortOrder: 1 } });
   check("tasks request: event overrides base sort", tasksReqEvent.replacements.ORDER_BY === "bt.task_code" && tasksReqEvent.replacements.ORDER_DIR === "ASC");
 
   // tasks execute response: конверт + is_continuous → «Да»/«Нет» (строки
   // задач идут и в таблицу, и в попап деталей)
-  const tasksResp = runAdapter("config/adapters/stats.users.tasks.execute.response.avito.js", {
+  const tasksResp = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.response.avito.js"), {
     status: "ok",
     data: {
       items: [
@@ -303,7 +305,7 @@ async function main() {
   });
   check("tasks response: envelope → value/totalRecords/first", tasksResp.value.length === 3 && tasksResp.totalRecords === 37 && tasksResp.first === 10 && tasksResp.rows === 10);
   check("tasks response: is_continuous → Да/Нет/empty (NULL — вне календаря)", tasksResp.value[0].is_continuous === "Да" && tasksResp.value[1].is_continuous === "Нет" && tasksResp.value[2].is_continuous === "");
-  const tasksRespBool = runAdapter("config/adapters/stats.users.tasks.execute.response.avito.js", { status: "ok", data: { rows: [{ values: { is_continuous: true } }], meta: { total_count: 1, first: 0, limit: 10 } } });
+  const tasksRespBool = runAdapter(path.join(ROOT, "config/adapters/stats.users.tasks.execute.response.avito.js"), { status: "ok", data: { rows: [{ values: { is_continuous: true } }], meta: { total_count: 1, first: 0, limit: 10 } } });
   check("tasks response: future contract + boolean → Да", tasksRespBool.value[0].is_continuous === "Да" && tasksRespBool.totalRecords === 1);
   check("tasks response: rest of the row untouched (popup binds raw fields)", tasksResp.value[0].task_code === "Cargo_S_5_W1" && tasksResp.value[0].assigned_at === "2026-11-02T00:00:00" && tasksResp.value[2].task_code === "ORPHAN");
 

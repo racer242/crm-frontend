@@ -14,9 +14,11 @@
  * date-поля); 4) исполнение адаптеров как в DataAdapterEngine (макрос
  * UUID, формы конверта, словари меток, пустой ответ → пустая карточка).
  *
- * Запуск: node tmp-test-prize.js
+ * Запуск: node tests/prize.js
  */
 const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
 
 let pass = 0;
 let fail = 0;
@@ -51,7 +53,7 @@ function resolveRoute(routes, requestPath, method) {
 }
 
 // _shared.js префиксуется к каждому адаптеру (как в DataAdapterEngine.applyJs)
-const SHARED = fs.readFileSync("config/adapters/_shared.js", "utf-8");
+const SHARED = fs.readFileSync(path.join(ROOT, "config/adapters/_shared.js"), "utf-8");
 // ctx — контекст адаптера ({camp} из camps.json), как передаёт движок
 function runAdapter(scriptPath, data, ctx) {
   const script = fs.readFileSync(scriptPath, "utf-8");
@@ -60,13 +62,13 @@ function runAdapter(scriptPath, data, ctx) {
 }
 
 function main() {
-  const pagePath = "config/pages/promo-instance/prize.json";
+  const pagePath = path.join(ROOT, "config/pages/promo-instance/prize.json")
 
   // 1) JSON-валидность
   const page = JSON.parse(fs.readFileSync(pagePath, "utf-8"));
-  const routes = JSON.parse(fs.readFileSync("config/system/api-routes.json", "utf-8"));
-  const adapters = JSON.parse(fs.readFileSync("config/system/adapters.json", "utf-8"));
-  const crmConfig = JSON.parse(fs.readFileSync("config/crm-config.json", "utf-8"));
+  const routes = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/api-routes.json"), "utf-8"));
+  const adapters = JSON.parse(fs.readFileSync(path.join(ROOT, "config/system/adapters.json"), "utf-8"));
+  const crmConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "config/crm-config.json"), "utf-8"));
   check("json: все затронутые конфиги валидны", true);
 
   // 2) Реестры
@@ -81,8 +83,8 @@ function main() {
   check("routes: POST статуса и execute списка не задеты", resolveRoute(routes, "/ops/prizes/abc/status", "POST").path === "ops/prizes/[prize_id]/status" && resolveRoute(routes, "/ops/prizes/execute", "POST").path === "ops/prizes/execute");
   check("routes: /ops/prizes-card/*/execute резолвятся в свои маршруты", resolveRoute(routes, "/ops/prizes-card/details/execute", "POST").path === "ops/prizes-card/details/execute" && resolveRoute(routes, "/ops/prizes-card/raffle/execute", "POST").path === "ops/prizes-card/raffle/execute" && resolveRoute(routes, "/ops/prizes-card/act/execute", "POST").path === "ops/prizes-card/act/execute");
   const newKeys = ["stats.prize-card.execute.request", "stats.prize-details.execute.response", "stats.prize-raffle.execute.response", "stats.prize-act.execute.response"];
-  check("adapters: 4 ключа stats.prize-* → файлы на диске", newKeys.every((key) => adapters[key] && fs.existsSync(adapters[key].script.replace("./", ""))));
-  check("adapters: prize.get.response удалён (classic GET больше не нужен)", adapters["prize.get.response"] === undefined && !fs.existsSync("config/adapters/prize.get.response.js"));
+  check("adapters: 4 ключа stats.prize-* → файлы на диске", newKeys.every((key) => adapters[key] && fs.existsSync(path.join(ROOT, adapters[key].script.replace("./", "")))))
+  check("adapters: prize.get.response удалён (classic GET больше не нужен)", adapters["prize.get.response"] === undefined && !fs.existsSync(path.join(ROOT, "config/adapters/prize.get.response.js")));
   check("crm-config: страница prize.json по-прежнему зарегистрирована", JSON.stringify(crmConfig).includes("pages/promo-instance/prize.json"));
 
   // 3) Структура страницы
@@ -128,43 +130,43 @@ function main() {
   check("page: 14 datetime-полей биндятся через dataType date", dateBinds.length === 14 && expectedDates.every((f) => dateBinds.some((b) => b.endsWith("." + f + '","dataType":"date"'))));
   // 4) Исполнение адаптеров (как в DataAdapterEngine)
   // request: UUID в кавычках, page/limit=1, ключ присутствует всегда
-  const req = runAdapter("config/adapters/stats.prize-card.execute.request.js", { instance_id: "ABCDEF00-1234-5678-9ABC-DEF012345678" });
+  const req = runAdapter(path.join(ROOT, "config/adapters/stats.prize-card.execute.request.js"), { instance_id: "ABCDEF00-1234-5678-9ABC-DEF012345678" });
   check("adapter.request: UUID → page/limit=1 + кавычкованный макрос INSTANCE_ID в нижнем регистре", req.page === 1 && req.limit === 1 && req.replacements.INSTANCE_ID === "'abcdef00-1234-5678-9abc-def012345678'" && Object.keys(req.replacements).length === 1);
-  const reqBad = runAdapter("config/adapters/stats.prize-card.execute.request.js", { instance_id: "not-a-uuid" });
-  const reqNone = runAdapter("config/adapters/stats.prize-card.execute.request.js", {});
+  const reqBad = runAdapter(path.join(ROOT, "config/adapters/stats.prize-card.execute.request.js"), { instance_id: "not-a-uuid" });
+  const reqNone = runAdapter(path.join(ROOT, "config/adapters/stats.prize-card.execute.request.js"), {});
   check("adapter.request: не-UUID/пусто → пустой ключ (макрос INSTANCE_ID всегда есть, сервер 422)", reqBad.replacements.INSTANCE_ID === "" && reqNone.replacements.INSTANCE_ID === "" && Object.keys(reqNone.replacements).length === 1);
 
   // details response: полный конверт спеки
   const detRow = { id: "inst-1", values: { instance_id: "inst-1", prize_id: "p-1", prize_code: "PC-1", type_code: "gift", prize_title: "Ноутбук", catalog_description: "Описание", price_rub: 1500, points_cost: null, status: "RECEIVED", pool_status: "active", act_required: true, catalog_active: false, catalog_is_removed: null, catalog_target_count: 10, external_id: "ext-9", issued_at: "2026-01-02T03:04:05+03:00", created_at: "2026-01-01T00:00:00+03:00", catalog_image: "/upload/prize.png", catalog_image_source_url: "http://x/y.png", user_id: "u-1", participant_code: "U-1", full_name: "Иван", email: "i@x.ru", owner_phone: "+7 900", owner_status: "blocked", owner_participant_status: "ANKET_REQUIRED", owner_balance: 100, owner_total_earned: 250, owner_registered_at: "2025-05-05T10:00:00+03:00", status_label: "Получен (API)" } };
-  const det = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [detRow] });
+  const det = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [detRow] });
   check("adapter.details: строка → полная карточка (title из prize_title)", det.id === "inst-1" && det.title === "Ноутбук" && det.prize_code === "PC-1" && det.description === "Описание" && det.price_rub === 1500 && det.points_cost === "—");
   check("adapter.details: явный status_label сильнее + severity из словаря", det.status_label === "Получен (API)" && det.status === "RECEIVED" && det.status_severity === "success");
   check("adapter.details: словари пула и булевых", det.pool_status_label === "В пуле" && det.act_required_label === "Да" && det.catalog_active_label === "Нет" && det.catalog_is_removed_label === "—" && det.catalog_target_count === 10 && det.external_id_label === "ext-9");
   check("adapter.details: владелец из запроса + словари users", det.user_id === "u-1" && det.user_id_label === "u-1" && det.user_go_disabled === false && det.owner_status_label === "Заблокирован" && det.owner_participant_status_label === "Анкета не заполнена" && det.owner_balance === 100 && det.owner_total_earned === 250);
-  const detU = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [{ values: { instance_id: "i2", status: "WEIRD_CODE", user_id: null } }] });
+  const detU = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [{ values: { instance_id: "i2", status: "WEIRD_CODE", user_id: null } }] });
   check("adapter.details: неизвестный код остаётся сырым, severity secondary, свободный приз", detU.status_label === "WEIRD_CODE" && detU.status_severity === "secondary" && detU.user_id_label === "—" && detU.user_go_disabled === true);
-  const detItems = runAdapter("config/adapters/stats.prize-details.execute.response.js", { items: [detRow] });
-  const detLegacy = runAdapter("config/adapters/stats.prize-details.execute.response.js", [detRow]);
-  const detEmpty = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [] });
-  const detGarbage = runAdapter("config/adapters/stats.prize-details.execute.response.js", "garbage");
+  const detItems = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { items: [detRow] });
+  const detLegacy = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), [detRow]);
+  const detEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [] });
+  const detGarbage = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), "garbage");
   check("adapter.details: {items}/legacy → то же; пусто/мусор → пустая карточка", detItems.title === "Ноутбук" && detLegacy.title === "Ноутбук" && detEmpty.title === "" && detEmpty.prize_code === "—" && detEmpty.user_go_disabled === true && detGarbage.title === "");
-  const detImg = runAdapter("config/adapters/stats.prize-details.execute.response.js", { rows: [detRow] }, { camp: { crm_api_url: "https://promo.example.com" } });
+  const detImg = runAdapter(path.join(ROOT, "config/adapters/stats.prize-details.execute.response.js"), { rows: [detRow] }, { camp: { crm_api_url: "https://promo.example.com" } });
   check("adapter.details: image_url = crm_api_url кампании (ctx.camp) + catalog_image; без ctx — пусто (source_url не участвует)", detImg.image_url === "https://promo.example.com/upload/prize.png" && det.image_url === "" && detImg.catalog_image_source_url === undefined);
 
   // raffle response
-  const raf = runAdapter("config/adapters/stats.prize-raffle.execute.response.js", { rows: [{ values: { raffle_id: "r-1", raffle_name: "Розыгрыш 1", raffle_type: "game_win", raffle_status: "DRAFT", chance_source: "receipt", chance_status: "WAITING", chance_occurred_at: "2026-02-01T12:00:00+03:00", place: 1, chances_linked_count: 0, raffle_annul_reason: null, raffle_winners_declared: null } }] });
+  const raf = runAdapter(path.join(ROOT, "config/adapters/stats.prize-raffle.execute.response.js"), { rows: [{ values: { raffle_id: "r-1", raffle_name: "Розыгрыш 1", raffle_type: "game_win", raffle_status: "DRAFT", chance_source: "receipt", chance_status: "WAITING", chance_occurred_at: "2026-02-01T12:00:00+03:00", place: 1, chances_linked_count: 0, raffle_annul_reason: null, raffle_winners_declared: null } }] });
   check("adapter.raffle: строка → панель розыгрыша", raf.raffle_id === "r-1" && raf.raffle_name === "Розыгрыш 1" && raf.raffle_type === "game_win" && raf.raffle_status_label === "Черновик" && raf.chance_source_label === "receipt" && raf.chance_status_label === "WAITING" && raf.chance_occurred_at === "2026-02-01T12:00:00+03:00" && raf.place === 1 && raf.chances_linked_count === 0);
-  check("adapter.raffle: null → «—» (0 остаётся 0), явный label сильнее словаря", raf.raffle_annul_reason === "—" && raf.raffle_winners_declared === "—" && runAdapter("config/adapters/stats.prize-raffle.execute.response.js", { rows: [{ values: { raffle_id: "r-2", raffle_status: "IN_PROGRESS", raffle_status_label: "Идёт (API)" } }] }).raffle_status_label === "Идёт (API)");
-  const rafEmpty = runAdapter("config/adapters/stats.prize-raffle.execute.response.js", { rows: [] });
+  check("adapter.raffle: null → «—» (0 остаётся 0), явный label сильнее словаря", raf.raffle_annul_reason === "—" && raf.raffle_winners_declared === "—" && runAdapter(path.join(ROOT, "config/adapters/stats.prize-raffle.execute.response.js"), { rows: [{ values: { raffle_id: "r-2", raffle_status: "IN_PROGRESS", raffle_status_label: "Идёт (API)" } }] }).raffle_status_label === "Идёт (API)");
+  const rafEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.prize-raffle.execute.response.js"), { rows: [] });
   check("adapter.raffle: пусто → raffle_id='' (панель скрыта)", rafEmpty.raffle_id === "" && rafEmpty.raffle_status_label === "—");
 
   // act response
-  const act = runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [{ values: { act_state: "APPROVED", act_status: "PENDING", act_required: false, act_scan_original_name: "act.pdf", act_scan_mime: "application/pdf", act_scan_size: 2048, act_scan_uploaded_at: "2026-03-01T09:00:00+03:00" } }] });
+  const act = runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [{ values: { act_state: "APPROVED", act_status: "PENDING", act_required: false, act_scan_original_name: "act.pdf", act_scan_mime: "application/pdf", act_scan_size: 2048, act_scan_uploaded_at: "2026-03-01T09:00:00+03:00" } }] });
   check("adapter.act: словари состояния/статуса + Да/Нет", act.act_state_label === "Подтверждён" && act.act_status_label === "Ожидает" && act.act_required_label === "Нет" && act.act_file_present_label === "Да" && act.act_scan_mime === "application/pdf" && act.act_scan_uploaded_at === "2026-03-01T09:00:00+03:00");
-  check("adapter.act: размер человекочитаемый (Б/КБ/МБ/—)", act.act_scan_size_text === "2.0 КБ" && runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [{ values: { act_scan_size: 500 } }] }).act_scan_size_text === "500 Б" && runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [{ values: { act_scan_size: 5242880 } }] }).act_scan_size_text === "5.0 МБ" && runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [{ values: {} }] }).act_scan_size_text === "—");
-  const actNoFile = runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [{ values: { act_state: "WAITING_UPLOAD", act_scan_original_name: null } }] });
+  check("adapter.act: размер человекочитаемый (Б/КБ/МБ/—)", act.act_scan_size_text === "2.0 КБ" && runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [{ values: { act_scan_size: 500 } }] }).act_scan_size_text === "500 Б" && runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [{ values: { act_scan_size: 5242880 } }] }).act_scan_size_text === "5.0 МБ" && runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [{ values: {} }] }).act_scan_size_text === "—");
+  const actNoFile = runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [{ values: { act_state: "WAITING_UPLOAD", act_scan_original_name: null } }] });
   check("adapter.act: без файла — «Ожидает загрузки», файла нет", actNoFile.act_state_label === "Ожидает загрузки" && actNoFile.act_file_present_label === "Нет" && actNoFile.act_scan_original_name === "—");
-  const actEmpty = runAdapter("config/adapters/stats.prize-act.execute.response.js", { rows: [] });
+  const actEmpty = runAdapter(path.join(ROOT, "config/adapters/stats.prize-act.execute.response.js"), { rows: [] });
   check("adapter.act: пусто → дефолтная панель", actEmpty.act_state_label === "—" && actEmpty.act_file_present_label === "—" && actEmpty.act_scan_uploaded_at === null);
 }
 
