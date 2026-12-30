@@ -174,7 +174,6 @@ export function AppEngine({
   // срабатывания (см. src/engine/HistorySync.tsx).
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const toastRef = useRef<Toast>(null);
 
   const t = useTranslations("app");
@@ -252,10 +251,6 @@ export function AppEngine({
     [router],
   );
 
-  const onCollapseChange = useCallback(() => {
-    setCollapsed((c) => !c);
-  }, []);
-
   const confirm = useCallback(
     (message: string): Promise<boolean> => {
       return new Promise((resolve) => {
@@ -316,9 +311,7 @@ export function AppEngine({
           items={navItems}
           title={title}
           mobileOpen={mobileMenuOpen}
-          collapsed={collapsed}
           onMobileOpenChange={setMobileMenuOpen}
-          onCollapseChange={onCollapseChange}
         />
       )}
       <main className="flex-1 overflow-auto flex flex-column">

@@ -6,7 +6,6 @@ import { NavItem } from "@/types";
 import { Menu } from "primereact/menu";
 import { Divider } from "primereact/divider";
 import { Sidebar } from "primereact/sidebar";
-import { Button } from "primereact/button";
 
 // Знак логотипа прототипа (компонент _G в main.js: svg 28×27,
 // viewBox "0 0 23.84 23.35"); на тёмном рейле путь заливается белым
@@ -17,9 +16,8 @@ const LOGO_PATH =
 /**
  * Логотип рейла по прототипу: блок 48×36 (a.crm-sidebar-logo с css-правилом
  * height:36px), внутри svg 28×27 с белой заливкой; отступ сверху 14px,
- * снизу 28px (margin-bottom 28 из css прототипа). В свёрнутом рейле блок
- * центрируется — 48px в 64px оставляют по 8px с боков, чтобы логотип не
- * прилипал к краям.
+ * снизу 28px (margin-bottom 28 из css прототипа). В узком рейле 80px
+ * блок центрируется.
  */
 function RailLogo({
   title,
@@ -68,19 +66,13 @@ function buildMenuItems(
   items: NavItem[],
   pathname: string,
   onNavigate: (route: string) => void,
-  collapsed: boolean,
 ) {
   return items.map((item) => {
     // Подзаголовок раздела: нет command — переход не выполняется.
     // Визуально выделен компонентом PrimeReact Divider, текст приглушён.
-    // В свёрнутой панели вместо текста — первая буква.
     if (item.header) {
       return {
-        template: collapsed ? (
-          <Divider className="text-400">
-            {item.header.trim().charAt(0).toUpperCase()}
-          </Divider>
-        ) : (
+        template: (
           <Divider align="left" className="text-400">
             {item.header}
           </Divider>
@@ -95,7 +87,7 @@ function buildMenuItems(
         ? pathname === "/"
         : pathname === item.route || pathname.startsWith(item.route + "/");
     return {
-      label: collapsed ? "" : item.label,
+      label: item.label,
       icon: item.icon,
       command: () => onNavigate(item.route || "/"),
       // Активный пункт: брендовая плашка на тёмном рейле, инвертированный
@@ -115,23 +107,22 @@ interface DashboardSidebarProps {
   items: NavItem[];
   title: string;
   mobileOpen: boolean;
-  collapsed: boolean;
   onMobileOpenChange: (open: boolean) => void;
-  onCollapseChange: () => void;
 }
 
 /**
- * Главное меню — тёмный рейл прототипа (nav.crm-sidebar: фон #0E0E1A,
- * логотип вместо надписи, инвертированные цвета текстов).
- * Выбор кампании и юзер-меню перенесены в топ-панель (DashboardHeader).
+ * Главное меню по принципу прототипа (nav.crm-sidebar):
+ * десктоп — узкий тёмный рейл 80px с плитками «иконка сверху, подпись
+ * под ней» (наведение — подсветка, активный раздел — белые иконка и
+ * подпись на брендовой плашке), без складывания; мобильная шторка —
+ * горизонтальные пункты, как раньше.
+ * Выбор кампании и юзер-меню — в топ-панели (DashboardHeader).
  */
 export const DashboardSidebar = React.memo(function DashboardSidebar({
   items,
   title,
   mobileOpen,
-  collapsed,
   onMobileOpenChange,
-  onCollapseChange,
 }: DashboardSidebarProps) {
   const router = useRouter();
   const pathname = usePathname() || "/";
@@ -144,18 +135,14 @@ export const DashboardSidebar = React.memo(function DashboardSidebar({
     [router, onMobileOpenChange],
   );
 
-  const mobileItems = useMemo(
-    () => buildMenuItems(items, pathname, handleNav, false),
+  const menuItems = useMemo(
+    () => buildMenuItems(items, pathname, handleNav),
     [items, pathname, handleNav],
-  );
-  const desktopItems = useMemo(
-    () => buildMenuItems(items, pathname, handleNav, collapsed),
-    [items, pathname, handleNav, collapsed],
   );
 
   return (
     <>
-      {/* Мобильная шторка — та же тёмная тема, что и рейл */}
+      {/* Мобильная шторка — та же тёмная тема, пункты в строку */}
       <Sidebar
         visible={mobileOpen}
         onHide={() => onMobileOpenChange(false)}
@@ -167,39 +154,21 @@ export const DashboardSidebar = React.memo(function DashboardSidebar({
         <div className="flex flex-column h-full">
           <RailLogo title={title} onHome={() => handleNav("/")} />
           <Menu
-            model={mobileItems}
+            model={menuItems}
             className="border-none w-full flex-shrink-0"
           />
         </div>
       </Sidebar>
 
-      {/* Десктопный рейл (разложенный — 14.3rem: +10% к базовым 13rem) */}
+      {/* Десктопный рейл-плитки 80px (прототип: nav.crm-sidebar 80px) */}
       <aside
-        className="crm-sidebar-dark hidden md:flex flex-column h-screen sticky top-0 z-4 transition-all transition-duration-300"
-        style={{ width: collapsed ? "4rem" : "14.3rem" }}
+        className="crm-sidebar-dark crm-sidebar-rail hidden md:flex flex-column h-screen sticky top-0 z-4 flex-shrink-0"
+        style={{ width: "80px" }}
       >
         <RailLogo title={title} onHome={() => handleNav("/")} />
 
-        <div className={`flex-shrink-0 p-1`}>
-          <Menu
-            model={desktopItems}
-            className={
-              "border-none w-full" + (collapsed ? " crm-rail-collapsed" : "")
-            }
-          />
-        </div>
-        <div className="flex-1"></div>
-
-        {/* Свернуть/развернуть рейл */}
-        <div className="flex p-2">
-          <Button
-            icon={
-              collapsed ? "pi pi-angle-double-right" : "pi pi-angle-double-left"
-            }
-            text
-            onClick={onCollapseChange}
-            aria-label="Collapse"
-          />
+        <div className="flex-shrink-0 p-1">
+          <Menu model={menuItems} className="border-none w-full" />
         </div>
       </aside>
     </>

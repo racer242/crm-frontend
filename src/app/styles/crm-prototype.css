@@ -178,24 +178,6 @@ pre,
   margin-top: 6px;
 }
 
-/* Свёрнутый рейл: иконка строго по центру области кнопки
-   (текст скрыт, боковые паддинги ссылки обнулены) */
-.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-icon {
-  margin-right: 0;
-}
-
-.crm-sidebar-dark .crm-rail-collapsed .p-menuitem-text {
-  display: none;
-}
-
 /* Состояния PrimeReact (highlight/focus) гасим — активность
    задаёт движок инлайном на li.crm-nav-active */
 .crm-sidebar-dark .p-menu .p-menuitem.p-highlight > .p-menuitem-content,
@@ -299,14 +281,35 @@ pre,
   border-top-color: rgba(255, 255, 255, 0.14);
 }
 
-/* Служебные кнопки рейла (свернуть, вход) */
-.crm-sidebar-dark .p-button.p-button-text {
-  color: #a9a6c9;
+/* Десктопный рейл-плитки (прототип: nav.crm-sidebar 80px, пункты
+   «иконка сверху — подпись под ней» высотой ~62px). Только на aside
+   десктопа; мобильная шторка (.crm-sidebar-dark без рейл-класса)
+   остаётся со строковыми пунктами. */
+.crm-sidebar-rail
+  .p-menu
+  .p-menuitem
+  > .p-menuitem-content
+  .p-menuitem-link {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 2px;
+  text-align: center;
 }
 
-.crm-sidebar-dark .p-button.p-button-text:not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+.crm-sidebar-rail .p-menu .p-menuitem-link .p-menuitem-icon {
+  margin-right: 0;
+  font-size: 1.25rem;
+}
+
+.crm-sidebar-rail .p-menu .p-menuitem-link .p-menuitem-text {
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* ── Топ-панель (прототип: header.crm-topbar — белая, снизу #D3E7F3) ── */
