@@ -24,9 +24,10 @@
       "filters": []
     },
     "pageStateKey": "",
-    "savedQuery": "",
     "prizeDialog": {},
-    "prizeDialogVisible": false
+    "prizeDialogVisible": false,
+    "savedUrl": "",
+    "restoreUrl": ""
   },
   "meta": {
     "title": "Каталог призов — CRM Platform"
@@ -46,7 +47,38 @@
           "type": "getFromLocalStorage",
           "params": {
             "key": "{$state.pageStateKey}",
-            "target": "state.savedQuery"
+            "target": "state.savedUrl"
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "{$state.savedUrl}",
+            "condition": {
+              "value": "{$location.search}",
+              "not": true
+            }
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "",
+            "condition": {
+              "value": "{$state.restoreUrl}",
+              "equals": "{$location.pathname}{$location.search}"
+            }
+          }
+        },
+        {
+          "type": "navigate",
+          "params": {
+            "url": "{$state.restoreUrl}",
+            "condition": {
+              "value": "{$state.restoreUrl}"
+            }
           }
         }
       ]
@@ -131,6 +163,52 @@
                 "filters": "{$state.report.filters}"
               }
             }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "{$location.pathname}{$location.search}",
+              "format": [
+                {
+                  "prop": "value",
+                  "type": "RemoveUrlParams",
+                  "params": {
+                    "props": [
+                      "first",
+                      "rows",
+                      "search",
+                      "sortField",
+                      "sortOrder",
+                      "filters"
+                    ],
+                    "values": {
+                      "sortField": "",
+                      "sortOrder": "-1",
+                      "filters": "[]"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "",
+              "condition": {
+                "value": "{$state.savedUrl}",
+                "equals": "{$location.pathname}"
+              }
+            }
+          },
+          {
+            "type": "setToLocalStorage",
+            "params": {
+              "key": "{$state.pageStateKey}",
+              "value": "{$state.savedUrl}"
+            }
           }
         ]
       }
@@ -212,17 +290,18 @@
               ]
             },
             {
-              "id": "catalogSaveStateButton",
+              "id": "catalogResetStateButton",
               "type": "component",
               "componentType": "Button",
+              "visible": "@state.savedUrl",
               "props": {
-                "icon": "pi pi-save",
+                "icon": "pi pi-filter-slash",
                 "rounded": true,
                 "text": true,
                 "severity": "secondary",
                 "size": "small",
-                "aria-label": "Сохранить состояние",
-                "tooltip": "Сохранить состояние",
+                "aria-label": "Сбросить сохранённое состояние",
+                "tooltip": "Сбросить сохранённое состояние",
                 "tooltipOptions": {
                   "position": "left"
                 }
@@ -232,80 +311,22 @@
                   "type": "onClick",
                   "commands": [
                     {
-                      "type": "sequence",
+                      "type": "removeFromLocalStorage",
                       "params": {
-                        "commands": [
-                          {
-                            "type": "setToLocalStorage",
-                            "params": {
-                              "key": "{$state.pageStateKey}",
-                              "value": "{$location.search}"
-                            }
-                          },
-                          {
-                            "type": "setProperty",
-                            "params": {
-                              "target": "state.savedQuery",
-                              "value": "{$location.search}"
-                            }
-                          },
-                          {
-                            "type": "showToast",
-                            "params": {
-                              "message": "Состояние сохранено",
-                              "severity": "success"
-                            }
-                          }
-                        ]
+                        "key": "{$state.pageStateKey}"
                       }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "catalogLoadStateButton",
-              "type": "component",
-              "componentType": "Button",
-              "visible": "@state.savedQuery",
-              "props": {
-                "icon": "pi pi-history",
-                "rounded": true,
-                "text": true,
-                "severity": "secondary",
-                "size": "small",
-                "aria-label": "Загрузить сохранённое состояние",
-                "tooltip": "Загрузить сохранённое",
-                "tooltipOptions": {
-                  "position": "left"
-                }
-              },
-              "events": [
-                {
-                  "type": "onClick",
-                  "commands": [
+                    },
                     {
-                      "type": "sequence",
+                      "type": "setProperty",
                       "params": {
-                        "commands": [
-                          {
-                            "type": "setUrlQuery",
-                            "params": {
-                              "query": "{$state.savedQuery}"
-                            }
-                          },
-                          {
-                            "type": "refresh",
-                            "params": {}
-                          },
-                          {
-                            "type": "showToast",
-                            "params": {
-                              "message": "Состояние восстановлено",
-                              "severity": "info"
-                            }
-                          }
-                        ]
+                        "target": "state.savedUrl",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "navigate",
+                      "params": {
+                        "url": "{$location.pathname}"
                       }
                     }
                   ]

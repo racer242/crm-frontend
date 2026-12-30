@@ -419,44 +419,43 @@ UI-компонент PrimeReact.
 `{$query}` читает полную query-строку (алиас `{$location.search}`),
 `{$query.<имя>}` — отдельный параметр (алиас `{$location.query.<имя>}`).
 
-### Сохранение состояния страницы в localStorage (обновление 12.10.26)
+### Сохранение состояния списковых страниц — URL-снимок в localStorage (обновление 30.12.26)
 
-Кнопки «Сохранить» / «Загрузить» рядом с «Обновить» на страницах списков
-(`users` / `receipts` / `user-receipts`) — целиком конфигурация поверх команд
-движка (localStorage + URL/refresh); «Модерация чеков» переведена на
-автосохранение URL — см. ниже:
+Все корневые списковые страницы с фильтрами/сортировкой и списковые страницы
+карточки участника хранят состояние по единой URL-схеме (автосохранение
++ кнопка сброса, ниже — «Автосохранение URL»). Прежняя ручная схема с кнопками
+«Сохранить» / «Загрузить» (`savedQuery`, тосты, `setUrlQuery` + `refresh`)
+удалена 30.12.26 — она была только на `users` / `receipts` / `user-receipts`,
+и все три переведены на URL-схему.
 
-1. В `state` страницы — `pageStateKey: ""` и `savedQuery: ""`.
-2. `events.onLoad` страницы (исполняются на клиенте): `setProperty` собирает
-   ключ `pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}`
-   — скоуп «маршрут + кемп + пользователь»; на динамическом роуте
-   user-receipts `pathname` содержит `user_id`, поэтому сохранение привязано
-   к конкретной карточке. Затем `getFromLocalStorage`
-   (`key: "{$state.pageStateKey}"`, `target: "state.savedQuery"`) — если
-   сохранения нет, `target` не трогается и кнопка «Загрузить» скрыта.
-3. Кнопка «Сохранить» (`pi pi-save`): `setToLocalStorage`
-   (`key: "{$state.pageStateKey}"`, `value: "{$location.search}"`) +
-   `setProperty state.savedQuery` + тост «Состояние сохранено».
-4. Кнопка «Загрузить» (`pi pi-history`, `visible: "@state.savedQuery"`):
-   sequence `setUrlQuery` (`query: "{$state.savedQuery}"` — синхронная подмена
-   query через pushState) → `refresh` (безусловный `router.refresh()`) → тост
-   «Состояние восстановлено». SSR всегда пересчитывает dataInit/фиды из
-   сохранённой query-строки (поиск, сортировка, чипы фильтров, таблица —
-   § dataInit); повторные нажатия идемпотентны, pushState создаёт запись
-   истории (Back возвращает к состоянию до загрузки). Раньше кнопка делала
-   `navigate` (soft-навигация), но повторное «Загрузить» не обновляло список:
-   сохранённый URL уже был в клиентском Router Cache и/или совпадал с
-   каноническим URL роутера — Next отдавал кэшированное дерево без серверного
-   пересчёта; `refresh` от кэша не зависит.
+Страницы со схемой (ключ `pageState_{pathname}_{camp_id}_{user_data.id}`):
 
-Обе команды работают только на клиенте (`typeof window`). Объекты/массивы
-`setToLocalStorage` сериализуются в JSON, `getFromLocalStorage` парсит их
-обратно (как макрос `{$localStorage.*}`).
+| Страница | Конфиг | Параметры снимка (values-карта RemoveUrlParams) |
+| --- | --- | --- |
+| Участники | `promo-instance/users.json` | `sortField`/`sortOrder`/`filters` (дефолты `""` / `"1"` / `"[]"`) |
+| Чеки | `promo-instance/receipts.json` | `sortField`/`sortOrder`/`filters` (`""` / `"1"` / `"[]"`) |
+| Модерация чеков | `crm-management/receipts.json` | `sortField`/`sortOrder`/`filters` (`registration_date` / `"-1"` / `"[]"`) |
+| Призы | `promo-instance/prizes.json` | `sortField`/`sortOrder`/`filters` (`issued_at` / `"-1"` / `"[]"`) |
+| Каталог призов | `promo-instance/prize-catalog.json` | `sortField`/`sortOrder`/`filters` (`""` / `"-1"` / `"[]"`) |
+| Акты | `promo-instance/acts.json` | `sortField`/`sortOrder`/`filters` (`act_scan_uploaded_at` / `"-1"` / `"[]"`) |
+| Чеки участника | `promo-instance/user-receipts.json` | `sortField`/`sortOrder`/`filters` (`""` / `"1"` / `"[]"`) |
+| Сообщения | `promo-instance/messages.json` | `topic` (`""`) |
+| Призы участника | `promo-instance/user-prizes.json` | `status`/`act_required` (`""` / `""`) |
+| Баллы участника | `promo-instance/user-points-history.json` | `type` (`""`) |
+| Отчёты (статистика) | `promo-instance/stats-reports.json` | `is_active` (`""`) |
+| Запросы (SQL) | `promo-instance/queries.json` | `is_active` (`""`) |
 
-#### Автосохранение URL на «Модерации чеков» (обновление 26.11.26)
+Без сохранения состояния (по ТЗ): «Статистика» (`stats.json`), карточки чеков
+(`receipt.json` обеих зон, `user-receipt.json`) и списки без фильтров/сортировки
+(`raffles.json`, `user-acts/user-log/user-messages/user-products/user-docs`) —
+сохранять нечего: единственное изменяемое состояние таких списков — поиск и
+пагинация, а они снимком не являются (§ ниже).
 
-На странице модерации чеков (`crm-management/receipts.json`) сохранение
-состояния — универсальная URL-схема без перечисления полей:
+#### Автосохранение URL — механика схемы (обновление 26.11.26, ролаут 30.12.26)
+
+Механика одинакова на всех страницах таблицы выше; ниже — оригинальный
+пример страницы модерации чеков (`crm-management/receipts.json`), схема
+без перечисления полей:
 
 1. `state`: `pageStateKey: ""`, `savedUrl: ""`, `restoreUrl: ""`,
    `receipts.moderation_status_value: ""`, `receipts.fns_status_value: ""`.

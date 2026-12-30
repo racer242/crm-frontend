@@ -102,7 +102,7 @@ async function main() {
 
   // 4) Структура страницы
   check("prizes: route/id + старые плоские фильтры ушли", prizes.route === "/ops/prizes" && prizes.id === "prizes" && prizes.state.statuses === undefined && prizes.state.actRequiredOptions === undefined && prizes.state.ownerOptions === undefined);
-  check("prizes: state — таблица/запрос/метаданные/флаг панели/сохранение", !!prizes.state.prizes && !!prizes.state.prizesQuery && !!prizes.state.report && prizes.state.filtersVisible === false && prizes.state.pageStateKey === "" && prizes.state.savedQuery === "");
+  check("prizes: state — таблица/запрос/метаданные/флаг панели/сохранение", !!prizes.state.prizes && !!prizes.state.prizesQuery && !!prizes.state.report && prizes.state.filtersVisible === false && prizes.state.pageStateKey === "" && prizes.state.savedUrl === "" && prizes.state.restoreUrl === "");
   check("prizes: дефолт запроса — дата выдачи DESC (sortField issued_at)", prizes.state.prizesQuery.sortField === "issued_at" && prizes.state.prizesQuery.sortOrder === -1);
   const feedGet = prizes.dataFeed.find((f) => f.method === "GET");
   const feedPost = prizes.dataFeed.find((f) => f.method === "POST");
@@ -113,7 +113,12 @@ async function main() {
   check("prizes: onLoad собирает pageStateKey и читает сохранение", prizes.events[0].type === "onLoad" && JSON.stringify(prizes.events).includes("pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}") && JSON.stringify(prizes.events).includes("getFromLocalStorage"));
 
   const headerJson = JSON.stringify(prizesDeref.sections.find((s) => s.id === "prizesHeader"));
-  check("prizes: шапка — Обновить → requestPrizes + Сохранить/Загрузить", headerJson.includes("prizesRefreshButton") && headerJson.includes('"requestPrizes"') && headerJson.includes("prizesSaveStateButton") && headerJson.includes("setToLocalStorage") && headerJson.includes("prizesLoadStateButton") && headerJson.includes('"visible":"@state.savedQuery"'));
+  check("prizes: шапка — Обновить → requestPrizes + кнопка сброса состояния (visible savedUrl)", headerJson.includes("prizesRefreshButton") && headerJson.includes('"requestPrizes"') && headerJson.includes("prizesResetStateButton") && headerJson.includes('"visible":"@state.savedUrl"') && headerJson.includes("pi pi-filter-slash") && headerJson.includes("removeFromLocalStorage"));
+  check("prizes: requestPrizes — хвост снимка (RemoveUrlParams values issued_at/-1/[], guard, LS)", (() => {
+    const cmds = prizes.shortcuts.requestPrizes.params.commands;
+    const snaps = cmds.filter((c) => c.type === "setProperty" && c.params.target === "state.savedUrl");
+    return cmds.length === 5 && snaps.length === 2 && snaps[0].params.format[0].type === "RemoveUrlParams" && JSON.stringify(snaps[0].params.format[0].params.values) === JSON.stringify({ sortField: "issued_at", sortOrder: "-1", filters: "[]" }) && snaps[1].params.condition.equals === "{$location.pathname}" && cmds[cmds.length - 1].type === "setToLocalStorage";
+  })());
   check("prizes: поиск с throttle + кнопка Фильтры + ActiveFiltersBar/FiltersPanel", JSON.stringify(prizesDeref).includes("InputTextWithThrottle") && JSON.stringify(prizesDeref).includes("ActiveFiltersBar") && JSON.stringify(prizesDeref).includes("FiltersPanel"));
   const filtersSection = prizesDeref.sections.find((s) => s.id === "prizesFilters");
   check("prizes: FiltersPanel/чипы привязаны к report.filters + запрос после применения", JSON.stringify(filtersSection).includes("@state.report.filters") && JSON.stringify(filtersSection).includes("requestPrizes"));

@@ -25,11 +25,66 @@
       "totalRecords": 10,
       "rows": 25,
       "first": 0
-    }
+    },
+    "pageStateKey": "",
+    "savedUrl": "",
+    "restoreUrl": ""
   },
   "meta": {
     "title": "Запросы — CRM Platform"
   },
+  "events": [
+    {
+      "type": "onLoad",
+      "commands": [
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.pageStateKey",
+            "value": "pageState_{$location.pathname}_{$cookie.camp_id}_{$cookie.user_data.id}"
+          }
+        },
+        {
+          "type": "getFromLocalStorage",
+          "params": {
+            "key": "{$state.pageStateKey}",
+            "target": "state.savedUrl"
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "{$state.savedUrl}",
+            "condition": {
+              "value": "{$location.search}",
+              "not": true
+            }
+          }
+        },
+        {
+          "type": "setProperty",
+          "params": {
+            "target": "state.restoreUrl",
+            "value": "",
+            "condition": {
+              "value": "{$state.restoreUrl}",
+              "equals": "{$location.pathname}{$location.search}"
+            }
+          }
+        },
+        {
+          "type": "navigate",
+          "params": {
+            "url": "{$state.restoreUrl}",
+            "condition": {
+              "value": "{$state.restoreUrl}"
+            }
+          }
+        }
+      ]
+    }
+  ],
   "dataFeed": [
     {
       "url": "/api/ops/stats/reports",
@@ -87,6 +142,48 @@
                 "search": "{$state.search}",
                 "is_active": "{$state.is_active}"
               }
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "{$location.pathname}{$location.search}",
+              "format": [
+                {
+                  "prop": "value",
+                  "type": "RemoveUrlParams",
+                  "params": {
+                    "props": [
+                      "first",
+                      "rows",
+                      "search",
+                      "is_active"
+                    ],
+                    "values": {
+                      "is_active": ""
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "setProperty",
+            "params": {
+              "target": "state.savedUrl",
+              "value": "",
+              "condition": {
+                "value": "{$state.savedUrl}",
+                "equals": "{$location.pathname}"
+              }
+            }
+          },
+          {
+            "type": "setToLocalStorage",
+            "params": {
+              "key": "{$state.pageStateKey}",
+              "value": "{$state.savedUrl}"
             }
           }
         ]
@@ -247,6 +344,50 @@
                     {
                       "type": "refresh",
                       "params": {}
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "statsResetStateButton",
+              "type": "component",
+              "componentType": "Button",
+              "visible": "@state.savedUrl",
+              "props": {
+                "icon": "pi pi-filter-slash",
+                "rounded": true,
+                "text": true,
+                "severity": "secondary",
+                "size": "small",
+                "aria-label": "Сбросить сохранённое состояние",
+                "tooltip": "Сбросить сохранённое состояние",
+                "tooltipOptions": {
+                  "position": "left"
+                }
+              },
+              "events": [
+                {
+                  "type": "onClick",
+                  "commands": [
+                    {
+                      "type": "removeFromLocalStorage",
+                      "params": {
+                        "key": "{$state.pageStateKey}"
+                      }
+                    },
+                    {
+                      "type": "setProperty",
+                      "params": {
+                        "target": "state.savedUrl",
+                        "value": ""
+                      }
+                    },
+                    {
+                      "type": "navigate",
+                      "params": {
+                        "url": "{$location.pathname}"
+                      }
                     }
                   ]
                 }

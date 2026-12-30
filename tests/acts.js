@@ -161,7 +161,7 @@ check(
   sectionIds.join(",") === "actsHeader,actsFilters,actsTableSection",
 );
 check(
-  "page: state — actsQuery по умолчанию act_scan_uploaded_at DESC, report, pageStateKey/savedQuery",
+  "page: state — actsQuery по умолчанию act_scan_uploaded_at DESC, report, pageStateKey/savedUrl/restoreUrl",
   page.state.actsQuery &&
     page.state.actsQuery.sortField === "act_scan_uploaded_at" &&
     page.state.actsQuery.sortOrder === -1 &&
@@ -170,7 +170,8 @@ check(
     JSON.stringify(page.state.report.columns) === "[]" &&
     JSON.stringify(page.state.report.filters) === "[]" &&
     page.state.pageStateKey === "" &&
-    page.state.savedQuery === "" &&
+    page.state.savedUrl === "" &&
+    page.state.restoreUrl === "" &&
     page.state.filtersVisible === false &&
     !page.state.acts.columns,
 );
@@ -231,22 +232,48 @@ check(
       "{$state.report.filters}",
 );
 check(
-  "page: header — Обновить → requestActs, Сохранить/Загрузить состояние (visible savedQuery)",
+  "page: shortcut requestActs — хвост снимка (RemoveUrlParams props+values, guard, LS)",
+  (() => {
+    const cmds = page.shortcuts.requestActs.params.commands;
+    const snaps = cmds.filter(
+      (c) => c.type === "setProperty" && c.params.target === "state.savedUrl",
+    );
+    const snap = snaps[0];
+    const guard = snaps[1];
+    const ls = cmds[cmds.length - 1];
+    return (
+      cmds.length === 5 &&
+      snap &&
+      snap.params.value === "{$location.pathname}{$location.search}" &&
+      snap.params.format[0].type === "RemoveUrlParams" &&
+      snap.params.format[0].params.props.join(",") ===
+        "first,rows,search,sortField,sortOrder,filters" &&
+      JSON.stringify(snap.params.format[0].params.values) ===
+        JSON.stringify({ sortField: "act_scan_uploaded_at", sortOrder: "-1", filters: "[]" }) &&
+      guard &&
+      guard.params.value === "" &&
+      guard.params.condition.equals === "{$location.pathname}" &&
+      ls.type === "setToLocalStorage" &&
+      ls.params.key === "{$state.pageStateKey}" &&
+      ls.params.value === "{$state.savedUrl}"
+    );
+  })(),
+);
+check(
+  "page: header — Обновить → requestActs, кнопка сброса состояния (visible savedUrl)",
   (() => {
     const header = s[0].blocks[0].components;
     const byId = (id) => header.find((c) => c.id === id);
     const refresh = byId("actsRefreshButton");
-    const save = byId("actsSaveStateButton");
-    const load = byId("actsLoadStateButton");
+    const reset = byId("actsResetStateButton");
     return (
       refresh &&
       refresh.events[0].commands[0] === "requestActs" &&
-      save &&
-      save.props.icon === "pi pi-save" &&
-      JSON.stringify(save.events).includes("setToLocalStorage") &&
-      load &&
-      load.visible === "@state.savedQuery" &&
-      load.props.icon === "pi pi-history"
+      reset &&
+      reset.visible === "@state.savedUrl" &&
+      reset.props.icon === "pi pi-filter-slash" &&
+      JSON.stringify(reset.events).includes("removeFromLocalStorage") &&
+      JSON.stringify(reset.events).includes("{$location.pathname}")
     );
   })(),
 );
