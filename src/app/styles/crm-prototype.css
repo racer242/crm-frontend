@@ -173,9 +173,15 @@ pre,
   border-radius: 10px;
 }
 
-/* Расстояние между пунктами рейла увеличено (прототип: gap 8px) */
+/* Расстояние между пунктами рейла увеличено (прототип: gap 8px);
+   в десктопном рейле-плитках — двойной шаг (12px), мобильная шторка
+   остаётся на базовом 6px */
 .crm-sidebar-dark .p-menu .p-menuitem + .p-menuitem {
   margin-top: 6px;
+}
+
+.crm-sidebar-rail .p-menu .p-menuitem + .p-menuitem {
+  margin-top: 12px;
 }
 
 /* Состояния PrimeReact (highlight/focus) гасим — активность

@@ -142,13 +142,14 @@ export const DashboardSidebar = React.memo(function DashboardSidebar({
 
   return (
     <>
-      {/* Мобильная шторка — та же тёмная тема, пункты в строку */}
+      {/* Мобильная шторка — та же тёмная тема, пункты в строку;
+          ширина +10% к базовым 14.3rem */}
       <Sidebar
         visible={mobileOpen}
         onHide={() => onMobileOpenChange(false)}
         position="left"
         className="crm-sidebar-dark"
-        style={{ width: "14.3rem" }}
+        style={{ width: "15.73rem" }}
         blockScroll
       >
         <div className="flex flex-column h-full">
