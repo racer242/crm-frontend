@@ -64,6 +64,9 @@ export interface CommandExecutionContext {
   confirm?: (message: string) => Promise<boolean>;
   /** Callback для обновления страницы без перезагрузки */
   refresh?: (mode: string) => void;
+  /** Callback выхода из системы (AuthContext.logout: POST /api/auth/logout
+      + очистка cookies + редирект на /login) */
+  logout?: () => void | Promise<void>;
 }
 
 export class CommandExecutor {
@@ -796,6 +799,24 @@ export class CommandExecutor {
     }
   }
 
+  // ========== LOGOUT ==========
+  async executeLogout(): Promise<void> {
+    if (this.context.logout) {
+      await this.context.logout();
+      return;
+    }
+    // Fallback без контекста: POST на роут логаута + полная перезагрузка
+    // (роут принимает только POST; cookies чистит сам роут)
+    if (typeof window !== "undefined") {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch {
+        // Всё равно уводим на логин — cookies удалятся на /login-gate
+      }
+      window.location.href = "/login";
+    }
+  }
+
   // ========== CONFIRM ==========
   /**
    * confirm: условное ветвление по подтверждению
@@ -1428,6 +1449,10 @@ export class CommandExecutor {
 
       case "navigate":
         await this.executeNavigate(params, extraSources);
+        break;
+
+      case "logout":
+        await this.executeLogout();
         break;
 
       case "confirm":

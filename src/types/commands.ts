@@ -15,6 +15,7 @@ export type CommandType =
   | "navigate"
   | "goBack"
   | "goForward"
+  | "logout"
   | "scrollTo"
   | "openUrl"
   | "showDialog"

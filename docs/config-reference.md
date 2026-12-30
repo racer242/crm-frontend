@@ -438,6 +438,7 @@ UI-компонент PrimeReact.
 | `sendRequest`    | HTTP-запрос к API с записью результата в state                   |
 | `showToast`      | Показ Toast-уведомления                                          |
 | `navigate`       | Переход по URL                                                   |
+| `logout`         | Выход из системы: POST `/api/auth/logout`, очистка cookies, редирект на `/login` (кнопка «Выйти» профиля) |
 | `confirm`        | Диалог подтверждения с ветвлением (onConfirm/onCancel)           |
 | `delay`          | Пауза в последовательности команд (мс)                           |
 | `sequence`       | Последовательное выполнение нескольких команд                    |

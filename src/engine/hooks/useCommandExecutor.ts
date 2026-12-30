@@ -33,6 +33,7 @@ export function useCommandExecutor(
       navigate: ctx.navigate,
       confirm: ctx.confirm,
       refresh: ctx.refresh,
+      logout: ctx.logout,
     });
   }, [
     ctx.pageId,
@@ -45,5 +46,6 @@ export function useCommandExecutor(
     ctx.navigate,
     ctx.confirm,
     ctx.refresh,
+    ctx.logout,
   ]);
 }

@@ -207,10 +207,8 @@
                   "type": "onClick",
                   "commands": [
                     {
-                      "type": "navigate",
-                      "params": {
-                        "url": "/api/auth/logout"
-                      }
+                      "type": "logout",
+                      "params": {}
                     }
                   ]
                 }

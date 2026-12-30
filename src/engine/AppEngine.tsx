@@ -20,6 +20,7 @@ import { ApiError } from "@/utils/parseApiError";
 import { PathResolver } from "@/core/PathResolver";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
 import { ComponentProvider } from "./ComponentContext";
+import { useAuth } from "@/auth/AuthContext";
 import { FileUpload } from "primereact/fileupload";
 import { filterNavItems } from "@/utils/campFeatures";
 
@@ -251,6 +252,13 @@ export function AppEngine({
     [router],
   );
 
+  // Команда {"type": "logout"}: AuthContext.logout — POST /api/auth/logout,
+  // очистка cookies и редирект на /login (то же, что в меню шапки)
+  const { logout } = useAuth();
+  const handleLogout = useCallback(() => {
+    void logout();
+  }, [logout]);
+
   const confirm = useCallback(
     (message: string): Promise<boolean> => {
       return new Promise((resolve) => {
@@ -334,6 +342,7 @@ export function AppEngine({
             navigate={navigate}
             confirm={confirm}
             refresh={refresh}
+            logout={handleLogout}
             shortcuts={currentPage.shortcuts}
           >
             <PageRenderer page={currentPage} />

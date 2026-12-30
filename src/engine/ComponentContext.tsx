@@ -18,6 +18,8 @@ export interface ComponentContextValue {
   navigate?: (url: string) => void;
   confirm?: (message: string) => Promise<boolean>;
   refresh?: (mode: string) => void;
+  /** Выход из системы (AuthContext.logout) — команда {"type": "logout"} */
+  logout?: () => void | Promise<void>;
   /** Named command shortcuts from page config */
   shortcuts?: Record<string, Command>;
 }
@@ -52,6 +54,8 @@ export interface ComponentProviderProps {
   navigate?: (url: string) => void;
   confirm?: (message: string) => Promise<boolean>;
   refresh?: (mode: string) => void;
+  /** Выход из системы (AuthContext.logout) — команда {"type": "logout"} */
+  logout?: () => void | Promise<void>;
   /** Named command shortcuts from page config */
   shortcuts?: Record<string, Command>;
   children: React.ReactNode;
@@ -67,6 +71,7 @@ export function ComponentProvider({
   navigate,
   confirm,
   refresh,
+  logout,
   shortcuts,
   children,
 }: ComponentProviderProps) {
@@ -82,6 +87,7 @@ export function ComponentProvider({
         navigate,
         confirm,
         refresh,
+        logout,
         shortcuts,
       }}
     >
