@@ -1,0 +1,21 @@
+/* Пользователи переехали в раздел настроек Дашборда */
+
+.crm-user-admin-tabs {
+  margin-top: 0;
+  margin-bottom: 4px;
+  gap: 30px;
+}
+
+.crm-user-admin-tabs a {
+  font-size: 14px;
+}
+
+@media (max-width:640px) {
+  .crm-user-admin-tabs {
+    gap: 16px;
+    overflow-x: auto;
+  }
+  .crm-user-admin-tabs a {
+    font-size: 13px;
+  }
+}

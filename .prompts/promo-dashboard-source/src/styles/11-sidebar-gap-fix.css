@@ -1,0 +1,41 @@
+/* На десктопе место под фиксированное левое меню резервирует только body.
+   Раньше body и #root резервировали по 80px каждый, создавая голубой зазор. */
+
+@media (min-width:721px) {
+  body:has(.crm-sidebar) {
+    padding-left: 80px !important;
+  }
+  #root:has(.crm-sidebar) {
+    padding-left: 0 !important;
+    width: 100% !important;
+    min-width: 0;
+  }
+  #root:has(.crm-sidebar) .crm-data-page {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  body:has(.crm-sidebar) #crm-global-footer {
+    margin-left: 0 !important;
+  }
+}
+
+/* На узких экранах нижняя навигация не требует бокового отступа. */
+
+@media (max-width:720px) {
+  body {
+    padding-left: 0 !important;
+  }
+  #root {
+    padding-left: 0 !important;
+  }
+  .crm-data-page {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  #crm-global-footer {
+    margin-left: 0 !important;
+  }
+}

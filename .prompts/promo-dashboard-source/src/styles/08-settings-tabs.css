@@ -1,0 +1,59 @@
+.crm-admin-page .adm-tabs,.crm-user-admin-tabs {
+  gap: 20px;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.catalog-inline-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 100px;
+}
+
+.catalog-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #D3E7F3;
+  border-radius: 9px;
+  background: #F0EBFF;
+  color: #3300FF;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.catalog-logo-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #D3E7F3;
+  border-radius: 12px;
+  background: #F8FBFD;
+}
+
+.catalog-logo-preview {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.catalog-logo-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+@media (max-width:720px) {
+  .crm-admin-page .adm-tabs,.crm-user-admin-tabs {
+    gap: 12px;
+  }
+  .crm-admin-page .adm-tab,.crm-user-admin-tabs .adm-tab {
+    font-size: 12px;
+    padding: 10px 2px;
+  }
+}

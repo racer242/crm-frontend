@@ -1,0 +1,12 @@
+import { cp, mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const code=spawnSync(process.execPath,[path.join(root,'scripts/sync-styles.mjs')],{cwd:root,stdio:'inherit'});
+if(code.status!==0)process.exit(code.status||1);
+await rm(path.join(root,'dist'),{recursive:true,force:true});
+await mkdir(path.join(root,'dist'),{recursive:true});
+await cp(path.join(root,'index.html'),path.join(root,'dist/index.html'));
+await cp(path.join(root,'src'),path.join(root,'dist/src'),{recursive:true});
+console.log('Built deployable static site in dist/');

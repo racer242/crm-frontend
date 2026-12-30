@@ -1,0 +1,216 @@
+:root {
+  --crm-brand: #3300ff;
+  --crm-bg: #e6f7ff;
+  --crm-ink: #0e0e1a;
+  --crm-muted: #596377;
+  --crm-border: #d3e7f3;
+  --crm-field-border: #bed6e7;
+  --crm-card-radius: 20px;
+}
+
+html,body {
+  margin: 0;
+  padding: 0;
+  background: var(--crm-bg);
+  color: var(--crm-ink);
+  font-family: "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--crm-brand);
+}
+
+button,input,select,textarea {
+  font: inherit;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-card-radius);
+  padding: 20px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.h2 {
+  margin: 0;
+  font: 600 16px/24px "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color: var(--crm-ink);
+}
+
+.sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--crm-muted);
+}
+
+.flab,.lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--crm-ink);
+}
+
+.field,input.field,select.field,textarea.field,
+.crm-page input:not([type="checkbox"]):not([type="radio"]),
+.crm-page select,
+.crm-page textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--crm-field-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--crm-ink);
+}
+
+.crm-page textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.crm-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--crm-field-border);
+  background: #fff;
+  color: var(--crm-ink);
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.crm-page h1,.crm-page h2,.crm-page h3 {
+  font-family: "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color: var(--crm-ink);
+}
+
+.crm-page h1.crm-title {
+  margin: 0;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 40px;
+}
+
+.crm-page h2:not(.h2) {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.crm-page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px clamp(16px,3vw,32px) 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+}
+
+.crm-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.crm-company {
+  font: 500 12px/16px "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color: var(--crm-ink);
+}
+
+.crm-kpi-value {
+  font: 600 28px/36px "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color: var(--crm-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-datasets-layout {
+  display: grid;
+  grid-template-columns: minmax(220px,280px) minmax(0,1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.crm-datasets-layout > * {
+  min-width: 0;
+}
+
+.crm-dataset-field-row {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) 150px 36px;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.crm-dataset-field-row > * {
+  min-width: 0;
+}
+
+.crm-dataset-field-row button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crm-page section[style*="repeat(auto-fit,minmax(170px,1fr))"] > .card {
+  padding: 16px 18px;
+}
+
+.crm-page button {
+  font-family: "Onest",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+
+.crm-page button[style*="background:#3300FF"], .crm-page button[style*="background: #3300FF"] {
+  color: #fff;
+  border-color: #3300ff;
+}
+
+@media (max-width: 850px) {
+  .crm-datasets-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .crm-page {
+    padding: 18px 14px 36px;
+    gap: 18px;
+  }
+  .crm-page h1.crm-title {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .crm-dataset-field-row:first-child {
+    display: none !important;
+  }
+  .crm-dataset-field-row:not(:first-child) {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .crm-dataset-field-row:not(:first-child) > button {
+    justify-self: end;
+  }
+}

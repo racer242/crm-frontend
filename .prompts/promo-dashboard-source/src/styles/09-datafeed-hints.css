@@ -1,0 +1,393 @@
+/* Подсказка по структуре датасета при загрузке XLSX / CSV */
+
+.adm-schema-details {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #d3e7f3;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.adm-schema-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+  color: #0e0e1a;
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.adm-schema-summary::-webkit-details-marker {
+  display: none;
+}
+
+.adm-schema-summary::marker {
+  content: '';
+}
+
+.adm-schema-summary:hover {
+  background: #f8fbff;
+}
+
+.adm-schema-summary:focus-visible {
+  outline: 2px solid #3300ff;
+  outline-offset: -3px;
+}
+
+.adm-schema-plus {
+  display: flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid #c9c0ff;
+  background: #f4f0ff;
+  color: #3300ff;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.adm-schema-plus::before {
+  content: '+';
+}
+
+.adm-schema-details[open] .adm-schema-plus::before {
+  content: '−';
+}
+
+.adm-schema-count {
+  margin-left: auto;
+  color: #596377;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.adm-schema-content {
+  padding: 14px;
+  border-top: 1px solid #e6edf5;
+}
+
+.adm-schema-intro,.adm-schema-note {
+  margin: 0 0 12px;
+  color: #596377;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.adm-schema-note {
+  margin: 12px 0 0;
+}
+
+.adm-schema-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e6edf5;
+  border-radius: 8px;
+}
+
+.adm-schema-table {
+  width: 100%;
+  min-width: 610px;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.adm-schema-table th {
+  padding: 10px 12px;
+  background: #f7fbfe;
+  color: #596377;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 1px solid #e6edf5;
+}
+
+.adm-schema-table td {
+  padding: 10px 12px;
+  vertical-align: top;
+  border-bottom: 1px solid #eef2f8;
+  overflow-wrap: anywhere;
+}
+
+.adm-schema-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-schema-table code {
+  font: 500 11px/1.5 'JetBrains Mono',monospace;
+  color: #3300ff;
+  white-space: nowrap;
+}
+
+@media (max-width:620px) {
+  .adm-schema-summary {
+    padding: 11px 10px;
+    gap: 8px;
+  }
+  .adm-schema-content {
+    padding: 10px;
+  }
+  .adm-schema-count {
+    font-size: 11px;
+  }
+}
+
+/* Датафиды: одноколоночная форма и таблица полей сразу видна */
+
+.adm-feed-form {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 20px !important;
+}
+
+.adm-feed-form>* {
+  grid-column: 1/-1 !important;
+  min-width: 0;
+}
+
+.adm-feed-form>.adm-label,.adm-feed-form>.adm-source-fieldset {
+  max-width: 780px;
+}
+
+.adm-feed-form>.adm-label:last-child:nth-child(odd) {
+  grid-column: 1/-1 !important;
+}
+
+.adm-feed-schema {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d3e7f3;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-feed-schema-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.adm-feed-schema-head strong {
+  font-size: 14px;
+  color: #0e0e1a;
+}
+
+.adm-feed-schema-head p {
+  margin: 4px 0 0;
+}
+
+.adm-feed-schema>.adm-schema-intro,.adm-feed-schema>.adm-schema-note {
+  margin: 0;
+}
+
+.adm-feed-schema .adm-schema-count {
+  margin-left: 0;
+}
+
+.adm-schema-more {
+  align-self: flex-start;
+  border: 1px solid #bed6e7;
+  background: #f8fbff;
+  color: #3300ff;
+  padding: 9px 14px;
+  min-height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.adm-schema-more:hover {
+  background: #f0ebff;
+}
+
+.adm-feed-saved {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ecf8ef;
+  color: #237444;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adm-feed-warning {
+  margin: 0;
+  color: #9c4a00;
+  background: #fff6e8;
+  border: 1px solid #f6d69d;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+#adm-feed-import .adm-upload-box,#adm-feed-import .adm-api-box {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#adm-feed-import .adm-btn[disabled] {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (max-width:640px) {
+  .adm-feed-schema {
+    padding: 12px;
+  }
+  .adm-feed-schema-head {
+    flex-direction: column;
+  }
+}
+
+/* Исправление общей геометрии: фиксированное меню не перекрывает контент */
+
+#root:has(.crm-sidebar) {
+  padding-left: 80px !important;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+#root:has(.crm-sidebar) .crm-topbar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#root:has(.crm-sidebar) .crm-page {
+  box-sizing: border-box;
+  max-width: min(1360px,100%) !important;
+  min-width: 0;
+}
+
+#root:has(.crm-sidebar) .crm-admin-page {
+  width: 100% !important;
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  min-width: 0;
+}
+
+#root:has(.crm-sidebar) .adm-tabs {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap !important;
+  gap: 4px 22px !important;
+  row-gap: 0 !important;
+  align-content: flex-start;
+}
+
+#root:has(.crm-sidebar) .adm-tab {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+#root:has(.crm-sidebar) .adm-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#root:has(.crm-sidebar) .crm-topbar .crm-search {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#root:has(.crm-sidebar) .crm-heading {
+  min-width: 0;
+}
+
+@media (max-width:1020px) {
+  #root:has(.crm-sidebar) .adm-tabs {
+    gap: 0 16px !important;
+  }
+}
+
+@media (max-width:650px) {
+  #root:has(.crm-sidebar) {
+    padding-left: 72px !important;
+  }
+  #root:has(.crm-sidebar) .crm-sidebar {
+    width: 72px !important;
+  }
+  #root:has(.crm-sidebar) .crm-admin-page {
+    padding: 18px 14px 80px !important;
+  }
+  #root:has(.crm-sidebar) .adm-tab {
+    font-size: 12px;
+    padding: 10px 1px;
+  }
+  #root:has(.crm-sidebar) .crm-topbar {
+    padding: 10px 12px !important;
+  }
+}
+
+/* Состояние API-источника */
+
+.adm-api-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.adm-api-last-updated {
+  font-size: 13px;
+  line-height: 20px;
+  color: #0e0e1a;
+}
+
+.adm-api-last-updated strong {
+  font-weight: 600;
+}
+
+.adm-api-refresh {
+  font: 600 14px/20px Onest,system-ui,sans-serif;
+  border: 0;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: #3300ff;
+  color: #fff;
+  cursor: pointer;
+}
+
+.adm-api-refresh:hover {
+  background: #2600c2;
+}
+
+.adm-api-refresh:disabled {
+  opacity: .52;
+  cursor: not-allowed;
+}
+
+.adm-log-error {
+  background: #fff0f0 !important;
+  color: #9c1f29 !important;
+  border: 1px solid #ffc7c9 !important;
+}
+
+.adm-log-sample {
+  color: #596377;
+  font-size: 12px;
+}

@@ -1,0 +1,167 @@
+:where(.crm-btn).ant-btn {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  white-space: normal;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: inherit;
+}
+
+.crm-btn.ant-btn>span:not([class]):not([style]) {
+  display: contents;
+}
+
+:where(.crm-btn).ant-btn:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+}
+
+.crm-tbl {
+  width: 100%;
+}
+
+.crm-tbl .ant-table {
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.crm-tbl .ant-table-container table {
+  border-collapse: collapse;
+}
+
+.crm-tbl .ant-table-thead>tr>th {
+  background: transparent;
+}
+
+.crm-tbl .ant-table-thead>tr>th::before {
+  display: none;
+}
+
+.crm-tbl .ant-table-tbody>tr.ant-table-row:hover>td {
+  background: transparent;
+}
+
+.crm-tbl .ant-table-tbody>tr>td {
+  transition: none;
+}
+
+.crm-sel.ant-select .ant-select-selector {
+  font-size: 14px;
+}
+
+.crm-sel-pop.ant-select-dropdown {
+  padding: 4px;
+  border: 1px solid #BED6E7;
+  box-shadow: 0 8px 24px #0e0e1a20;
+}
+
+.crm-sel-pop .ant-select-item-group {
+  color: #596377;
+  font-size: 12px;
+}
+
+.crm-search.ant-input-affix-wrapper {
+  background: #f8f9fc;
+  border-color: #D3E7F3;
+  height: 40px;
+  border-radius: 8px;
+  padding: 0 14px;
+}
+
+.crm-search.ant-input-affix-wrapper input {
+  background: transparent;
+  font-size: 14px;
+}
+
+.crm-search .ant-input-prefix {
+  margin-inline-end: 8px;
+}
+
+.crm-pop .ant-popover-inner {
+  border: 1px solid #D3E7F3;
+}
+
+.crm-pop-item:hover {
+  background: #F3F0FF;
+}
+
+.crm-dd {
+  background: #fff;
+  border: 1px solid #D3E7F3;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(14,14,40,.18);
+}
+
+.crm-menu-item.ant-btn {
+  justify-content: flex-start;
+  padding: 10px;
+  height: auto;
+  border-radius: 6px;
+}
+
+.crm-profile-btn.ant-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 4px 6px 4px 4px;
+  min-height: 44px;
+  height: auto;
+}
+
+.crm-icon-btn.ant-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crm-ghost.ant-btn {
+  font-weight: 600;
+  border: 1px solid #BED6E7;
+  border-radius: 6px;
+  padding: 10px 16px;
+  height: auto;
+}
+
+.crm-primary.ant-btn {
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 10px 16px;
+  height: auto;
+}
+
+.crm-primary.ant-btn:disabled {
+  background: #B9B4DA;
+  color: #fff;
+  border: 0;
+}
+
+.crm-seg.ant-segmented .ant-segmented-item-label {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 9px;
+  min-height: 30px;
+  line-height: 30px;
+}
+
+.crm-seg.ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected) .ant-segmented-item-label {
+  color: #596377;
+}
+
+.crm-date.ant-picker {
+  border-color: #BED6E7;
+}
+
+.ant-checkbox .ant-checkbox-inner {
+  border-color: #BED6E7;
+}

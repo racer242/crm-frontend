@@ -1,0 +1,47 @@
+.crm-dataset-field-row {
+  grid-template-columns: minmax(130px,1fr) minmax(120px,.8fr) minmax(200px,1.5fr) 140px 36px !important;
+  align-items: start !important;
+}
+
+.crm-dataset-field-row textarea {
+  min-height: 60px;
+}
+
+#crm-action-datasets .field {
+  box-sizing: border-box;
+}
+
+#crm-action-datasets .crm-control {
+  font-family: Onest,system-ui,sans-serif;
+}
+
+@media (max-width:1050px) {
+  .crm-dataset-field-head {
+    display: none !important;
+  }
+  .crm-dataset-field-row {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  .crm-dataset-field-row textarea {
+    grid-column: 1/-1;
+  }
+  .crm-dataset-field-row select {
+    grid-column: 1/-1;
+  }
+  .crm-dataset-field-row button {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width:640px) {
+  .crm-dataset-field-row:not(:first-child) {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .crm-dataset-field-row textarea,.crm-dataset-field-row select,.crm-dataset-field-row button {
+    grid-column: 1;
+  }
+  .crm-dataset-field-row button {
+    justify-self: end;
+  }
+}

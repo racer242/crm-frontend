@@ -1,0 +1,76 @@
+/* Навигация: поддержка перенесена в футер, шестерёнка всегда внизу. */
+
+nav.crm-sidebar > a[href="https://t.me/magedigital_official"] {
+  display: none !important;
+}
+
+nav.crm-sidebar > a.crm-admin-nav {
+  margin-top: auto !important;
+  order: 999;
+  flex-shrink: 0;
+}
+
+/* Нижняя подпись не перекрывает контент и располагается после страницы. */
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+#crm-global-footer {
+  flex: 0 0 auto;
+  margin-left: 80px;
+  padding: 18px 24px 20px;
+  background: #e6f7ff;
+  color: #596377;
+  border-top: 1px solid #d3e7f3;
+  text-align: center;
+  font: 400 12px/20px Onest,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+#crm-global-footer a {
+  color: #3300ff;
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#crm-global-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Временное состояние разделов — плашка в начале содержимого страницы. */
+
+body.crm-prototype-section #root .crm-page::before {
+  content: "Раздел в разработке, это прототип.";
+  display: block;
+  order: -100;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 17px;
+  border: 1px solid #d0c3fb;
+  border-left: 4px solid #6545e6;
+  border-radius: 12px;
+  background: #f4f0ff;
+  color: #35227d;
+  font: 600 14px/21px Onest,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+@media (max-width:720px) {
+  #crm-global-footer {
+    margin-left: 0;
+    padding: 16px 14px calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}

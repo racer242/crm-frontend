@@ -2250,7 +2250,7 @@
                                         "pt": {
                                           "thumbnailContainer": {
                                             "style": {
-                                              "background": "var(--surface-400)",
+                                              "background": "var(--surface-200)",
                                               "padding": "0.25rem 0"
                                             }
                                           }
